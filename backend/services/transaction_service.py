@@ -1,0 +1,212 @@
+# =========================
+# INCOME & EXPENSE (BRD 6.3, 4.3)
+# - Hanya transaksi milik sendiri yang bisa dibuat/diubah/di-void; transaksi pasangan read-only
+# - VSOURCE MANUAL saja yang bisa diubah di sini (INSTALLMENT/TRFFEE/RECUR/SPLIT dikelola modulnya)
+# - Kategori DEBT tidak boleh dipakai expense manual
+# =========================
+from core.audit import write_audit
+from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
+from core.sequence import next_seq
+from core.timeutil import now_utc, wib_date, wib_start
+from services.txn_common import (TxnError, check_date, clean_note, clean_reason, parse_date, partner_of,
+                                 period_options, recording_starts)
+from services import period_service as prd
+from services.wallet_service import wallet_balances
+
+sCOL = "MYFFAFIN_TXNTRANS"
+sCOL_W = "MYFFAFIN_MSTWALLETS"
+sCOL_C = "MYFFAFIN_MSTCATEGRS"
+
+
+def categories(vDb) -> list[dict]:
+    return [{"CategoryId": v["ICATID"], "Name": v["VCATNM"], "Type": v["VCATTYPE"]}
+            for v in vDb[sCOL_C].find({"BACTIVE": "Y"}).sort([("VCATTYPE", 1), ("VCATNM", 1)])]
+
+
+def _wallet_for_write(vDb, vUser: dict, iWalletId) -> dict:
+    vW = vDb[sCOL_W].find_one({"IWALLETID": int(iWalletId or 0)})
+    if not vW:
+        raise TxnError(422, "Choose a wallet")
+    if vW["IUSERID"] != vUser["IUSERID"]:
+        raise TxnError(403, "You can only use your own wallets")
+    if vW["VSTATUS"] != "ACTIVE":
+        raise TxnError(409, f"Wallet {vW['VWALLETNM']} is archived")
+    return vW
+
+
+def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict]:
+    sType = str(vIn.get("type") or "").upper()
+    if sType not in ("INCOME", "EXPENSE"):
+        raise TxnError(422, "Type must be INCOME or EXPENSE")
+    vW = _wallet_for_write(vDb, vUser, vIn.get("walletId"))
+
+    vCat = vDb[sCOL_C].find_one({"ICATID": int(vIn.get("categoryId") or 0), "BACTIVE": "Y"})
+    if not vCat:
+        raise TxnError(422, "Choose a category")
+    if vCat["VCATTYPE"] == "DEBT":
+        raise TxnError(422, "Installment categories are used by Installments & Bills only")
+    if vCat["VCATTYPE"] != sType:
+        raise TxnError(422, f"Category {vCat['VCATNM']} is not an {sType.lower()} category")
+
+    try:
+        dAmount = parse_amount(vIn.get("amount"), "Amount")
+    except MoneyError as vErr:
+        raise TxnError(422, str(vErr)) from None
+    if dAmount <= 0:
+        raise TxnError(422, "Amount must be greater than 0")
+
+    dDate = parse_date(vIn.get("date"))
+    sPeriod = check_date(vDb, dDate, [vW])
+    return {
+        "DTRANSDT": wib_start(dDate), "VPERIODCD": sPeriod, "IWALLETID": vW["IWALLETID"],
+        "ICATID": vCat["ICATID"], "VTRANSTYPE": sType, "MAMOUNT": to_d128(dAmount),
+        "VNOTE": clean_note(vIn.get("note")),
+    }, vW
+
+
+def _warnings(vDb, vW: dict) -> list[str]:
+    dBal = wallet_balances(vDb, [vW])[vW["IWALLETID"]]
+    aOut = []
+    if vW["VWALLETTYP"] == "CREDIT":
+        if vW.get("MCREDITLIM") is not None and -dBal > to_dec(vW["MCREDITLIM"]):
+            aOut.append(f"{vW['VWALLETNM']} is over its credit limit")
+    elif dBal < 0:
+        aOut.append(f"{vW['VWALLETNM']} balance is now negative. Check the amount or record missing income.")
+    return aOut
+
+
+def _own_manual(vDb, vUser: dict, iTransId: int) -> dict:
+    vT = vDb[sCOL].find_one({"ITRANSID": iTransId})
+    if not vT:
+        raise TxnError(404, "Transaction not found")
+    if vT["IUSERID"] != vUser["IUSERID"]:
+        raise TxnError(403, "You can only change your own transactions")
+    if vT["VSTATUS"] != "ACTIVE":
+        raise TxnError(409, "Transaction is already void")
+    if vT.get("VSOURCE") != "MANUAL":
+        sWhere = {"INSTALLMENT": "Installments & Bills", "TRFFEE": "Transfers (void the transfer)",
+                  "RECUR": "the recurring item", "SPLIT": "Split Bill"}.get(vT.get("VSOURCE"), "its module")
+        raise TxnError(409, f"This transaction is locked. Change it from {sWhere}.")
+    return vT
+
+
+def create(vDb, vUser: dict, vIn: dict) -> dict:
+    vFields, vW = _clean(vDb, vUser, vIn)
+    dNow = now_utc()
+    vDoc = dict(vFields, ITRANSID=next_seq(vDb, "SE_TXNTRANS"), IUSERID=vUser["IUSERID"], VSOURCE="MANUAL",
+                ISCHEDID=None, ITRFID=None, IRECITID=None, ISPLITID=None, VSTATUS="ACTIVE", VVOIDRSN=None,
+                ICREATEDBY=vUser["IUSERID"], DCREATED=dNow, DUPDATED=dNow)
+    vDb[sCOL].insert_one(vDoc)
+    return {"TransId": vDoc["ITRANSID"], "Warnings": _warnings(vDb, vW)}
+
+
+def update(vDb, vUser: dict, iTransId: int, vIn: dict) -> dict:
+    vOld = _own_manual(vDb, vUser, iTransId)
+    # Periode lama juga harus masih terbuka
+    try:
+        prd.assert_date_writable(vDb, wib_date(vOld["DTRANSDT"]))
+    except prd.PeriodError as vErr:
+        raise TxnError(vErr.nHttp, vErr.sMessage) from None
+    vFields, vW = _clean(vDb, vUser, vIn)
+    vDiff = {k: [str(vOld.get(k)), str(v)] for k, v in vFields.items()
+             if (to_dec(vOld.get(k)) != to_dec(v) if k == "MAMOUNT" else vOld.get(k) != v)}
+    if vDiff:
+        vDb[sCOL].update_one({"ITRANSID": iTransId}, {"$set": dict(vFields, DUPDATED=now_utc())})
+        write_audit(vDb, vUser["IUSERID"], "TRANS_UPDATED", "TRANS", iTransId, vDiff)
+    return {"TransId": iTransId, "Warnings": _warnings(vDb, vW)}
+
+
+def void(vDb, vUser: dict, iTransId: int, sReason: str) -> None:
+    vT = _own_manual(vDb, vUser, iTransId)
+    sReason = clean_reason(sReason)
+    try:
+        prd.assert_date_writable(vDb, wib_date(vT["DTRANSDT"]))
+    except prd.PeriodError as vErr:
+        raise TxnError(vErr.nHttp, vErr.sMessage) from None
+    vDb[sCOL].update_one({"ITRANSID": iTransId}, {"$set": {
+        "VSTATUS": "VOID", "VVOIDRSN": sReason, "IVOIDBY": vUser["IUSERID"], "DVOIDED": now_utc(),
+        "DUPDATED": now_utc()}})
+    write_audit(vDb, vUser["IUSERID"], "TRANS_VOID", "TRANS", iTransId,
+                {"Amount": str(to_dec(vT["MAMOUNT"])), "Reason": sReason})
+
+
+# =========================
+# DAFTAR
+# =========================
+def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | None,
+              bIncludeVoid: bool) -> dict:
+    aPeriods = period_options(vDb)
+    if not sPeriod:
+        sPeriod = next((v["Code"] for v in aPeriods if v["IsCurrent"]), aPeriods[0]["Code"] if aPeriods else None)
+    vPartner = partner_of(vDb, vUser)
+    iOwner = vPartner["IUSERID"] if sOwner == "partner" and vPartner else vUser["IUSERID"]
+    bMine = iOwner == vUser["IUSERID"]
+
+    vFilter = {"IUSERID": iOwner, "VPERIODCD": sPeriod}
+    if not bIncludeVoid:
+        vFilter["VSTATUS"] = "ACTIVE"
+    if sType in ("INCOME", "EXPENSE"):
+        vFilter["VTRANSTYPE"] = sType
+
+    vWallets = {v["IWALLETID"]: v for v in vDb[sCOL_W].find({"IUSERID": iOwner})}
+    vCats = {v["ICATID"]: v for v in vDb[sCOL_C].find()}
+    aItems = []
+    for v in vDb[sCOL].find(vFilter).sort([("DTRANSDT", -1), ("ITRANSID", -1)]):
+        aItems.append({
+            "TransId": v["ITRANSID"], "Date": wib_date(v["DTRANSDT"]).isoformat(), "Type": v["VTRANSTYPE"],
+            "Amount": out(v["MAMOUNT"]), "WalletId": v.get("IWALLETID"),
+            "Wallet": vWallets[v["IWALLETID"]]["VWALLETNM"] if v.get("IWALLETID") in vWallets else None,
+            "CategoryId": v.get("ICATID"),
+            "Category": vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None,
+            "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
+            "VoidReason": v.get("VVOIDRSN"),
+            "CanEdit": bMine and v.get("VSOURCE") == "MANUAL" and v["VSTATUS"] == "ACTIVE",
+        })
+
+    # Ringkasan periode (aktif saja): Income, Routine Expense, Debt Expense
+    dIncome = dRoutine = dDebt = dZERO
+    for v in vDb[sCOL].find({"IUSERID": iOwner, "VPERIODCD": sPeriod, "VSTATUS": "ACTIVE"}):
+        dAmt = to_dec(v["MAMOUNT"])
+        if v["VTRANSTYPE"] == "INCOME":
+            dIncome += dAmt
+        elif v["VTRANSTYPE"] == "EXPENSE":
+            if v.get("VSOURCE") == "INSTALLMENT":
+                dDebt += dAmt
+            else:
+                dRoutine += dAmt
+
+    vPeriodDoc = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPeriod}) if sPeriod else None
+    bWritable = False
+    if bMine and vPeriodDoc:
+        try:
+            prd.assert_date_writable(vDb, wib_date(vPeriodDoc["DEND"]))
+            bWritable = True
+        except prd.PeriodError:
+            bWritable = False
+
+    return {
+        "Owner": "me" if bMine else "partner",
+        "PartnerName": (vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]) if vPartner else None,
+        "Period": sPeriod,
+        "PeriodInfo": {"Start": wib_date(vPeriodDoc["DSTART"]).isoformat(), "End": wib_date(vPeriodDoc["DEND"]).isoformat(),
+                       "Status": vPeriodDoc["VSTATUS"], "Label": vPeriodDoc["VLABEL"]} if vPeriodDoc else None,
+        "Periods": aPeriods,
+        "Summary": {"Income": out(dIncome), "RoutineExpense": out(dRoutine), "DebtExpense": out(dDebt),
+                    "Net": out(dIncome - dRoutine - dDebt)},
+        "Items": aItems,
+        "StartsOn": recording_starts(vDb),
+        "CanAdd": bWritable and not recording_starts(vDb),
+    }
+
+
+def form_options(vDb, vUser: dict) -> dict:
+    vG = prd.get_global_config(vDb)
+    aW = list(vDb[sCOL_W].find({"IUSERID": vUser["IUSERID"], "VSTATUS": "ACTIVE"}).sort("VWALLETNM", 1))
+    vBal = wallet_balances(vDb, aW)
+    return {
+        "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
+                     "Balance": out(vBal[v["IWALLETID"]]), "OpenDate": wib_date(v["DOPENDATE"]).isoformat()}
+                    for v in aW],
+        "Categories": [v for v in categories(vDb) if v["Type"] != "DEBT"],
+        "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,
+    }

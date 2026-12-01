@@ -13,12 +13,18 @@ import LoginPage from './features/auth/LoginPage.jsx'
 import OverviewPage from './features/overview/OverviewPage.jsx'
 import SettingsPage from './features/settings/SettingsPage.jsx'
 import WalletsPage from './features/wallets/WalletsPage.jsx'
+import TransactionsPage from './features/transactions/TransactionsPage.jsx'
+import TransfersPage from './features/transfers/TransfersPage.jsx'
+import InstallmentsPage from './features/installments/InstallmentsPage.jsx'
 
 const vPAGES = {
   '/overview': <OverviewPage />,
   '/closing': <ClosingPage />,
   '/settings': <SettingsPage />,
   '/wallets': <WalletsPage />,
+  '/transactions': <TransactionsPage />,
+  '/transfers': <TransfersPage />,
+  '/installments': <InstallmentsPage />,
 }
 
 export default function App() {

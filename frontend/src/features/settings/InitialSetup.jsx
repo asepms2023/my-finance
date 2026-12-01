@@ -1,6 +1,6 @@
 // =========================
-// INITIAL SETUP (BRD 6.10): 1 go-live, 2 dompet & saldo awal, 3 ringkasan 3 periode
-// Langkah 4-6 (cicilan berjalan, goal, Finish Setup) menyusul bersama modul Installments & Savings.
+// INITIAL SETUP (BRD 6.10): 1 go-live, 2 dompet & saldo awal, 3 ringkasan 3 periode, 4 cicilan berjalan
+// Langkah 5 (goal & Finish Setup) menyusul bersama modul Savings Goals.
 // =========================
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -55,9 +55,10 @@ function HistoryForm({ aHistory, onSaved }) {
             .filter((h) => h.Editable)
             .map((h) => ({
               periodCode: h.Code,
-              income: vRows[h.Code].income || '0',
-              routineExpense: vRows[h.Code].routineExpense || '0',
-              partnerNet: vRows[h.Code].partnerNet || '0',
+              // kosong = tidak diisi (bukan 0); ketiganya kosong -> ringkasan periode itu dihapus
+              income: vRows[h.Code].income || null,
+              routineExpense: vRows[h.Code].routineExpense || null,
+              partnerNet: vRows[h.Code].partnerNet || null,
             })),
         },
       })
@@ -79,6 +80,7 @@ function HistoryForm({ aHistory, onSaved }) {
           them first.
         </li>
         <li>Partner transfer (net): positive if you received more from your partner, negative if you sent more.</li>
+        <li>Leave all three fields of a period empty to remove its summary (empty is not the same as 0).</li>
       </ul>
       {aHistory.map((h) => (
         <fieldset key={h.Code} disabled={!h.Editable} className="rounded-xl border border-slate-200 p-3">
@@ -166,8 +168,23 @@ export default function InitialSetup({ GoLiveForm, nVersion }) {
         )}
       </Step>
 
-      <Step nNo={4} sTitle="Running installments, savings goals & Finish Setup" bDone={false}>
-        <p className="text-sm text-slate-500">Available after the Installments and Savings Goals modules are built.</p>
+      <Step nNo={4} sTitle="Installments already running" bDone={vSetup.Installments?.Mine > 0}>
+        {!vSetup.GoLive ? (
+          <p className="text-sm text-slate-500">Set the go-live date first.</p>
+        ) : (
+          <p className="text-sm text-slate-600">
+            You have <b>{vSetup.Installments?.Mine ?? 0}</b> installment(s). Add every PayLater / loan / card installment
+            that is still running, with its original first due month; bills before go-live are marked as paid
+            automatically.{' '}
+            <Link to="/installments" className="font-semibold text-accent hover:underline">
+              Open Installments →
+            </Link>
+          </p>
+        )}
+      </Step>
+
+      <Step nNo={5} sTitle="Savings goals & Finish Setup" bDone={false}>
+        <p className="text-sm text-slate-500">Available after the Savings Goals module is built.</p>
       </Step>
     </div>
   )

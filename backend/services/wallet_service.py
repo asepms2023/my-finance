@@ -78,7 +78,7 @@ def has_activity(vDb, iWalletId: int) -> bool:
 # =========================
 # TAMPILAN
 # =========================
-def _public(vW: dict, dBal, bMine: bool) -> dict:
+def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False) -> dict:
     return {
         "WalletId": vW["IWALLETID"],
         "Name": vW["VWALLETNM"],
@@ -92,6 +92,7 @@ def _public(vW: dict, dBal, bMine: bool) -> dict:
         "OverLimit": bool(vW["VWALLETTYP"] == "CREDIT" and vW.get("MCREDITLIM") is not None
                           and -dBal > to_dec(vW["MCREDITLIM"])),
         "CanEdit": bMine,
+        "HasActivity": bActivity,
     }
 
 
@@ -108,7 +109,8 @@ def list_wallets(vDb, vUser: dict, bIncludeArchived: bool) -> dict:
     vBal = wallet_balances(vDb, aAll)
     vUsers = {v["IUSERID"]: v for v in vDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"})}
 
-    aMine = [_public(v, vBal[v["IWALLETID"]], True) for v in aAll if v["IUSERID"] == vUser["IUSERID"]]
+    aMine = [_public(v, vBal[v["IWALLETID"]], True, has_activity(vDb, v["IWALLETID"]))
+             for v in aAll if v["IUSERID"] == vUser["IUSERID"]]
     vPartnerUser = next((v for k, v in vUsers.items() if k != vUser["IUSERID"]), None)
     aPartner = [_public(v, vBal[v["IWALLETID"]], False) for v in aAll
                 if vPartnerUser and v["IUSERID"] == vPartnerUser["IUSERID"]]
@@ -216,9 +218,18 @@ def update_wallet(vDb, vUser: dict, iWalletId: int, vIn: dict) -> None:
     vFields = _clean_fields(vDb, vUser, vIn, iWalletId)
 
     bLocked = has_activity(vDb, iWalletId)
-    if bLocked and (vFields["VWALLETTYP"] != vW["VWALLETTYP"]
-                    or to_dec(vFields["MINITBAL"]) != to_dec(vW["MINITBAL"])):
-        raise WalletError(409, "Type and initial balance cannot be changed once the wallet has transactions")
+    if bLocked and vFields["VWALLETTYP"] != vW["VWALLETTYP"]:
+        raise WalletError(409, "Type cannot be changed once the wallet has transactions")
+    sReason = None
+    if bLocked and to_dec(vFields["MINITBAL"]) != to_dec(vW["MINITBAL"]):
+        # Koreksi saldo awal (salah ketik): wajib alasan & periode tanggal buka masih OPEN
+        sReason = " ".join(str(vIn.get("reason") or "").split())
+        if len(sReason) < 3:
+            raise WalletError(422, "Reason is required to correct the initial balance of a wallet with transactions")
+        try:
+            prd.assert_date_writable(vDb, wib_date(vW["DOPENDATE"]))
+        except prd.PeriodError as vErr:
+            raise WalletError(409, f"Initial balance cannot be corrected: {vErr.sMessage}") from None
 
     vDiff = {}
     for sKey, vVal in vFields.items():
@@ -230,6 +241,8 @@ def update_wallet(vDb, vUser: dict, iWalletId: int, vIn: dict) -> None:
                            str(to_dec(vVal)) if sKey.startswith("M") and vVal is not None else vVal]
     if not vDiff:
         return
+    if sReason:
+        vDiff["Reason"] = sReason
     vDb[sCOL].update_one({"IWALLETID": iWalletId}, {"$set": dict(vFields, DUPDATED=now_utc())})
     write_audit(vDb, vUser["IUSERID"], "WALLET_UPDATED", "WALLET", iWalletId, vDiff)
 
@@ -242,7 +255,7 @@ def set_archived(vDb, vUser: dict, iWalletId: int, bArchive: bool) -> None:
         dBal = wallet_balances(vDb, [vW])[iWalletId]
         if dBal != 0:
             sRp = f"Rp {abs(out(dBal)):,}".replace(",", ".")
-            if vW["VWALLETTYP"] == "CREDIT":
+            if vW["VWALLETTYP"] == "CREDIT" and dBal < 0:
                 raise WalletError(409, f"This card still has an unpaid bill of {sRp}. Pay it off first "
                                        "(Transfer from your bank to this card), then archive.")
             raise WalletError(409, f"Balance must be 0 to archive (now {sRp}). Move the rest with a Transfer first.")

@@ -66,9 +66,12 @@ def get_setup(vDb, vUser: dict) -> dict:
     nPartnerWallets = vDb["MYFFAFIN_MSTWALLETS"].count_documents(
         {"IUSERID": vPartner["IUSERID"], "VSTATUS": "ACTIVE"}) if vPartner else 0
 
+    nMyInstalls = vDb["MYFFAFIN_MSTINSTALLS"].count_documents({"IUSERID": vUser["IUSERID"],
+                                                              "VSTATUS": {"$ne": "CANCELLED"}})
     return {
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,
         "SetupDone": bDone,
+        "Installments": {"Mine": nMyInstalls},
         "PartnerName": (vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]) if vPartner else None,
         "Wallets": {"Mine": nMyWallets, "Partner": nPartnerWallets},
         "History": [{
@@ -96,10 +99,13 @@ def save_history(vDb, vUser: dict, aRows: list[dict]) -> None:
             raise SetupError(422, f"Period {sCode} is not one of the 3 periods before go-live")
         if not _editable(vDb, vP, bDone):
             raise SetupError(409, f"Period {vP['VLABEL']} is locked")
+        if all(vRow.get(k) in (None, "") for k in ("income", "routineExpense", "partnerNet")):
+            aClean.append((sCode, None, None, None))  # dikosongkan -> hapus ringkasan periode ini
+            continue
         try:
-            dIncome = parse_amount(vRow.get("income", 0), f"{vP['VLABEL']} income")
-            dRoutine = parse_amount(vRow.get("routineExpense", 0), f"{vP['VLABEL']} routine expense")
-            dPartner = parse_amount(vRow.get("partnerNet", 0), f"{vP['VLABEL']} partner transfer", True)
+            dIncome = parse_amount(vRow.get("income") or 0, f"{vP['VLABEL']} income")
+            dRoutine = parse_amount(vRow.get("routineExpense") or 0, f"{vP['VLABEL']} routine expense")
+            dPartner = parse_amount(vRow.get("partnerNet") or 0, f"{vP['VLABEL']} partner transfer", True)
         except MoneyError as vErr:
             raise SetupError(422, str(vErr)) from None
         aClean.append((sCode, dIncome, dRoutine, dPartner))
@@ -108,6 +114,10 @@ def save_history(vDb, vUser: dict, aRows: list[dict]) -> None:
     vCol = vDb[sCOL_SNAPS]
     vAudit = {}
     for sCode, dIncome, dRoutine, dPartner in aClean:
+        if dIncome is None:
+            vCol.delete_one({"VPERIODCD": sCode, "IUSERID": vUser["IUSERID"], "BHISTORIC": "Y"})
+            vAudit[sCode] = "cleared"
+            continue
         vSet = {"MINCOME": to_d128(dIncome), "MROUTEXP": to_d128(dRoutine), "MPARTNERNET": to_d128(dPartner),
                 "BHISTORIC": "Y", "DSNAPPED": dNow}
         vOld = vCol.find_one({"VPERIODCD": sCode, "IUSERID": vUser["IUSERID"]})

@@ -20,13 +20,14 @@ class WalletIn(BaseModel):
     openDate: str | None = None
     creditLimit: str | float | int | None = None
     dueDay: int | None = None
+    reason: str | None = Field(default=None, max_length=300)
 
 
 class HistoryRowIn(BaseModel):
     periodCode: str = Field(pattern=r"^\d{4}-\d{2}$")
-    income: str | float | int = 0
-    routineExpense: str | float | int = 0
-    partnerNet: str | float | int = 0
+    income: str | float | int | None = None
+    routineExpense: str | float | int | None = None
+    partnerNet: str | float | int | None = None
 
 
 class HistoryIn(BaseModel):

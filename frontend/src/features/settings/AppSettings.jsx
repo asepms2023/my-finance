@@ -149,6 +149,10 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
   if (vGlobal.SetupDone) {
     return <p className="text-sm text-slate-600">Go-live date: <b>{vGlobal.GoLive}</b> (Initial Setup finished).</p>
   }
+  const vSel = aOptions.find((v) => v.Code === sCode)
+  const fmt = (s) =>
+    new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+
   return (
     <form
       onSubmit={(e) => {
@@ -162,12 +166,30 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
         The first period recorded in full. Daily transactions dated before this are rejected; earlier months are
         entered only as summaries in Initial Setup.
       </p>
-      {aOptions.map((v) => (
-        <label key={v.Code} className="flex items-center gap-2 text-sm">
-          <input type="radio" name="golive" checked={sCode === v.Code} onChange={() => setCode(v.Code)} />
-          {v.Start} — period {v.Label}
-        </label>
-      ))}
+      {vGlobal.GoLive && !vSel && (
+        <p className="text-sm text-slate-600">
+          Current go-live: <b>{fmt(vGlobal.GoLive)}</b>
+        </p>
+      )}
+      <select
+        value={sCode}
+        onChange={(e) => setCode(e.target.value)}
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+      >
+        <option value="">Choose go-live date…</option>
+        {aOptions.map((v) => (
+          <option key={v.Code} value={v.Code}>
+            {fmt(v.Start)} — period {v.Label}
+            {v.Started ? ' (already started)' : ''}
+          </option>
+        ))}
+      </select>
+      {vSel?.Started && (
+        <p className="text-xs text-warning">
+          This period already started on {fmt(vSel.Start)}: you must record every transaction since that date, and opening
+          balances must be the balances on that date.
+        </p>
+      )}
       <SaveBar {...vSaver} />
     </form>
   )

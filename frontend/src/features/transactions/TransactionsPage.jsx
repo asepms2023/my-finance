@@ -1,0 +1,223 @@
+// =========================
+// MYFFAFIN002 - INCOME & EXPENSE
+// Transaksi sendiri: tambah / ubah / void. Transaksi pasangan: hanya lihat.
+// (Transaksi berulang & Split Bill menyusul)
+// =========================
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { apiFetch } from '../../shared/api.service.js'
+import { Notice } from '../../shared/AuthCard.jsx'
+import { fmtDate, todayWib } from '../../shared/dates.js'
+import { formatRp } from '../../shared/money.js'
+import PeriodSelect from '../../shared/PeriodSelect.jsx'
+import VoidAction from '../../shared/VoidAction.jsx'
+import TransactionForm from './TransactionForm.jsx'
+
+const vSOURCE = { INSTALLMENT: 'Installment', TRFFEE: 'Transfer fee', RECUR: 'Recurring', SPLIT: 'Split bill' }
+
+function Card({ sLabel, nValue, sCls }) {
+  return (
+    <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <p className="text-xs text-slate-500">{sLabel}</p>
+      <p className={`mt-1 text-lg font-bold ${sCls}`}>{formatRp(nValue)}</p>
+    </div>
+  )
+}
+
+export default function TransactionsPage() {
+  const [sOwner, setOwner] = useState('me')
+  const [sPeriod, setPeriod] = useState('')
+  const [sType, setType] = useState('')
+  const [bVoid, setVoid] = useState(false)
+  const [vData, setData] = useState(null)
+  const [vOptions, setOptions] = useState(null)
+  const [sError, setError] = useState('')
+  const [vEditing, setEditing] = useState(null) // null | 'new' | item
+
+  const load = useCallback(() => {
+    const sQ = new URLSearchParams({ owner: sOwner, includeVoid: bVoid })
+    if (sPeriod) sQ.set('period', sPeriod)
+    if (sType) sQ.set('type', sType)
+    apiFetch(`/transactions?${sQ}`)
+      .then((d) => {
+        setData(d)
+        setError('')
+      })
+      .catch((e) => setError(e.message))
+    apiFetch('/transactions/options').then(setOptions).catch(() => {})
+  }, [sOwner, sPeriod, sType, bVoid])
+
+  useEffect(load, [load])
+
+  if (sError) return <Notice>{sError}</Notice>
+  if (!vData || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
+
+  const bMine = vData.Owner === 'me'
+  const onSaved = () => {
+    setEditing(null)
+    load()
+  }
+
+  // Kelompokkan per tanggal
+  const aGroups = []
+  vData.Items.forEach((v) => {
+    const vLast = aGroups[aGroups.length - 1]
+    if (vLast && vLast.sDate === v.Date) vLast.aItems.push(v)
+    else aGroups.push({ sDate: v.Date, aItems: [v] })
+  })
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      {!vOptions.GoLive && (
+        <Notice sType="warn">
+          Set the go-live date and add wallets first (
+          <Link to="/settings" className="underline">
+            Initial Setup
+          </Link>
+          ).
+        </Notice>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
+        {vData.PartnerName && (
+          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
+            {[
+              ['me', 'Mine'],
+              ['partner', vData.PartnerName],
+            ].map(([k, s]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => (setOwner(k), setEditing(null))}
+                className={`px-3 py-2 ${sOwner === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        <select
+          value={sType}
+          onChange={(e) => setType(e.target.value)}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        >
+          <option value="">All types</option>
+          <option value="INCOME">Income</option>
+          <option value="EXPENSE">Expense</option>
+        </select>
+        <label className="flex items-center gap-1 text-sm text-slate-600">
+          <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
+        </label>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Card sLabel="Income" nValue={vData.Summary.Income} sCls="text-success" />
+        <Card sLabel="Routine expense" nValue={vData.Summary.RoutineExpense} sCls="text-danger" />
+        <Card sLabel="Installment bills" nValue={vData.Summary.DebtExpense} sCls="text-warning" />
+        <Card
+          sLabel="Left over (income − expenses)"
+          nValue={vData.Summary.Net}
+          sCls={vData.Summary.Net < 0 ? 'text-danger' : 'text-primary'}
+        />
+      </div>
+
+      <section className="rounded-2xl bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-3">
+          <h3 className="text-base font-semibold text-primary">
+            {bMine ? 'My transactions' : `${vData.PartnerName}'s transactions (view only)`}
+          </h3>
+          {bMine && vData.CanAdd && vOptions.Wallets.length > 0 && vEditing === null && (
+            <button
+              type="button"
+              onClick={() => setEditing('new')}
+              className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
+            >
+              + Add
+            </button>
+          )}
+        </div>
+        {bMine && vData.StartsOn && (
+          <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
+        )}
+        {bMine && !vData.CanAdd && !vData.StartsOn && (
+          <p className="mt-2 text-xs text-slate-500">This period is {vData.PeriodInfo?.Status?.toLowerCase()}; it cannot be changed.</p>
+        )}
+        {bMine && vData.CanAdd && vOptions.Wallets.length === 0 && (
+          <p className="mt-2 text-sm text-slate-500">
+            Add a wallet first in{' '}
+            <Link to="/wallets" className="text-accent underline">
+              Wallets
+            </Link>
+            .
+          </p>
+        )}
+
+        {vEditing === 'new' && (
+          <div className="mt-3">
+            <TransactionForm
+              vOptions={vOptions}
+              sDefaultDate={vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()}
+              onSaved={onSaved}
+              onCancel={() => setEditing(null)}
+            />
+          </div>
+        )}
+
+        {aGroups.length === 0 && <p className="mt-4 text-sm text-slate-500">No transactions in this period.</p>}
+
+        {aGroups.map((g) => (
+          <div key={g.sDate} className="mt-4">
+            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{fmtDate(g.sDate, true)}</p>
+            <ul className="divide-y divide-slate-100">
+              {g.aItems.map((v) =>
+                vEditing?.TransId === v.TransId ? (
+                  <li key={v.TransId} className="py-3">
+                    <TransactionForm vOptions={vOptions} vItem={v} onSaved={onSaved} onCancel={() => setEditing(null)} />
+                  </li>
+                ) : (
+                  <li key={v.TransId} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-slate-800">{v.Category || '-'}</span>
+                          {v.Source !== 'MANUAL' && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                              🔒 {vSOURCE[v.Source] || v.Source}
+                            </span>
+                          )}
+                          {v.Status === 'VOID' && (
+                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
+                              VOID
+                            </span>
+                          )}
+                        </div>
+                        <p className="truncate text-xs text-slate-500">
+                          {v.Wallet || 'No wallet'}
+                          {v.Note && ` · ${v.Note}`}
+                          {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
+                        </p>
+                      </div>
+                      <span className={`font-semibold whitespace-nowrap ${v.Type === 'INCOME' ? 'text-success' : 'text-slate-800'}`}>
+                        {v.Type === 'INCOME' ? '+' : '−'}
+                        {formatRp(v.Amount)}
+                      </span>
+                    </div>
+                    {v.CanEdit && (
+                      <div className="mt-1 flex justify-end gap-3 text-sm">
+                        <button type="button" onClick={() => setEditing(v)} className="text-accent hover:underline">
+                          Edit
+                        </button>
+                        <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={load} />
+                      </div>
+                    )}
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
+        ))}
+      </section>
+    </div>
+  )
+}

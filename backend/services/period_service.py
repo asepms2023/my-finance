@@ -224,8 +224,25 @@ def list_periods(vDb) -> dict:
     sOldest = add_months(sCurrent, -nWINDOW_BACK)
     vG = get_global_config(vDb)
     dGoLive = wib_date(vG["DGOLIVE"]) if vG.get("DGOLIVE") else None
-    aRows = [public_period(v, sCurrent, sOldest, dGoLive) for v in vDb[sCOL_PERIODS].find().sort("DSTART", -1)]
+    sMaxCode = add_months(sCurrent, 1)
+    aRows = [public_period(v, sCurrent, sOldest, dGoLive)
+             for v in vDb[sCOL_PERIODS].find({"VPERIODCD": {"$lte": sMaxCode}}).sort("DSTART", -1)]
     return {"Current": sCurrent, "OldestEditable": sOldest, "Periods": aRows}
+
+
+def assert_code_writable(vDb, sCode: str) -> dict:
+    """Periode (berdasarkan kode) harus OPEN, di dalam jendela, dan tidak sebelum go-live."""
+    vPeriod = vDb[sCOL_PERIODS].find_one({"VPERIODCD": sCode})
+    if not vPeriod:
+        raise PeriodError(404, f"Period {sCode} not found")
+    vCfg = get_global_config(vDb)
+    if vCfg.get("DGOLIVE") and vPeriod["DEND"] < vCfg["DGOLIVE"]:
+        raise PeriodError(409, f"Period {vPeriod['VLABEL']} is before go-live")
+    if sCode < oldest_open_code(vDb) or vPeriod["VSTATUS"] == "LOCKED":
+        raise PeriodError(409, "Period is locked")
+    if vPeriod["VSTATUS"] == "CLOSED":
+        raise PeriodError(409, "Period is closed")
+    return vPeriod
 
 
 def assert_date_writable(vDb, dDate: date) -> str:
@@ -337,6 +354,10 @@ def rebuild_from_current(vDb, nStartDay: int, vSession=None) -> dict:
     # Periode masa depan cukup sampai "periode berikutnya", kecuali ada data bertanggal lebih jauh
     # (misalnya jadwal cicilan). Periode lain dibuat otomatis saat dibutuhkan.
     dCoverUntil = dToday
+    vGcfg = get_global_config(vDb)
+    if vGcfg.get("BSETUPDONE") != "Y" and vGcfg.get("DGOLIVE"):
+        # go-live di masa depan (beserta periode sesudahnya) ikut disusun ulang
+        dCoverUntil = max(dCoverUntil, wib_date(vGcfg["DGOLIVE"]) + timedelta(days=45))
     for sColl, sField in aDATED:
         vLast = vDb[sColl].find_one({sField: {"$gte": vCur["DSTART"]}}, sort=[(sField, -1)])
         if vLast:

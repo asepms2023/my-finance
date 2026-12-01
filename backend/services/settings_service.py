@@ -9,7 +9,7 @@ from bson.decimal128 import Decimal128
 
 from core.audit import write_audit
 from core.sequence import next_seq
-from core.timeutil import now_utc, wib_date
+from core.timeutil import now_utc, today_wib, wib_date
 from services import period_service as prd
 
 sCOL = "MYFFAFIN_MSTCONFIGS"
@@ -37,12 +37,18 @@ def _user_config(vDb, iUserId: int) -> dict:
     return vCfg
 
 
+nGOLIVE_AHEAD = 12  # go-live boleh dipilih s.d. 12 periode setelah periode berjalan (tidak boleh mundur)
+
+
 def go_live_options(vDb) -> list[dict]:
-    """Pilihan tanggal go-live: awal periode berjalan atau periode berikutnya."""
-    vCur = prd.current_period(vDb)
-    vNext = prd.ensure_period(vDb, wib_date(vCur["DEND"]) + timedelta(days=1))
-    return [{"Code": v["VPERIODCD"], "Label": v["VLABEL"], "Start": wib_date(v["DSTART"]).isoformat()}
-            for v in (vCur, vNext)]
+    """Pilihan tanggal go-live: awal periode berjalan s.d. 12 periode ke depan (tidak ada periode lampau)."""
+    aOut = [prd.current_period(vDb)]
+    for _ in range(nGOLIVE_AHEAD):
+        aOut.append(prd.ensure_period(vDb, wib_date(aOut[-1]["DEND"]) + timedelta(days=1)))
+    dToday = today_wib()
+    return [{"Code": v["VPERIODCD"], "Label": v["VLABEL"], "Start": wib_date(v["DSTART"]).isoformat(),
+             "Started": wib_date(v["DSTART"]) < dToday}
+            for v in aOut]
 
 
 def get_settings_view(vDb, vUser: dict) -> dict:
@@ -126,7 +132,10 @@ def set_go_live(vDb, vUser: dict, sPeriodCode: str) -> date:
         raise SettingsError(409, "Initial Setup is finished; go-live date can no longer be changed")
     vOpt = next((v for v in go_live_options(vDb) if v["Code"] == sPeriodCode), None)
     if not vOpt:
-        raise SettingsError(422, "Go-live must be the start of the current or next period")
+        raise SettingsError(422, "Go-live must be the start of the current period or one of the next 12 periods")
+    vPeriod = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPeriodCode})
+    if vG.get("DGOLIVE") and wib_date(vG["DGOLIVE"]) == wib_date(vPeriod["DSTART"]):
+        return wib_date(vPeriod["DSTART"])  # tanggal sama: tidak ada perubahan
     for sColl in ("MYFFAFIN_TXNTRANS", "MYFFAFIN_TXNTRANSFRS", "MYFFAFIN_TXNPAYMENTS"):
         if vDb[sColl].find_one({}, {"_id": 1}):
             raise SettingsError(409, "Go-live date cannot be changed after transactions have been recorded")

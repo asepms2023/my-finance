@@ -1,13 +1,40 @@
 // =========================
 // LAYOUT UTAMA: header + sidebar (desktop) / menu geser (mobile)
+// Tombol hamburger: mobile = buka menu geser; desktop = sembunyikan/tampilkan sidebar (diingat browser)
 // =========================
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext.jsx'
 import { aMENU } from './menu.js'
 
+const sKEY = 'myf_sidebar_hidden'
+
+function readHidden() {
+  try {
+    return window.localStorage.getItem(sKEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export default function AppLayout() {
   const [bMenuOpen, setMenuOpen] = useState(false)
+  const [bHidden, setHidden] = useState(readHidden) // desktop saja
+
+  function toggleMenu() {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      setHidden((b) => {
+        try {
+          window.localStorage.setItem(sKEY, b ? '0' : '1')
+        } catch {
+          /* penyimpanan browser tidak tersedia */
+        }
+        return !b
+      })
+    } else {
+      setMenuOpen(true)
+    }
+  }
   const { vUser, logout } = useAuth()
   const vLocation = useLocation()
   const vActive = aMENU.find((vItem) => vLocation.pathname.startsWith(vItem.sPath))
@@ -21,9 +48,9 @@ export default function AppLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-primary text-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 transform overflow-y-auto bg-primary text-white transition-transform lg:static lg:translate-x-0 ${
           bMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${bHidden ? 'lg:hidden' : ''}`}
       >
         <div className="flex h-16 items-center px-5 text-lg font-bold tracking-wide">MY FINANCE</div>
         <nav className="px-3 pb-6">
@@ -49,9 +76,10 @@ export default function AppLayout() {
         <header className="flex h-16 items-center gap-3 bg-white px-4 shadow-sm">
           <button
             type="button"
-            aria-label="Open menu"
-            className="rounded-lg p-2 text-primary hover:bg-surface lg:hidden"
-            onClick={() => setMenuOpen(true)}
+            aria-label="Toggle menu"
+            title="Show / hide menu"
+            className="rounded-lg p-2 text-primary hover:bg-surface"
+            onClick={toggleMenu}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 6h16M4 12h16M4 18h16" />

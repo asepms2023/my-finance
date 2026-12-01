@@ -19,7 +19,7 @@ const vTYPE = {
 
 const vEMPTY = { name: '', type: 'CASHLESS', initialBalance: '', creditLimit: '', dueDay: '' }
 
-function WalletForm({ vInitial, iWalletId, sGoLive, bSetupDone, onSaved, onCancel }) {
+function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, onSaved, onCancel }) {
   const toast = useToast()
   const [vForm, setForm] = useState(vInitial)
   const [bBusy, setBusy] = useState(false)
@@ -42,6 +42,7 @@ function WalletForm({ vInitial, iWalletId, sGoLive, bSetupDone, onSaved, onCance
           creditLimit: bCredit && vForm.creditLimit ? vForm.creditLimit : null,
           dueDay: bCredit && vForm.dueDay ? Number(vForm.dueDay) : null,
           openDate: vForm.openDate || null,
+          reason: vForm.reason || null,
         },
       })
       toast.success(iWalletId ? 'Wallet updated' : 'Wallet created')
@@ -61,7 +62,8 @@ function WalletForm({ vInitial, iWalletId, sGoLive, bSetupDone, onSaved, onCance
         <select
           value={vForm.type}
           onChange={set('type')}
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+          disabled={bHasActivity}
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100"
         >
           <option value="CASHLESS">Bank / E-wallet</option>
           <option value="CASH">Cash</option>
@@ -78,6 +80,15 @@ function WalletForm({ vInitial, iWalletId, sGoLive, bSetupDone, onSaved, onCance
             : `Real balance on the open date${bSetupDone ? '' : ` (go-live ${sGoLive})`} — check your bank / e-wallet app.`
         }
       />
+      {bHasActivity && vForm.initialBalance !== vInitial.initialBalance && (
+        <FormField
+          sLabel="Reason for correcting the initial balance"
+          value={vForm.reason || ''}
+          maxLength={200}
+          onChange={set('reason')}
+          sHint="This wallet already has transactions; every balance since the open date will change."
+        />
+      )}
       {bSetupDone && !iWalletId && (
         <FormField sLabel="Open date" type="date" value={vForm.openDate || ''} onChange={set('openDate')} />
       )}
@@ -140,7 +151,13 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           )}
         </div>
         <p className="text-xs text-slate-500">
-          Opened {vW.OpenDate}
+          Opened {vW.OpenDate} · initial {formatRp(vW.InitialBalance)}
+          {vW.Balance !== vW.InitialBalance && (
+            <span className={vW.Balance > vW.InitialBalance ? 'text-success' : 'text-danger'}>
+              {' '}
+              ({formatRp(vW.Balance - vW.InitialBalance, { bSign: true })} since open)
+            </span>
+          )}
           {vW.Type === 'CREDIT' && vW.CreditLimit !== null && ` · limit ${formatRp(vW.CreditLimit)}`}
           {vW.Type === 'CREDIT' && vW.DueDay && ` · due day ${vW.DueDay}`}
         </p>
@@ -255,6 +272,7 @@ export default function WalletsPage() {
               <li key={vW.WalletId} className="py-3">
                 <WalletForm
                   iWalletId={vW.WalletId}
+                  bHasActivity={vW.HasActivity}
                   vInitial={{
                     name: vW.Name,
                     type: vW.Type,
