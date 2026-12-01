@@ -4,6 +4,7 @@
 # Lokal: uvicorn app:app --reload
 # =========================
 import logging
+import traceback
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +15,8 @@ from core.settings import get_settings
 from core.response import res
 from routers import health
 
+# Log ke console (stdout) -> terlihat di Vercel Runtime Logs
+logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
 vLog = logging.getLogger("myffafin")
 
 
@@ -61,11 +64,18 @@ def create_app() -> FastAPI:
                 sMessage = f"{'.'.join(aLoc)} is invalid"
         return res(0, sMessage, None, 422)
 
-    @vApp.exception_handler(Exception)
-    async def _unhandled_error(vRequest: Request, vError: Exception):
-        # Tidak ada file log: error ditulis ke console (terlihat di Vercel Runtime Logs)
-        vLog.error(f"Unhandled | {vRequest.method} {vRequest.url.path} | {vError!r}")
-        return res(0, "Internal server error", None, 500)
+    # =========================
+    # PENANGKAP ERROR TERAKHIR
+    # Middleware (bukan exception_handler) agar error tidak dilempar ulang
+    # ke runtime Vercel, sehingga selalu dibalas JSON 500 dan tercatat di log.
+    # =========================
+    @vApp.middleware("http")
+    async def _catch_all(vRequest: Request, call_next):
+        try:
+            return await call_next(vRequest)
+        except Exception as vError:
+            vLog.error(f"Unhandled | {vRequest.method} {vRequest.url.path} | {vError!r}\n{traceback.format_exc()}")
+            return res(0, "Internal server error", None, 500)
 
     # =========================
     # ROUTERS

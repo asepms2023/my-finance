@@ -4,9 +4,9 @@
 # Dipakai juga oleh cron-job.org agar Atlas tidak di-pause karena tidak aktif.
 # =========================
 import logging
+import traceback
 
 from fastapi import APIRouter
-from pymongo.errors import PyMongoError
 
 from core.database import get_db
 from core.response import res
@@ -20,17 +20,32 @@ vLog = logging.getLogger("myffafin")
 @router.get("/health")
 def health():
     vCfg = get_settings()
+    vLog.info("Health | start")
 
+    # Langkah 1: waktu WIB
+    try:
+        sNowWib = now_wib().isoformat()
+    except Exception as vError:
+        vLog.error(f"Health | timezone failed | {vError!r}\n{traceback.format_exc()}")
+        return res(0, "Timezone error", {"Error": type(vError).__name__, "Detail": str(vError)[:300]}, 500)
+
+    # Langkah 2: koneksi & ping MongoDB
     try:
         get_db().command("ping")
-    except PyMongoError as vError:
-        vLog.error(f"Health | DB ping failed | {vError!r}")
-        return res(0, "Database unreachable", {"Db": vCfg.MONGODB_DB}, 503)
+    except Exception as vError:
+        vLog.error(f"Health | DB ping failed | {vError!r}\n{traceback.format_exc()}")
+        # Detail error ditampilkan agar mudah didiagnosis (pesan PyMongo tidak memuat password)
+        return res(0, "Database unreachable", {
+            "Db": vCfg.MONGODB_DB,
+            "Error": type(vError).__name__,
+            "Detail": str(vError)[:300],
+        }, 503)
 
+    vLog.info("Health | ok")
     return res(1, "Running", {
         "App": "MYFFAFIN",
         "Env": vCfg.APP_ENV,
         "Db": vCfg.MONGODB_DB,
         "DbStatus": "connected",
-        "ServerTimeWib": now_wib().isoformat(),
+        "ServerTimeWib": sNowWib,
     })
