@@ -26,3 +26,9 @@ def get_client() -> MongoClient:
 
 def get_db() -> Database:
     return get_client()[get_settings().MONGODB_DB]
+
+
+def run_txn(fnWork):
+    """Jalankan fnWork(vSession) dalam satu transaksi MongoDB (semua berhasil atau semua batal)."""
+    with get_client().start_session() as vSession:
+        return vSession.with_transaction(fnWork)

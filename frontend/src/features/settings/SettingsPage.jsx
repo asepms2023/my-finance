@@ -7,6 +7,8 @@ import { apiFetch } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import { Notice } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
+import { useToast } from '../../shared/Toast.jsx'
+import AppSettings from './AppSettings.jsx'
 
 function Section({ sTitle, children }) {
   return (
@@ -18,6 +20,7 @@ function Section({ sTitle, children }) {
 }
 
 function ProfileEditor({ vUser, onSaved, onClose }) {
+  const toast = useToast()
   const [sDisplay, setDisplay] = useState(vUser.DisplayName)
   const [sUsername, setUsername] = useState(vUser.Username)
   const [sPassword, setPassword] = useState('')
@@ -38,9 +41,11 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
           currentPassword: bUsernameChanged ? sPassword : null,
         },
       })
+      toast.success('Profile updated')
       onSaved(vData)
     } catch (vErr) {
       setError(vErr.message)
+      toast.error(vErr.message)
     } finally {
       setBusy(false)
     }
@@ -87,6 +92,7 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
 
 export default function SettingsPage() {
   const { vUser, setUser, logout } = useAuth()
+  const toast = useToast()
   const [aUsers, setUsers] = useState([])
   const [sMyPassword, setMyPassword] = useState('')
   const [sTemp, setTemp] = useState('')
@@ -94,7 +100,6 @@ export default function SettingsPage() {
   const [bBusy, setBusy] = useState(false)
   const [bConfirm, setConfirm] = useState(false)
   const [bEdit, setEdit] = useState(false)
-  const [sSaved, setSaved] = useState('')
 
   useEffect(() => {
     apiFetch('/users').then(setUsers).catch((vErr) => setError(vErr.message))
@@ -114,8 +119,10 @@ export default function SettingsPage() {
       setTemp(vData.TemporaryPassword)
       setMyPassword('')
       setConfirm(false)
+      toast.success('Temporary password created')
     } catch (vErr) {
       setError(vErr.message)
+      toast.error(vErr.message)
     } finally {
       setBusy(false)
     }
@@ -140,7 +147,6 @@ export default function SettingsPage() {
             onSaved={(vData) => {
               setUser(vData)
               setEdit(false)
-              setSaved('Profile updated')
             }}
           />
         ) : (
@@ -155,15 +161,10 @@ export default function SettingsPage() {
               <dt className="text-slate-500">Secondary email</dt>
               <dd className="break-all">{vUser?.EmailSecondary || '-'}</dd>
             </dl>
-            {sSaved && (
-              <div className="mt-3">
-                <Notice sType="ok">{sSaved}</Notice>
-              </div>
-            )}
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => (setEdit(true), setSaved(''))}
+                onClick={() => setEdit(true)}
                 className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white"
               >
                 Edit profile
@@ -249,6 +250,7 @@ export default function SettingsPage() {
           <Notice>{sError}</Notice>
         </div>
       </Section>
+      <AppSettings Section={Section} />
     </div>
   )
 }

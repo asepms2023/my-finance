@@ -6,15 +6,19 @@ import AppLayout from './shared/AppLayout.jsx'
 import PlaceholderPage from './shared/PlaceholderPage.jsx'
 import RequireAuth from './shared/RequireAuth.jsx'
 import { aMENU } from './shared/menu.js'
+import ClosingPage from './features/closing/ClosingPage.jsx'
 import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
 import OverviewPage from './features/overview/OverviewPage.jsx'
 import SettingsPage from './features/settings/SettingsPage.jsx'
+import WalletsPage from './features/wallets/WalletsPage.jsx'
 
 const vPAGES = {
   '/overview': <OverviewPage />,
+  '/closing': <ClosingPage />,
   '/settings': <SettingsPage />,
+  '/wallets': <WalletsPage />,
 }
 
 export default function App() {

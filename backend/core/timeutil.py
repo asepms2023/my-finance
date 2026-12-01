@@ -26,3 +26,28 @@ def to_wib(dValue: datetime) -> datetime:
     if dValue.tzinfo is None:
         dValue = dValue.replace(tzinfo=timezone.utc)
     return dValue.astimezone(tz_app())
+
+
+# =========================
+# TANGGAL TANPA JAM (untuk periode) - selalu dihitung dalam WIB
+# =========================
+from datetime import date, time, timedelta  # noqa: E402
+
+
+def wib_date(dValue: datetime) -> date:
+    """Datetime dari database (UTC) -> tanggal kalender WIB."""
+    return to_wib(dValue).date()
+
+
+def wib_start(dDate: date) -> datetime:
+    """Tanggal WIB -> datetime 00:00 WIB (aware), disimpan MongoDB sebagai UTC."""
+    return datetime.combine(dDate, time.min, tzinfo=tz_app())
+
+
+def wib_end_exclusive(dDate: date) -> datetime:
+    """00:00 WIB hari berikutnya; dipakai sebagai batas atas (<) rentang tanggal."""
+    return wib_start(dDate + timedelta(days=1))
+
+
+def today_wib() -> date:
+    return now_wib().date()

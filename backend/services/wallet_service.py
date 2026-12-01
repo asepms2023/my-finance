@@ -1,0 +1,266 @@
+# =========================
+# LAYANAN DOMPET (BRD 6.6, 6.13, Formula A FUNCMYFFAFINWALLETBAL)
+# - Dompet milik satu user; pasangan hanya bisa melihat
+# - Tipe CASH / CASHLESS / CREDIT (kartu kredit, saldo boleh minus = hutang)
+# - Archive hanya jika saldo = 0
+# =========================
+import re
+from datetime import date
+
+from core.audit import write_audit
+from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
+from core.sequence import next_seq
+from core.timeutil import now_utc, today_wib, wib_date, wib_start
+from services import period_service as prd
+
+sCOL = "MYFFAFIN_MSTWALLETS"
+aTYPES = ("CASH", "CASHLESS", "CREDIT")
+
+
+class WalletError(Exception):
+    def __init__(self, nHttp: int, sMessage: str):
+        super().__init__(sMessage)
+        self.nHttp = nHttp
+        self.sMessage = sMessage
+
+
+# =========================
+# FORMULA A - SALDO DOMPET
+# Saldo = saldo awal + uang masuk - uang keluar yang benar-benar terjadi
+# =========================
+def _sum_by_wallet(vDb, sColl: str, vMatch: dict, sWalletField: str, aIds: list[int]) -> dict:
+    vMatch = dict(vMatch, **{sWalletField: {"$in": aIds}})
+    aRows = vDb[sColl].aggregate([
+        {"$match": vMatch},
+        {"$group": {"_id": f"${sWalletField}", "s": {"$sum": "$MAMOUNT" if sColl != "MYFFAFIN_TXNPAYMENTS" else "$MPAYAMT"}}},
+    ])
+    return {v["_id"]: to_dec(v["s"]) for v in aRows}
+
+
+def wallet_balances(vDb, aWallets: list[dict]) -> dict:
+    aIds = [v["IWALLETID"] for v in aWallets]
+    vBal = {v["IWALLETID"]: to_dec(v.get("MINITBAL")) for v in aWallets}
+    if not aIds:
+        return vBal
+
+    aParts = [
+        (+1, "MYFFAFIN_TXNTRANS", {"VTRANSTYPE": "INCOME", "VSTATUS": "ACTIVE"}, "IWALLETID"),
+        (-1, "MYFFAFIN_TXNTRANS", {"VTRANSTYPE": "EXPENSE", "VSOURCE": {"$in": ["MANUAL", "TRFFEE", "RECUR", "SPLIT"]},
+                                   "VSTATUS": "ACTIVE"}, "IWALLETID"),
+        (-1, "MYFFAFIN_TXNTRANS", {"VTRANSTYPE": "ADVANCE", "VSTATUS": "ACTIVE"}, "IWALLETID"),
+        (+1, "MYFFAFIN_TXNTRANSFRS", {"VSTATUS": "ACTIVE"}, "ITOWLT"),
+        (-1, "MYFFAFIN_TXNTRANSFRS", {"VSTATUS": "ACTIVE"}, "IFROMWLT"),
+        (-1, "MYFFAFIN_TXNPAYMENTS", {"VSTATUS": "VALID"}, "IWALLETID"),
+        (-1, "MYFFAFIN_TXNGOALTRXS", {"VDIRECTION": "IN", "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}}, "IWALLETID"),
+        (+1, "MYFFAFIN_TXNGOALTRXS", {"VDIRECTION": "OUT", "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}}, "IWALLETID"),
+    ]
+    for nSign, sColl, vMatch, sField in aParts:
+        for iId, dSum in _sum_by_wallet(vDb, sColl, vMatch, sField, aIds).items():
+            if iId in vBal:
+                vBal[iId] += nSign * dSum
+    return vBal
+
+
+def has_activity(vDb, iWalletId: int) -> bool:
+    """Ada data apa pun (termasuk VOID) yang memakai dompet ini?"""
+    for sColl, aFields in [
+        ("MYFFAFIN_TXNTRANS", ["IWALLETID"]),
+        ("MYFFAFIN_TXNTRANSFRS", ["IFROMWLT", "ITOWLT"]),
+        ("MYFFAFIN_TXNPAYMENTS", ["IWALLETID"]),
+        ("MYFFAFIN_TXNGOALTRXS", ["IWALLETID"]),
+        ("MYFFAFIN_MSTRECURS", ["IWALLETID", "ITOWLT"]),
+    ]:
+        if vDb[sColl].find_one({"$or": [{f: iWalletId} for f in aFields]}, {"_id": 1}):
+            return True
+    return False
+
+
+# =========================
+# TAMPILAN
+# =========================
+def _public(vW: dict, dBal, bMine: bool) -> dict:
+    return {
+        "WalletId": vW["IWALLETID"],
+        "Name": vW["VWALLETNM"],
+        "Type": vW["VWALLETTYP"],
+        "InitialBalance": out(vW.get("MINITBAL")),
+        "OpenDate": wib_date(vW["DOPENDATE"]).isoformat(),
+        "CreditLimit": out(vW["MCREDITLIM"]) if vW.get("MCREDITLIM") is not None else None,
+        "DueDay": vW.get("IDUEDAY"),
+        "Status": vW["VSTATUS"],
+        "Balance": out(dBal),
+        "OverLimit": bool(vW["VWALLETTYP"] == "CREDIT" and vW.get("MCREDITLIM") is not None
+                          and -dBal > to_dec(vW["MCREDITLIM"])),
+        "CanEdit": bMine,
+    }
+
+
+def _summary(aRows: list[dict]) -> dict:
+    aActive = [v for v in aRows if v["Status"] == "ACTIVE"]
+    dLiquid = sum((to_dec(v["Balance"]) for v in aActive if v["Type"] != "CREDIT"), dZERO)
+    dCredit = sum((-min(dZERO, to_dec(v["Balance"])) for v in aActive if v["Type"] == "CREDIT"), dZERO)
+    return {"Liquid": out(dLiquid), "CreditDebt": out(dCredit)}
+
+
+def list_wallets(vDb, vUser: dict, bIncludeArchived: bool) -> dict:
+    vFilter = {} if bIncludeArchived else {"VSTATUS": "ACTIVE"}
+    aAll = list(vDb[sCOL].find(vFilter).sort([("IUSERID", 1), ("VWALLETTYP", 1), ("VWALLETNM", 1)]))
+    vBal = wallet_balances(vDb, aAll)
+    vUsers = {v["IUSERID"]: v for v in vDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"})}
+
+    aMine = [_public(v, vBal[v["IWALLETID"]], True) for v in aAll if v["IUSERID"] == vUser["IUSERID"]]
+    vPartnerUser = next((v for k, v in vUsers.items() if k != vUser["IUSERID"]), None)
+    aPartner = [_public(v, vBal[v["IWALLETID"]], False) for v in aAll
+                if vPartnerUser and v["IUSERID"] == vPartnerUser["IUSERID"]]
+
+    vG = prd.get_global_config(vDb)
+    return {
+        "Mine": aMine,
+        "MySummary": _summary(aMine),
+        "Partner": {
+            "Name": (vPartnerUser.get("VDISPNAME") or vPartnerUser["VUSERNAME"]) if vPartnerUser else None,
+            "Wallets": aPartner,
+            "Summary": _summary(aPartner),
+        },
+        "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,
+        "SetupDone": vG.get("BSETUPDONE") == "Y",
+    }
+
+
+# =========================
+# VALIDASI INPUT
+# =========================
+def _clean_fields(vDb, vUser: dict, vIn: dict, iSelfId: int | None) -> dict:
+    sName = " ".join(str(vIn.get("name") or "").split())
+    if not 1 <= len(sName) <= 40:
+        raise WalletError(422, "Wallet name must be 1-40 characters")
+    if vDb[sCOL].find_one({"IUSERID": vUser["IUSERID"], "VSTATUS": "ACTIVE",
+                           "VWALLETNM": {"$regex": f"^{re.escape(sName)}$", "$options": "i"},
+                           "IWALLETID": {"$ne": iSelfId}}):
+        raise WalletError(409, "You already have an active wallet with this name")
+
+    sType = str(vIn.get("type") or "").upper()
+    if sType not in aTYPES:
+        raise WalletError(422, "Type must be CASH, CASHLESS or CREDIT")
+
+    try:
+        dInit = parse_amount(vIn.get("initialBalance", 0), "Initial balance", bAllowNegative=True)
+        dLimit = None
+        if sType == "CREDIT" and vIn.get("creditLimit") not in (None, ""):
+            dLimit = parse_amount(vIn["creditLimit"], "Credit limit")
+    except MoneyError as vErr:
+        raise WalletError(422, str(vErr)) from None
+
+    if sType == "CREDIT" and dInit > 0:
+        raise WalletError(422, "Credit card initial balance must be 0 or negative (current bill)")
+    if sType != "CREDIT" and dInit < 0:
+        raise WalletError(422, "Initial balance cannot be negative")
+
+    nDueDay = None
+    if sType == "CREDIT" and vIn.get("dueDay") not in (None, ""):
+        nDueDay = int(vIn["dueDay"])
+        if not 1 <= nDueDay <= 31:
+            raise WalletError(422, "Payment due day must be 1-31")
+
+    return {"VWALLETNM": sName, "VWALLETTYP": sType, "MINITBAL": to_d128(dInit),
+            "MCREDITLIM": to_d128(dLimit) if dLimit is not None else None, "IDUEDAY": nDueDay}
+
+
+def _open_date(vDb, sOpenDate: str | None) -> date:
+    vG = prd.get_global_config(vDb)
+    if not vG.get("DGOLIVE"):
+        raise WalletError(409, "Set the go-live date first (Users & Settings → Initial Setup)")
+    dGoLive = wib_date(vG["DGOLIVE"])
+    # Sebelum Finish Setup semua dompet dibuka pada tanggal go-live (BRD 6.10 langkah 2)
+    if vG.get("BSETUPDONE") != "Y":
+        return dGoLive
+    if not sOpenDate:
+        return max(dGoLive, today_wib())
+    try:
+        dOpen = date.fromisoformat(sOpenDate)
+    except ValueError:
+        raise WalletError(422, "Open date is invalid") from None
+    if dOpen < dGoLive or dOpen > today_wib():
+        raise WalletError(422, f"Open date must be between go-live ({dGoLive}) and today")
+    return dOpen
+
+
+# =========================
+# CRUD
+# =========================
+def _own_wallet(vDb, vUser: dict, iWalletId: int) -> dict:
+    vW = vDb[sCOL].find_one({"IWALLETID": iWalletId})
+    if not vW:
+        raise WalletError(404, "Wallet not found")
+    if vW["IUSERID"] != vUser["IUSERID"]:
+        raise WalletError(403, "You can only change your own wallets")
+    return vW
+
+
+def create_wallet(vDb, vUser: dict, vIn: dict) -> dict:
+    vFields = _clean_fields(vDb, vUser, vIn, None)
+    dOpen = _open_date(vDb, vIn.get("openDate"))
+    dNow = now_utc()
+    vDoc = dict(vFields, IWALLETID=next_seq(vDb, "SE_MSTWALLETS"), IUSERID=vUser["IUSERID"],
+                DOPENDATE=wib_start(dOpen), VSTATUS="ACTIVE", DCREATED=dNow, DUPDATED=dNow)
+    vDb[sCOL].insert_one(vDoc)
+    write_audit(vDb, vUser["IUSERID"], "WALLET_CREATED", "WALLET", vDoc["IWALLETID"],
+                {"Name": vDoc["VWALLETNM"], "Type": vDoc["VWALLETTYP"], "Initial": str(to_dec(vDoc["MINITBAL"]))})
+    return vDoc
+
+
+def update_wallet(vDb, vUser: dict, iWalletId: int, vIn: dict) -> None:
+    vW = _own_wallet(vDb, vUser, iWalletId)
+    if vW["VSTATUS"] != "ACTIVE":
+        raise WalletError(409, "Restore the wallet before editing")
+    vFields = _clean_fields(vDb, vUser, vIn, iWalletId)
+
+    bLocked = has_activity(vDb, iWalletId)
+    if bLocked and (vFields["VWALLETTYP"] != vW["VWALLETTYP"]
+                    or to_dec(vFields["MINITBAL"]) != to_dec(vW["MINITBAL"])):
+        raise WalletError(409, "Type and initial balance cannot be changed once the wallet has transactions")
+
+    vDiff = {}
+    for sKey, vVal in vFields.items():
+        vOld = vW.get(sKey)
+        bSame = (to_dec(vOld) == to_dec(vVal)) if sKey.startswith("M") and vOld is not None and vVal is not None \
+            else vOld == vVal
+        if not bSame:
+            vDiff[sKey] = [str(to_dec(vOld)) if sKey.startswith("M") and vOld is not None else vOld,
+                           str(to_dec(vVal)) if sKey.startswith("M") and vVal is not None else vVal]
+    if not vDiff:
+        return
+    vDb[sCOL].update_one({"IWALLETID": iWalletId}, {"$set": dict(vFields, DUPDATED=now_utc())})
+    write_audit(vDb, vUser["IUSERID"], "WALLET_UPDATED", "WALLET", iWalletId, vDiff)
+
+
+def set_archived(vDb, vUser: dict, iWalletId: int, bArchive: bool) -> None:
+    vW = _own_wallet(vDb, vUser, iWalletId)
+    if bArchive:
+        if vW["VSTATUS"] == "ARCHIVED":
+            return
+        dBal = wallet_balances(vDb, [vW])[iWalletId]
+        if dBal != 0:
+            sRp = f"Rp {abs(out(dBal)):,}".replace(",", ".")
+            if vW["VWALLETTYP"] == "CREDIT":
+                raise WalletError(409, f"This card still has an unpaid bill of {sRp}. Pay it off first "
+                                       "(Transfer from your bank to this card), then archive.")
+            raise WalletError(409, f"Balance must be 0 to archive (now {sRp}). Move the rest with a Transfer first.")
+        if vDb["MYFFAFIN_MSTRECURS"].find_one({"$or": [{"IWALLETID": iWalletId}, {"ITOWLT": iWalletId}],
+                                               "VSTATUS": "ACTIVE"}):
+            raise WalletError(409, "This wallet is used by an active recurring transaction")
+    else:
+        if vW["VSTATUS"] == "ACTIVE":
+            return
+        _clean_fields(vDb, vUser, {"name": vW["VWALLETNM"], "type": vW["VWALLETTYP"],
+                                   "initialBalance": str(to_dec(vW["MINITBAL"]))}, iWalletId)
+    sStatus = "ARCHIVED" if bArchive else "ACTIVE"
+    vDb[sCOL].update_one({"IWALLETID": iWalletId}, {"$set": {"VSTATUS": sStatus, "DUPDATED": now_utc()}})
+    write_audit(vDb, vUser["IUSERID"], "WALLET_ARCHIVED" if bArchive else "WALLET_RESTORED", "WALLET", iWalletId)
+
+
+def sync_initial_open_dates(vDb, dOldGoLive, dNewGoLive, vSession=None) -> None:
+    """Sebelum Finish Setup: dompet yang dibuka pada go-live lama ikut pindah ke go-live baru."""
+    if dOldGoLive is None or dNewGoLive is None:
+        return
+    vDb[sCOL].update_many({"DOPENDATE": dOldGoLive}, {"$set": {"DOPENDATE": dNewGoLive}}, session=vSession)

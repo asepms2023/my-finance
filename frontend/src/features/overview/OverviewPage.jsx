@@ -2,16 +2,25 @@
 // MYFFAFIN001 - OVERVIEW (sementara: status koneksi API & database)
 // =========================
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 
 export default function OverviewPage() {
   const [vHealth, setHealth] = useState(null)
   const [sError, setError] = useState('')
+  const [vPeriod, setPeriod] = useState(null)
+  const [sGoLive, setGoLive] = useState(undefined)
 
   useEffect(() => {
     apiFetch('/health')
       .then(setHealth)
       .catch((vError) => setError(vError.message))
+    apiFetch('/periods')
+      .then((vData) => setPeriod(vData.Periods.find((v) => v.IsCurrent)))
+      .catch(() => {})
+    apiFetch('/settings')
+      .then((vData) => setGoLive(vData.Global.GoLive))
+      .catch(() => {})
   }, [])
 
   return (
@@ -19,7 +28,25 @@ export default function OverviewPage() {
       <div className="rounded-xl bg-white p-6 shadow-sm">
         <h1 className="text-xl font-semibold text-primary">Welcome to MY FINANCE</h1>
         <p className="mt-1 text-sm text-slate-500">Couple & Personal Wealth Tracker</p>
+        {vPeriod && (
+          <p className="mt-3 text-sm">
+            Current period: <b className="text-primary">{vPeriod.Label}</b>{' '}
+            <span className="text-slate-500">
+              ({vPeriod.Start} → {vPeriod.End})
+            </span>
+          </p>
+        )}
       </div>
+
+      {sGoLive === null && (
+        <div className="rounded-xl bg-amber-50 p-4 text-sm text-warning">
+          Go-live date is not set yet.{' '}
+          <Link to="/settings" className="font-semibold underline">
+            Set it in Users &amp; Settings
+          </Link>
+          .
+        </div>
+      )}
 
       <div className="rounded-xl bg-white p-6 shadow-sm">
         <h3 className="text-sm font-semibold text-slate-700">System Status</h3>
