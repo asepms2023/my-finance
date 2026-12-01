@@ -1,66 +1,85 @@
 // =========================
-// MYFFAFIN000 - LOGIN (kerangka tampilan; proses login dibuat di modul Auth)
+// MYFFAFIN000 - LOGIN
 // =========================
 import { useState } from 'react'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../shared/AuthContext.jsx'
+import AuthCard, { Notice, PrimaryButton } from '../../shared/AuthCard.jsx'
+import FormField from '../../shared/FormField.jsx'
+import useCountdown from '../../shared/useCountdown.js'
+
+const vREASON = {
+  idle: 'You were signed out after 30 minutes of inactivity.',
+  expired: 'Your session has ended. Please sign in again.',
+  reset: 'Password has been reset. Please sign in with your new password.',
+}
 
 export default function LoginPage() {
+  const { vUser, login } = useAuth()
+  const vLocation = useLocation()
+  const [vParams] = useSearchParams()
   const [sIdentity, setIdentity] = useState('')
   const [sPassword, setPassword] = useState('')
-  const [sInfo, setInfo] = useState('')
+  const [sError, setError] = useState('')
+  const [bBusy, setBusy] = useState(false)
+  const [nLock, setLock] = useCountdown()
 
-  function handleSubmit(vEvent) {
-    vEvent.preventDefault()
-    setInfo('Sign in will be available after the Auth module is built.')
+  if (vUser) {
+    const sTo = vUser.MustChangePassword ? '/change-password' : vLocation.state?.sFrom || '/overview'
+    return <Navigate to={sTo} replace />
   }
 
+  async function handleSubmit(vEvent) {
+    vEvent.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await login(sIdentity, sPassword)
+      // Navigasi terjadi otomatis lewat <Navigate> di atas
+    } catch (vErr) {
+      setPassword('')
+      if (vErr.nHttp === 423 && vErr.aData?.RetryAfter) setLock(vErr.aData.RetryAfter)
+      setError(vErr.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const sReason = vREASON[vParams.get('reason')]
+
   return (
-    <div className="flex min-h-full items-center justify-center bg-surface p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-md">
-        <div className="mb-6 text-center">
-          <img src="/pwa-192.png" alt="" className="mx-auto h-14 w-14 rounded-2xl" />
-          <h1 className="mt-3 text-xl font-bold text-primary">MY FINANCE</h1>
-          <p className="text-sm text-slate-500">Sign in to continue</p>
-        </div>
+    <AuthCard sSubtitle="Sign in to continue">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {sReason && !sError && <Notice sType={vParams.get('reason') === 'reset' ? 'ok' : 'warn'}>{sReason}</Notice>}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Username or Email</span>
-            <input
-              type="text"
-              autoComplete="username"
-              value={sIdentity}
-              onChange={(vEvent) => setIdentity(vEvent.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-              required
-            />
-          </label>
+        <FormField
+          sLabel="Username or Email"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          value={sIdentity}
+          onChange={(e) => setIdentity(e.target.value)}
+          required
+        />
+        <FormField
+          sLabel="Password"
+          type="password"
+          autoComplete="current-password"
+          value={sPassword}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={sPassword}
-              onChange={(vEvent) => setPassword(vEvent.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-              required
-            />
-          </label>
+        <Notice>{nLock > 0 ? `Too many failed attempts. Try again in ${nLock} seconds.` : sError}</Notice>
 
-          {sInfo && <p className="rounded-lg bg-amber-50 p-3 text-sm text-warning">{sInfo}</p>}
+        <PrimaryButton bBusy={bBusy} disabled={nLock > 0}>
+          Sign In
+        </PrimaryButton>
 
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-accent py-2.5 font-semibold text-white hover:bg-blue-600"
-          >
-            Sign In
-          </button>
-
-          <button type="button" className="w-full text-center text-sm text-accent hover:underline">
-            Forgot password?
-          </button>
-        </form>
-      </div>
-    </div>
+        <Link to="/forgot-password" className="block text-center text-sm text-accent hover:underline">
+          Forgot password?
+        </Link>
+      </form>
+    </AuthCard>
   )
 }

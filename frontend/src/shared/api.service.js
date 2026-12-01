@@ -14,7 +14,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch(sPath, { sMethod = 'GET', vBody } = {}) {
+// Dipanggil AuthContext: catat waktu request terakhir & tangani sesi habis (401)
+const vHooks = { onSuccess: null, onUnauthorized: null }
+export function setApiHooks({ onSuccess, onUnauthorized }) {
+  vHooks.onSuccess = onSuccess
+  vHooks.onUnauthorized = onUnauthorized
+}
+
+export async function apiFetch(sPath, { sMethod = 'GET', vBody, bSkipAuthRedirect = false } = {}) {
   const vHeaders = { 'X-MYF-Client': 'web' }
   if (vBody !== undefined) vHeaders['Content-Type'] = 'application/json'
 
@@ -37,8 +44,12 @@ export async function apiFetch(sPath, { sMethod = 'GET', vBody } = {}) {
     throw new ApiError(`Unexpected server response (${vResponse.status})`, vResponse.status, null)
   }
 
+  if (vResponse.status === 401 && !bSkipAuthRedirect) {
+    vHooks.onUnauthorized?.(vJson?.Message)
+  }
   if (!vResponse.ok || vJson?.Status !== 1) {
     throw new ApiError(vJson?.Message || 'Request failed', vResponse.status, vJson?.Data ?? null)
   }
+  vHooks.onSuccess?.()
   return vJson.Data
 }

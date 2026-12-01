@@ -1,0 +1,148 @@
+// =========================
+// STATUS LOGIN + IDLE TIMEOUT 30 MENIT (BRD 5.3)
+// - Peringatan pada menit ke-28 tanpa aktivitas, logout pada menit ke-30
+// - Selama pengguna aktif, sesi server diperpanjang (ping /auth/me tiap > 5 menit)
+// =========================
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { apiFetch, setApiHooks } from './api.service.js'
+
+const nIDLE_LOGOUT_MS = 30 * 60 * 1000
+const nIDLE_WARN_MS = 28 * 60 * 1000
+const nKEEPALIVE_MS = 5 * 60 * 1000
+
+const AuthContext = createContext(null)
+
+export function AuthProvider({ children }) {
+  const vNavigate = useNavigate()
+  const [vUser, setUser] = useState(undefined) // undefined = sedang dicek, null = belum login
+  const [nWarnSeconds, setWarnSeconds] = useState(0)
+  const dLastActivity = useRef(Date.now())
+  const dLastApi = useRef(Date.now())
+  const bLoggedIn = useRef(false)
+  bLoggedIn.current = Boolean(vUser)
+
+  const clearSession = useCallback(
+    (sReason) => {
+      setUser(null)
+      setWarnSeconds(0)
+      vNavigate(sReason ? `/login?reason=${sReason}` : '/login', { replace: true })
+    },
+    [vNavigate],
+  )
+
+  // Hook API: catat request sukses & tangani 401
+  useEffect(() => {
+    setApiHooks({
+      onSuccess: () => {
+        dLastApi.current = Date.now()
+      },
+      onUnauthorized: () => {
+        if (bLoggedIn.current) clearSession('expired')
+      },
+    })
+  }, [clearSession])
+
+  // Cek sesi saat aplikasi dibuka
+  useEffect(() => {
+    apiFetch('/auth/me', { bSkipAuthRedirect: true })
+      .then(setUser)
+      .catch(() => setUser(null))
+  }, [])
+
+  const login = useCallback(async (sIdentity, sPassword) => {
+    const vData = await apiFetch('/auth/login', {
+      sMethod: 'POST',
+      vBody: { identity: sIdentity, password: sPassword },
+      bSkipAuthRedirect: true,
+    })
+    dLastActivity.current = Date.now()
+    setUser(vData)
+    return vData
+  }, [])
+
+  const logout = useCallback(
+    async (sReason) => {
+      try {
+        await apiFetch('/auth/logout', { sMethod: 'POST', bSkipAuthRedirect: true })
+      } catch {
+        /* sesi mungkin sudah habis */
+      }
+      clearSession(sReason)
+    },
+    [clearSession],
+  )
+
+  const refreshUser = useCallback(async () => {
+    const vData = await apiFetch('/auth/me')
+    setUser(vData)
+    return vData
+  }, [])
+
+  // Lacak aktivitas pengguna
+  useEffect(() => {
+    if (!vUser) return undefined
+    const markActive = () => {
+      dLastActivity.current = Date.now()
+    }
+    const aEvents = ['mousedown', 'keydown', 'touchstart', 'scroll', 'mousemove']
+    aEvents.forEach((sEvent) => window.addEventListener(sEvent, markActive, { passive: true }))
+    return () => aEvents.forEach((sEvent) => window.removeEventListener(sEvent, markActive))
+  }, [vUser])
+
+  // Timer idle
+  useEffect(() => {
+    if (!vUser) return undefined
+    const iTimer = setInterval(() => {
+      const nNow = Date.now()
+      const nIdle = nNow - dLastActivity.current
+      if (nIdle >= nIDLE_LOGOUT_MS) {
+        logout('idle')
+      } else if (nIdle >= nIDLE_WARN_MS) {
+        setWarnSeconds(Math.ceil((nIDLE_LOGOUT_MS - nIdle) / 1000))
+      } else {
+        setWarnSeconds(0)
+        // Pengguna aktif tetapi belum ada request > 5 menit: perpanjang sesi server
+        if (nNow - dLastApi.current > nKEEPALIVE_MS) {
+          dLastApi.current = nNow
+          apiFetch('/auth/me').catch(() => {})
+        }
+      }
+    }, 1000)
+    return () => clearInterval(iTimer)
+  }, [vUser, logout])
+
+  const staySignedIn = () => {
+    dLastActivity.current = Date.now()
+    setWarnSeconds(0)
+    apiFetch('/auth/me').catch(() => {})
+  }
+
+  return (
+    <AuthContext.Provider value={{ vUser, setUser, login, logout, refreshUser }}>
+      {children}
+      {nWarnSeconds > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+            <h3 className="text-lg font-semibold text-primary">Are you still there?</h3>
+            <p className="mt-2 text-sm text-slate-600">
+              You will be signed out in <b className="text-warning">{nWarnSeconds}s</b> due to inactivity.
+            </p>
+            <button
+              type="button"
+              onClick={staySignedIn}
+              className="mt-4 w-full rounded-lg bg-accent py-2.5 font-semibold text-white"
+            >
+              Stay signed in
+            </button>
+          </div>
+        </div>
+      )}
+    </AuthContext.Provider>
+  )
+}
+
+// eslint-disable-next-line react/only-export-components
+export function useAuth() {
+  return useContext(AuthContext)
+}

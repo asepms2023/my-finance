@@ -13,7 +13,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.settings import get_settings
 from core.response import res
-from routers import health
+from core.security import cookie_params, sCOOKIE_NAME
+from routers import auth, health, users
 
 # Log ke console (stdout) -> terlihat di Vercel Runtime Logs
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
@@ -73,16 +74,35 @@ def create_app() -> FastAPI:
     # =========================
     @vApp.middleware("http")
     async def _catch_all(vRequest: Request, call_next):
+        # Proteksi CSRF: request yang mengubah data wajib membawa header X-MYF-Client
+        if (
+            vRequest.method in ("POST", "PUT", "PATCH", "DELETE")
+            and vRequest.url.path.startswith("/api/")
+            and not vRequest.url.path.startswith("/api/jobs/")
+            and vRequest.headers.get("X-MYF-Client") != "web"
+        ):
+            return res(0, "Forbidden", None, 403)
+
         try:
-            return await call_next(vRequest)
+            vResponse = await call_next(vRequest)
         except Exception as vError:
             vLog.error(f"Unhandled | {vRequest.method} {vRequest.url.path} | {vError!r}\n{traceback.format_exc()}")
             return res(0, "Internal server error", None, 500)
+
+        # Sliding session: pasang cookie baru / hapus cookie yang tidak valid
+        sNewToken = getattr(vRequest.state, "sNewToken", None)
+        if sNewToken and vResponse.status_code < 400:
+            vResponse.set_cookie(value=sNewToken, **cookie_params())
+        elif getattr(vRequest.state, "bClearCookie", False):
+            vResponse.delete_cookie(sCOOKIE_NAME, path="/")
+        return vResponse
 
     # =========================
     # ROUTERS
     # =========================
     vApp.include_router(health.router)
+    vApp.include_router(auth.router)
+    vApp.include_router(users.router)
 
     return vApp
 

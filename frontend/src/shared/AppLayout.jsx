@@ -3,10 +3,12 @@
 // =========================
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from './AuthContext.jsx'
 import { aMENU } from './menu.js'
 
 export default function AppLayout() {
   const [bMenuOpen, setMenuOpen] = useState(false)
+  const { vUser, logout } = useAuth()
   const vLocation = useLocation()
   const vActive = aMENU.find((vItem) => vLocation.pathname.startsWith(vItem.sPath))
 
@@ -56,6 +58,16 @@ export default function AppLayout() {
             </svg>
           </button>
           <h2 className="truncate text-base font-semibold text-primary">{vActive?.sLabel ?? 'MY FINANCE'}</h2>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm text-slate-600 sm:inline">{vUser?.DisplayName}</span>
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-surface"
+            >
+              Sign out
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
