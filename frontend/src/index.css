@@ -1,0 +1,33 @@
+/* =========================
+   TAILWIND + PALET SLATE BLUE & STEEL (BRD 2.2)
+   ========================= */
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1E3A5F;
+  --color-accent: #3B82F6;
+  --color-surface: #F1F5F9;
+  --color-success: #059669;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: #0f172a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Minimal 16px agar Safari iOS tidak auto-zoom saat input disentuh */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
