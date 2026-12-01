@@ -49,3 +49,18 @@ def health():
         "DbStatus": "connected",
         "ServerTimeWib": sNowWib,
     })
+
+
+# =========================
+# DIAGNOSIS SEMENTARA (hapus setelah deploy Vercel stabil)
+# /api/ping       -> endpoint sinkron tanpa database & tanpa timezone
+# /api/ping-async -> endpoint async tanpa database
+# =========================
+@router.get("/ping")
+def ping():
+    return {"Status": 1, "Message": "pong-sync"}
+
+
+@router.get("/ping-async")
+async def ping_async():
+    return {"Status": 1, "Message": "pong-async"}
