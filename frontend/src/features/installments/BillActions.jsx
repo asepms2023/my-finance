@@ -67,7 +67,12 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
           )}
         </>
       )}
-      <p className="text-xs text-slate-500">Confirm records the expense for this period. Your wallet balance does not change until you pay.</p>
+      <p className="text-xs text-slate-500">
+        Confirm sets the bill amount (e.g. after a fee or penalty). Your wallet balance does not change until you pay.
+      </p>
+      <p className="text-xs font-semibold text-warning">
+        To pay in parts, keep the bill amount here and enter a smaller amount when you Pay.
+      </p>
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className={sBTN}>
           {bBusy ? 'Saving…' : 'Confirm'}
@@ -112,7 +117,12 @@ export function PayForm({ vBill, aWallets, onDone, onCancel }) {
   return (
     <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-surface p-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <MoneyInput sLabel={`Amount (remaining ${formatRp(nLeft)})`} sValue={sAmount} onChange={setAmount} />
+        <MoneyInput
+          sLabel={`Amount (remaining ${formatRp(nLeft)})`}
+          sValue={sAmount}
+          onChange={setAmount}
+          sHint="You can pay part of it now and the rest later."
+        />
         <label className="block">
           <span className="text-sm font-medium text-slate-700">Pay from</span>
           <select

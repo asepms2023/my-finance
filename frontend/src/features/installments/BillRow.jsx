@@ -40,6 +40,11 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
                 {v.ConfStatus === 'CONFIRMED' ? 'Confirmed' : v.Mode === 'ADJUSTMENT' ? 'To confirm' : 'Fixed'}
               </Badge>
             )}
+            {v.PaidEarly && (
+              <Badge sCls="bg-emerald-50 text-success" sTitle="Early payments count as expense in the month they were paid">
+                Paid early
+              </Badge>
+            )}
             {v.PayStatus !== 'UNPAID' && !v.Historic && (
               <Badge sCls={v.PayStatus === 'PAID' ? 'bg-emerald-50 text-success' : 'bg-amber-50 text-warning'}>
                 {v.PayStatus === 'PAID' ? 'Paid' : 'Partial'}
@@ -48,6 +53,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
           </div>
           <p className="text-xs text-slate-500">
             Due {fmtDate(v.DueDate)}
+            {v.PaidEarly && ` · ${formatRp(v.EarlyPaid)} paid early (counted in the month paid)`}
             {v.ConfStatus === 'CONFIRMED' && v.DiffAmount ? ` · ${formatRp(v.DiffAmount, { bSign: true })} vs usual` : ''}
             {v.AdjReason ? ` · ${v.AdjReason}` : ''}
             {v.PayStatus === 'PARTIAL' && ` · remaining ${formatRp(v.Outstanding)}`}
@@ -61,15 +67,31 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
         </div>
       </div>
 
+      {v.BlockedBy && v.Status === 'ACTIVE' && (
+        <p className="mt-1 text-right text-xs text-slate-400">
+          Pay {v.BlockedBy}/{v.Tenor} first
+        </p>
+      )}
       {sOpen === '' && (v.CanConfirm || v.CanPay) && (
-        <div className="mt-1 flex justify-end gap-3 text-sm">
-          {v.CanConfirm && (
-            <button type="button" onClick={() => setOpen('confirm')} className="text-accent hover:underline">
-              {v.ConfStatus === 'CONFIRMED' ? 'Edit amount' : 'Confirm'}
+        <div className="mt-1 flex items-center justify-end gap-4 text-sm">
+          {/* FLAT belum Confirm: Pay langsung (Confirm otomatis); ubah nominal hanya bila ada denda/biaya */}
+          {v.CanConfirm && v.Mode === 'FLAT' && v.ConfStatus !== 'CONFIRMED' ? (
+            <button type="button" onClick={() => setOpen('confirm')} className="text-xs text-slate-400 hover:underline">
+              Change bill amount
             </button>
+          ) : (
+            v.CanConfirm && (
+              <button type="button" onClick={() => setOpen('confirm')} className="text-accent hover:underline">
+                {v.ConfStatus === 'CONFIRMED' ? 'Change bill amount' : 'Confirm amount'}
+              </button>
+            )
           )}
           {v.CanPay && (
-            <button type="button" onClick={() => setOpen('pay')} className="font-semibold text-success hover:underline">
+            <button
+              type="button"
+              onClick={() => setOpen('pay')}
+              className="rounded-lg bg-success px-3 py-1 font-semibold text-white hover:opacity-90"
+            >
               Pay
             </button>
           )}
@@ -84,6 +106,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
             <li key={p.PaymentId} className={`flex flex-wrap items-center gap-2 ${p.Status === 'VOID' ? 'opacity-50' : ''}`}>
               <span>
                 Paid {formatRp(p.Amount)} from {p.Wallet} on {fmtDate(p.Date)}
+                {p.Early && p.Status === 'VALID' && ' · early'}
                 {p.Status === 'VOID' && ` · VOID (${p.VoidReason})`}
               </span>
               {p.CanVoid && (

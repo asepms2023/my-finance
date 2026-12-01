@@ -65,6 +65,12 @@ def period_options(vDb) -> list[dict]:
     aOut = [{"Code": v["VPERIODCD"], "Label": v["VLABEL"], "IsCurrent": v["VPERIODCD"] == vCur["VPERIODCD"],
              "Status": v["VSTATUS"]}
             for v in vDb[prd.sCOL_PERIODS].find(vFilter).sort("DSTART", -1)]
+    # Periode berikutnya juga ditampilkan (hanya lihat), karena tagihan cicilan yang dikonfirmasi/dibayar
+    # lebih awal tercatat di periode jatuh temponya
+    vNext = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": prd.add_months(vCur["VPERIODCD"], 1)})
+    if aOut and vNext and (not vG.get("DGOLIVE") or vNext["DEND"] >= vG["DGOLIVE"]):
+        aOut.insert(0, {"Code": vNext["VPERIODCD"], "Label": vNext["VLABEL"], "IsCurrent": False,
+                        "Status": vNext["VSTATUS"], "IsFuture": True})
     if not aOut and vG.get("DGOLIVE"):
         # Go-live masih di masa depan: tampilkan periode go-live saja (belum bisa diisi)
         vGo = prd.ensure_period(vDb, wib_date(vG["DGOLIVE"]))

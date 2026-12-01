@@ -19,12 +19,12 @@ nMIN_DAYS, nMAX_DAYS = 25, 35
 nMIN_AUTO_DAYS = 15       # periode otomatis minimal 15 hari (hanya terjadi saat ISTARTDAY diubah)
 
 # Data bertanggal yang ikut pindah periode saat batas digeser: (collection, field tanggal)
-aDATED = [
-    ("MYFFAFIN_TXNTRANS", "DTRANSDT"),
-    ("MYFFAFIN_TXNTRANSFRS", "DTRFDT"),
-    ("MYFFAFIN_TXNPAYMENTS", "DPAYDATE"),
-    ("MYFFAFIN_TXNGOALTRXS", "DTRXDATE"),
-    ("MYFFAFIN_TXNSCHEDS", "DDUEDATE"),
+aDATED = [  # (collection, field tanggal, field periode)
+    ("MYFFAFIN_TXNTRANS", "DTRANSDT", "VPERIODCD"),
+    ("MYFFAFIN_TXNTRANSFRS", "DTRFDT", "VPERIODCD"),
+    ("MYFFAFIN_TXNPAYMENTS", "DPAYDATE", "VPERIODCD"),
+    ("MYFFAFIN_TXNGOALTRXS", "DTRXDATE", "VPERIODCD"),
+    ("MYFFAFIN_TXNSCHEDS", "DDUEDATE", "VPERIODCD"),   # periode tagihan (jatuh tempo)
 ]
 
 aMONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -314,8 +314,8 @@ def shift_boundary(vDb, vActor: dict, sCode: str, dNewEnd: date, sReason: str, f
             vCol.update_one({"VPERIODCD": vB["VPERIODCD"]}, {"$set": {
                 "DSTART": wib_start(dNewStartB), "VLABEL": make_label(dNewStartB, wib_date(vB["DEND"])),
                 "BMANUALDT": "Y", "VDTCHGRSN": sReason}}, session=vSession)
-        for sColl, sField in aDATED:
-            vRes = vDb[sColl].update_many({sField: vRange}, {"$set": {"VPERIODCD": sTarget}}, session=vSession)
+        for sColl, sField, sPrdField in aDATED:
+            vRes = vDb[sColl].update_many({sField: vRange}, {"$set": {sPrdField: sTarget}}, session=vSession)
             if vRes.modified_count:
                 aMoved[sColl] = vRes.modified_count
         return aMoved
@@ -358,7 +358,7 @@ def rebuild_from_current(vDb, nStartDay: int, vSession=None) -> dict:
     if vGcfg.get("BSETUPDONE") != "Y" and vGcfg.get("DGOLIVE"):
         # go-live di masa depan (beserta periode sesudahnya) ikut disusun ulang
         dCoverUntil = max(dCoverUntil, wib_date(vGcfg["DGOLIVE"]) + timedelta(days=45))
-    for sColl, sField in aDATED:
+    for sColl, sField, _ in aDATED:
         vLast = vDb[sColl].find_one({sField: {"$gte": vCur["DSTART"]}}, sort=[(sField, -1)])
         if vLast:
             dCoverUntil = max(dCoverUntil, wib_date(vLast[sField]))
@@ -381,9 +381,9 @@ def rebuild_from_current(vDb, nStartDay: int, vSession=None) -> dict:
     for vP in aNew:
         dA, dB = _bounds(vP)
         vRange = {"$gte": wib_start(dA), "$lt": wib_end_exclusive(dB)}
-        for sColl, sField in aDATED:
-            vRes = vDb[sColl].update_many({sField: vRange, "VPERIODCD": {"$ne": vP["VPERIODCD"]}},
-                                          {"$set": {"VPERIODCD": vP["VPERIODCD"]}}, session=vSession)
+        for sColl, sField, sPrdField in aDATED:
+            vRes = vDb[sColl].update_many({sField: vRange, sPrdField: {"$ne": vP["VPERIODCD"]}},
+                                          {"$set": {sPrdField: vP["VPERIODCD"]}}, session=vSession)
             nMoved += vRes.modified_count
 
     # Go-live (sebelum Finish Setup) ikut pindah ke awal periode dengan kode yang sama;

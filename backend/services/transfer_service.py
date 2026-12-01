@@ -10,7 +10,7 @@
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
-from core.timeutil import now_utc, wib_date, wib_start
+from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services import period_service as prd
 from services.txn_common import (TxnError, check_date, clean_note, clean_reason, parse_date, partner_of,
                                  period_options, recording_starts)
@@ -196,7 +196,8 @@ def list_view(vDb, vUser: dict, sPeriod: str | None, bIncludeVoid: bool) -> dict
         "GoLive": wib_date(prd.get_global_config(vDb)["DGOLIVE"]).isoformat()
         if prd.get_global_config(vDb).get("DGOLIVE") else None,
         "StartsOn": recording_starts(vDb),
-        "CanAdd": bWritable and not recording_starts(vDb),
+        "CanAdd": bWritable and not recording_starts(vDb)
+        and bool(vPeriodDoc and wib_date(vPeriodDoc["DSTART"]) <= today_wib()),
         "MyWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
                        "Balance": out(vBal[v["IWALLETID"]])} for v in aMine],
         "PartnerWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"]}

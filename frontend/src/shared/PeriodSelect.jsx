@@ -11,6 +11,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange }) {
         <option key={v.Code} value={v.Code}>
           {v.Label}
           {v.IsCurrent ? ' (current)' : ''}
+          {v.IsFuture ? ' (upcoming · view only)' : ''}
           {v.Status !== 'OPEN' ? ` · ${v.Status}` : ''}
         </option>
       ))}

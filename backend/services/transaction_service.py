@@ -7,7 +7,7 @@
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
-from core.timeutil import now_utc, wib_date, wib_start
+from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services.txn_common import (TxnError, check_date, clean_note, clean_reason, parse_date, partner_of,
                                  period_options, recording_starts)
 from services import period_service as prd
@@ -84,7 +84,7 @@ def _own_manual(vDb, vUser: dict, iTransId: int) -> dict:
     if vT["VSTATUS"] != "ACTIVE":
         raise TxnError(409, "Transaction is already void")
     if vT.get("VSOURCE") != "MANUAL":
-        sWhere = {"INSTALLMENT": "Installments & Bills", "TRFFEE": "Transfers (void the transfer)",
+        sWhere = {"INSTALLMENT": "Installments & Bills", "INSTALLPAY": "Installments & Bills", "TRFFEE": "Transfers (void the transfer)",
                   "RECUR": "the recurring item", "SPLIT": "Split Bill"}.get(vT.get("VSOURCE"), "its module")
         raise TxnError(409, f"This transaction is locked. Change it from {sWhere}.")
     return vT
@@ -150,12 +150,36 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
 
     vWallets = {v["IWALLETID"]: v for v in vDb[sCOL_W].find({"IUSERID": iOwner})}
     vCats = {v["ICATID"]: v for v in vDb[sCOL_C].find()}
+    aDocs = list(vDb[sCOL].find(vFilter).sort([("DTRANSDT", -1), ("ITRANSID", -1)]))
+
+    # Expense cicilan tidak memakai dompet (BRD 4.3); tampilkan status pembayarannya
+    aSchedIds = [v["ISCHEDID"] for v in aDocs if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY") and v.get("ISCHEDID")]
+    vPaid = {}
+    for p in vDb["MYFFAFIN_TXNPAYMENTS"].find({"ISCHEDID": {"$in": aSchedIds}, "VSTATUS": "VALID"}):
+        vPaid.setdefault(p["ISCHEDID"], []).append(p)
+    vScheds = {v["ISCHEDID"]: v for v in vDb["MYFFAFIN_TXNSCHEDS"].find({"ISCHEDID": {"$in": aSchedIds}})}
+
+    def pay_label(v: dict) -> str:
+        if v.get("VSOURCE") == "INSTALLPAY":  # bagian yang dibayar lebih awal: 1 pembayaran
+            p = next((x for x in vPaid.get(v.get("ISCHEDID"), []) if x["IPAYID"] == v.get("IPAYID")), None)
+            return f"Paid from {vWallets.get(p['IWALLETID'], {}).get('VWALLETNM', '?')}" if p else "Paid"
+        aP = [x for x in vPaid.get(v.get("ISCHEDID"), []) if x.get("BEARLY") != "Y"]
+        if not aP:
+            return "Not paid yet"
+        sW = ", ".join(sorted({vWallets.get(p["IWALLETID"], {}).get("VWALLETNM", "?") for p in aP}))
+        vS = vScheds.get(v["ISCHEDID"], {})
+        if vS.get("VPAYSTAT") == "PAID":
+            return f"Paid from {sW}"
+        dSum = sum((to_dec(p["MPAYAMT"]) for p in aP), dZERO)
+        return f"Partly paid (Rp {out(dSum):,} from {sW})".replace(",", ".")
+
     aItems = []
-    for v in vDb[sCOL].find(vFilter).sort([("DTRANSDT", -1), ("ITRANSID", -1)]):
+    for v in aDocs:
         aItems.append({
             "TransId": v["ITRANSID"], "Date": wib_date(v["DTRANSDT"]).isoformat(), "Type": v["VTRANSTYPE"],
             "Amount": out(v["MAMOUNT"]), "WalletId": v.get("IWALLETID"),
-            "Wallet": vWallets[v["IWALLETID"]]["VWALLETNM"] if v.get("IWALLETID") in vWallets else None,
+            "Wallet": vWallets[v["IWALLETID"]]["VWALLETNM"] if v.get("IWALLETID") in vWallets
+            else (pay_label(v) if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY") else None),
             "CategoryId": v.get("ICATID"),
             "Category": vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None,
             "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
@@ -170,7 +194,7 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         if v["VTRANSTYPE"] == "INCOME":
             dIncome += dAmt
         elif v["VTRANSTYPE"] == "EXPENSE":
-            if v.get("VSOURCE") == "INSTALLMENT":
+            if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY"):
                 dDebt += dAmt
             else:
                 dRoutine += dAmt
@@ -195,7 +219,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                     "Net": out(dIncome - dRoutine - dDebt)},
         "Items": aItems,
         "StartsOn": recording_starts(vDb),
-        "CanAdd": bWritable and not recording_starts(vDb),
+        "CanAdd": bWritable and not recording_starts(vDb)
+        and bool(vPeriodDoc and wib_date(vPeriodDoc["DSTART"]) <= today_wib()),
     }
 
 

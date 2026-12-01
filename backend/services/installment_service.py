@@ -75,16 +75,22 @@ def debt_outstanding(vDb, iUserId: int) -> Decimal:
 
 
 def debt_plan(vDb, iUserId: int, sPeriod: str) -> Decimal:
-    """Formula D: rencana kewajiban per periode (buffer hanya untuk ADJUSTMENT yang belum Confirm)."""
+    """Formula D (revisi): rencana kewajiban per periode.
+    - Tagihan berjatuh tempo di periode ini: nominal (Confirm, atau estimasi + buffer ADJUSTMENT)
+      dikurangi bagian yang sudah dibayar lebih awal
+    - Ditambah pembayaran lebih awal yang dilakukan di periode ini (untuk tagihan periode mana pun)"""
     dBuf = to_dec(prd.get_global_config(vDb).get("NBUFFERPCT"))
     dTotal = dZERO
     for v in vDb[sCOL_S].find({"IUSERID": iUserId, "VPERIODCD": sPeriod, "VSTATUS": "ACTIVE"}):
         if v.get("VCONFSTAT") == "CONFIRMED":
-            dTotal += to_dec(v["MCONFAMT"])
+            dEst = to_dec(v["MCONFAMT"])
         elif v.get("VMODE") == "ADJUSTMENT":
-            dTotal += to_dec(v["MBASEAMT"]) * (1 + dBuf)
+            dEst = to_dec(v["MBASEAMT"]) * (1 + dBuf)
         else:
-            dTotal += to_dec(v["MBASEAMT"])
+            dEst = to_dec(v["MBASEAMT"])
+        dTotal += max(dZERO, dEst - to_dec(v.get("MEARLYPAID")))
+    for p in vDb[sCOL_P].find({"IUSERID": iUserId, "VPERIODCD": sPeriod, "VSTATUS": "VALID", "BEARLY": "Y"}):
+        dTotal += to_dec(p["MPAYAMT"])
     return dTotal.quantize(Decimal("0.01"))
 
 
@@ -161,7 +167,9 @@ def _build_schedules(vDb, vUser: dict, iInstlId: int, vC: dict, aDates: list[dat
             sPeriod = sGoLiveCode  # belum dibayar sebelum go-live -> Overdue di periode go-live
         aOut.append({
             "ISCHEDID": next_seq(vDb, "SE_TXNSCHEDS"), "IINSTLID": iInstlId, "IUSERID": vUser["IUSERID"],
-            "ISEQNO": i, "VPERIODCD": sPeriod, "DDUEDATE": wib_start(dDue), "VMODE": vC["VDEFMODE"],
+            "ISEQNO": i, "VPERIODCD": sPeriod, "DDUEDATE": wib_start(dDue),
+            "DRECOGDT": wib_start(dDue),
+            "BEARLYPAY": "N", "VMODE": vC["VDEFMODE"],
             "MBASEAMT": vC["MBASEAMT"],
             "MACTUALAMT": vC["MBASEAMT"] if bHist else None, "MCONFAMT": vC["MBASEAMT"] if bHist else None,
             "MDIFFAMT": to_d128(dZERO) if bHist else None, "VADJRSN": None,
@@ -319,7 +327,9 @@ def close_early(vDb, vUser: dict, iId: int, vIn: dict) -> dict:
     vDb[sCOL_S].update_many({"ISCHEDID": {"$in": aCancel}}, {"$set": {"VSTATUS": "CANCELLED"}})
     vDb[sCOL_S].insert_one({
         "ISCHEDID": next_seq(vDb, "SE_TXNSCHEDS"), "IINSTLID": iId, "IUSERID": vUser["IUSERID"], "ISEQNO": nSeq,
-        "VPERIODCD": sPeriod, "DDUEDATE": wib_start(dDue), "VMODE": "FLAT", "MBASEAMT": to_d128(dPayoff),
+        "VPERIODCD": sPeriod, "DDUEDATE": wib_start(dDue), "DRECOGDT": wib_start(dDue),
+        "BEARLYPAY": "N",
+        "VMODE": "FLAT", "MBASEAMT": to_d128(dPayoff),
         "MACTUALAMT": None, "MCONFAMT": None, "MDIFFAMT": None, "VADJRSN": "Early payoff",
         "VCONFSTAT": "PENDING", "VPAYSTAT": "UNPAID", "MPAIDAMT": to_d128(dZERO), "ITRANSID": None,
         "ICONFBY": None, "DCONFIRMED": None, "BHISTORIC": "N", "VSTATUS": "ACTIVE", "BPAYOFF": "Y",
@@ -338,6 +348,98 @@ def _refresh_contract_status(vDb, iId: int) -> None:
     sNew = "ACTIVE" if bOpen else "CLOSED"
     if sNew != vC["VSTATUS"]:
         vDb[sCOL_I].update_one({"IINSTLID": iId}, {"$set": {"VSTATUS": sNew, "DUPDATED": now_utc()}})
+
+
+# =========================
+# PENGAKUAN EXPENSE CICILAN (revisi BRD 6.4 & 4.3)
+# Tagihan selalu TAMPIL di periode jatuh tempo (VPERIODCD).
+# Expense dipecah mengikuti kapan uang keluar:
+#   - Setiap pembayaran SEBELUM jatuh tempo -> expense sendiri (VSOURCE = INSTALLPAY) di tanggal & periode bayarnya
+#   - Sisa tagihan (belum dibayar, atau dibayar pada/setelah jatuh tempo) -> 1 expense (VSOURCE = INSTALLMENT)
+#     di tanggal jatuh tempo, sehingga tagihan telat tetap terhitung di bulannya
+# Total semua bagian = nominal Confirm (tidak pernah terhitung dua kali).
+# =========================
+def _home_period(vDb, vS: dict) -> str:
+    dDue = wib_date(vS["DDUEDATE"])
+    dGoLive = _golive(vDb)
+    if dGoLive and dDue < dGoLive:
+        return prd.ensure_period(vDb, dGoLive)["VPERIODCD"]  # overdue sebelum go-live -> periode go-live
+    return prd.ensure_period(vDb, dDue)["VPERIODCD"]
+
+
+def _trans_doc(vS: dict, vC: dict, iUserId: int, dDate: date, sPeriod: str, dAmount: Decimal, sSource: str,
+               sNote: str, iPayId: int | None, vDb) -> dict:
+    dNow = now_utc()
+    return {
+        "ITRANSID": next_seq(vDb, "SE_TXNTRANS"), "DTRANSDT": wib_start(dDate), "VPERIODCD": sPeriod,
+        "IUSERID": iUserId, "IWALLETID": None, "ICATID": vC["ICATID"], "VTRANSTYPE": "EXPENSE",
+        "MAMOUNT": to_d128(dAmount), "VNOTE": sNote, "VSOURCE": sSource, "ISCHEDID": vS["ISCHEDID"], "IPAYID": iPayId,
+        "ITRFID": None, "IRECITID": None, "ISPLITID": None, "VSTATUS": "ACTIVE", "VVOIDRSN": None,
+        "ICREATEDBY": iUserId, "DCREATED": dNow, "DUPDATED": dNow,
+    }
+
+
+def _sync_recognition(vDb, iSchedId: int, vSession=None) -> None:
+    vS = vDb[sCOL_S].find_one({"ISCHEDID": iSchedId}, session=vSession)
+    if not vS or vS.get("BHISTORIC") == "Y" or vS["VSTATUS"] != "ACTIVE":
+        return
+    vC = vDb[sCOL_I].find_one({"IINSTLID": vS["IINSTLID"]}, session=vSession)
+    dDue = wib_date(vS["DDUEDATE"])
+    dGoLive = _golive(vDb)
+    sHome = _home_period(vDb, vS)
+    sLabel = f"{vC['VPROVIDER']} {vS['ISEQNO']}/{vC['ITENOR']}"
+
+    aPays = list(vDb[sCOL_P].find({"ISCHEDID": iSchedId, "VSTATUS": "VALID"}, session=vSession).sort("DPAYDATE", 1))
+    aEarly = [p for p in aPays if wib_date(p["DPAYDATE"]) < dDue]
+    vEarlyIds = {p["IPAYID"] for p in aEarly}
+    vDb[sCOL_P].update_many({"ISCHEDID": iSchedId}, {"$set": {"BEARLY": "N"}}, session=vSession)
+    if vEarlyIds:
+        vDb[sCOL_P].update_many({"IPAYID": {"$in": list(vEarlyIds)}}, {"$set": {"BEARLY": "Y"}}, session=vSession)
+    dEarly = sum((to_dec(p["MPAYAMT"]) for p in aEarly), dZERO)
+
+    vDb[sCOL_S].update_one({"ISCHEDID": iSchedId}, {"$set": {
+        "VPERIODCD": sHome, "DRECOGDT": vS["DDUEDATE"],
+        "MEARLYPAID": to_d128(dEarly), "BEARLYPAY": "Y" if dEarly > 0 else "N"}}, session=vSession)
+
+    # Bagian expense yang seharusnya ada
+    aWant = []  # (IPAYID|None, tanggal, periode, nominal, sumber, catatan)
+    if vS.get("VCONFSTAT") == "CONFIRMED":
+        for p in aEarly:
+            dPay = wib_date(p["DPAYDATE"])
+            aWant.append((p["IPAYID"], max(dPay, dGoLive) if dGoLive else dPay, p["VPERIODCD"],
+                          to_dec(p["MPAYAMT"]), "INSTALLPAY",
+                          f"{sLabel} · paid early, due {dDue.strftime('%d %b %Y')}"))
+        dRest = to_dec(vS["MCONFAMT"]) - dEarly
+        if dRest > 0:
+            aWant.append((None, max(dDue, dGoLive) if dGoLive else dDue, sHome, dRest, "INSTALLMENT",
+                          sLabel + (" · remaining after early payment" if dEarly > 0 else "")))
+
+    # Samakan dengan expense yang ada (ubah di tempat; yang tidak dipakai di-VOID)
+    aHave = list(vDb[sCOL_T].find({"ISCHEDID": iSchedId, "VSOURCE": {"$in": ["INSTALLMENT", "INSTALLPAY"]},
+                                   "VSTATUS": "ACTIVE"}, session=vSession))
+    aUsed = set()
+    iMainTrans = None
+    for iPayId, dDate, sPeriod, dAmt, sSource, sNote in aWant:
+        vMatch = next((t for t in aHave if t["ITRANSID"] not in aUsed and t["VSOURCE"] == sSource
+                       and (sSource == "INSTALLMENT" or t.get("IPAYID") == iPayId)), None)
+        vSet = {"DTRANSDT": wib_start(dDate), "VPERIODCD": sPeriod, "MAMOUNT": to_d128(dAmt), "VNOTE": sNote,
+                "IPAYID": iPayId, "DUPDATED": now_utc()}
+        if vMatch:
+            aUsed.add(vMatch["ITRANSID"])
+            vDb[sCOL_T].update_one({"ITRANSID": vMatch["ITRANSID"]}, {"$set": vSet}, session=vSession)
+            iTid = vMatch["ITRANSID"]
+        else:
+            vDoc = _trans_doc(vS, vC, vS["IUSERID"], dDate, sPeriod, dAmt, sSource, sNote, iPayId, vDb)
+            vDb[sCOL_T].insert_one(vDoc, session=vSession)
+            iTid = vDoc["ITRANSID"]
+        if sSource == "INSTALLMENT" or iMainTrans is None:
+            iMainTrans = iTid
+    for t in aHave:
+        if t["ITRANSID"] not in aUsed:
+            vDb[sCOL_T].update_one({"ITRANSID": t["ITRANSID"]}, {"$set": {
+                "VSTATUS": "VOID", "VVOIDRSN": "Recalculated from payments", "DVOIDED": now_utc()}}, session=vSession)
+    if iMainTrans:
+        vDb[sCOL_S].update_one({"ISCHEDID": iSchedId}, {"$set": {"ITRANSID": iMainTrans}}, session=vSession)
 
 
 # =========================
@@ -363,7 +465,8 @@ def _post_bill(vDb, vUser: dict, vS: dict, sMode: str, dAmount: Decimal, sReason
     dTrans = max(dDue, dGoLive) if dGoLive else dDue
     dNow = now_utc()
     # Idempotensi: Debt Expense lama (bila ada) di-VOID dulu, lalu dibuat ulang
-    vDb[sCOL_T].update_many({"ISCHEDID": vS["ISCHEDID"], "VSOURCE": "INSTALLMENT", "VSTATUS": "ACTIVE"}, {"$set": {
+    vDb[sCOL_T].update_many({"ISCHEDID": vS["ISCHEDID"], "VSOURCE": {"$in": ["INSTALLMENT", "INSTALLPAY"]},
+                             "VSTATUS": "ACTIVE"}, {"$set": {
         "VSTATUS": "VOID", "VVOIDRSN": "Bill re-confirmed", "IVOIDBY": vUser["IUSERID"], "DVOIDED": dNow}},
         session=vSession)
     iTransId = next_seq(vDb, "SE_TXNTRANS")
@@ -378,6 +481,7 @@ def _post_bill(vDb, vUser: dict, vS: dict, sMode: str, dAmount: Decimal, sReason
         "VMODE": sMode, "MACTUALAMT": to_d128(dAmount), "MCONFAMT": to_d128(dAmount),
         "MDIFFAMT": to_d128(dAmount - to_dec(vS["MBASEAMT"])), "VADJRSN": sReason, "VCONFSTAT": "CONFIRMED",
         "ITRANSID": iTransId, "ICONFBY": vUser["IUSERID"], "DCONFIRMED": dNow}}, session=vSession)
+    _sync_recognition(vDb, vS["ISCHEDID"], vSession)
     return iTransId
 
 
@@ -385,6 +489,7 @@ def confirm_bill(vDb, vUser: dict, iSchedId: int, vIn: dict, fnTxn) -> None:
     vS = _own_schedule(vDb, vUser, iSchedId)
     if to_dec(vS.get("MPAIDAMT")) > 0:
         raise TxnError(409, "This bill already has payments; void them first to change the amount")
+    _assert_in_order(vDb, vS)
     try:
         prd.assert_code_writable(vDb, vS["VPERIODCD"])
     except prd.PeriodError as vErr:
@@ -423,10 +528,12 @@ def _recalc_paid(vDb, iSchedId: int, vSession=None) -> None:
         {"ISCHEDID": iSchedId, "VSTATUS": "VALID"}, session=vSession)), dZERO)
     vDb[sCOL_S].update_one({"ISCHEDID": iSchedId}, {"$set": {
         "MPAIDAMT": to_d128(dPaid), "VPAYSTAT": _pay_status(dPaid, conf_amount(vS))}}, session=vSession)
+    _sync_recognition(vDb, iSchedId, vSession)
 
 
 def record_payment(vDb, vUser: dict, iSchedId: int, vIn: dict, fnTxn) -> dict:
     vS = _own_schedule(vDb, vUser, iSchedId)
+    _assert_in_order(vDb, vS)
     bAutoConfirm = False
     if vS["VCONFSTAT"] != "CONFIRMED":
         if vS["VMODE"] != "FLAT":
@@ -549,7 +656,26 @@ def interest_info(vC: dict, aScheds: list[dict]) -> dict | None:
 # =========================
 # TAMPILAN
 # =========================
-def _sched_row(vS: dict, vC: dict, dToday: date, vPays: list[dict], bMine: bool, vWallets: dict) -> dict:
+def _next_unpaid_seq(vDb, aInstlIds: list[int]) -> dict:
+    """Nomor cicilan aktif terkecil yang belum PAID, per kontrak (cicilan harus dibayar berurutan)."""
+    vOut = {}
+    for v in vDb[sCOL_S].find({"IINSTLID": {"$in": aInstlIds}, "VSTATUS": "ACTIVE", "VPAYSTAT": {"$ne": "PAID"}},
+                              {"IINSTLID": 1, "ISEQNO": 1}):
+        if v["IINSTLID"] not in vOut or v["ISEQNO"] < vOut[v["IINSTLID"]]:
+            vOut[v["IINSTLID"]] = v["ISEQNO"]
+    return vOut
+
+
+def _assert_in_order(vDb, vS: dict) -> None:
+    vPrev = vDb[sCOL_S].find_one({"IINSTLID": vS["IINSTLID"], "VSTATUS": "ACTIVE", "VPAYSTAT": {"$ne": "PAID"},
+                                  "ISEQNO": {"$lt": vS["ISEQNO"]}}, sort=[("ISEQNO", 1)])
+    if vPrev:
+        vC = vDb[sCOL_I].find_one({"IINSTLID": vS["IINSTLID"]})
+        raise TxnError(409, f"Pay installment {vPrev['ISEQNO']}/{vC['ITENOR']} first (installments are paid in order)")
+
+
+def _sched_row(vS: dict, vC: dict, dToday: date, vPays: list[dict], bMine: bool, vWallets: dict,
+               iNextSeq: int | None = None) -> dict:
     dDue = wib_date(vS["DDUEDATE"])
     dLeft = outstanding(vS)
     bHist = vS.get("BHISTORIC") == "Y"
@@ -562,15 +688,21 @@ def _sched_row(vS: dict, vC: dict, dToday: date, vPays: list[dict], bMine: bool,
         "DiffAmount": out(vS["MDIFFAMT"]) if vS.get("MDIFFAMT") is not None else None,
         "AdjReason": vS.get("VADJRSN"), "ConfStatus": vS["VCONFSTAT"], "PayStatus": vS["VPAYSTAT"],
         "PaidAmount": out(vS.get("MPAIDAMT")), "Outstanding": out(dLeft), "Status": vS["VSTATUS"],
-        "Historic": bHist, "Payoff": vS.get("BPAYOFF") == "Y",
+        "Historic": bHist, "Payoff": vS.get("BPAYOFF") == "Y", "PaidEarly": vS.get("BEARLYPAY") == "Y",
+        "EarlyPaid": out(vS.get("MEARLYPAID")),
         "Overdue": bActive and vS["VPAYSTAT"] != "PAID" and dDue < dToday,
         "DueSoon": bActive and vS["VPAYSTAT"] != "PAID" and dToday <= dDue <= dToday + timedelta(days=nDUE_SOON_DAYS),
-        "CanConfirm": bMine and bActive and not bHist and to_dec(vS.get("MPAIDAMT")) == 0,
+        "BlockedBy": iNextSeq if (bActive and not bHist and vS["VPAYSTAT"] != "PAID" and iNextSeq
+                                  and vS["ISEQNO"] > iNextSeq) else None,
+        "CanConfirm": bMine and bActive and not bHist and to_dec(vS.get("MPAIDAMT")) == 0
+                      and not (iNextSeq and vS["ISEQNO"] > iNextSeq),
         "CanPay": bMine and bActive and not bHist and vS["VPAYSTAT"] != "PAID"
-                  and (vS["VCONFSTAT"] == "CONFIRMED" or vS["VMODE"] == "FLAT"),
+                  and (vS["VCONFSTAT"] == "CONFIRMED" or vS["VMODE"] == "FLAT")
+                  and not (iNextSeq and vS["ISEQNO"] > iNextSeq),
         "Payments": [{"PaymentId": p["IPAYID"], "Date": wib_date(p["DPAYDATE"]).isoformat(),
                       "Amount": out(p["MPAYAMT"]), "Wallet": vWallets.get(p["IWALLETID"], {}).get("VWALLETNM"),
                       "Status": p["VSTATUS"], "VoidReason": p.get("VVOIDRSN"), "Note": p.get("VNOTE"),
+                      "Early": p.get("BEARLY") == "Y", "Period": p.get("VPERIODCD"),
                       "CanVoid": bMine and p["VSTATUS"] == "VALID"} for p in vPays],
     }
 
@@ -592,13 +724,17 @@ def bills_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None) -> dict:
     vFilter = {"IUSERID": iOwner, "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}, "$or": [
         {"VPERIODCD": sPeriod},
         {"VPERIODCD": {"$lt": sPeriod}, "VPAYSTAT": {"$ne": "PAID"}},  # overdue dibawa ke depan
+        {"ISCHEDID": {"$in": vDb[sCOL_P].distinct("ISCHEDID", {   # dibayar lebih awal di periode ini
+            "IUSERID": iOwner, "VPERIODCD": sPeriod, "VSTATUS": "VALID", "BEARLY": "Y"})}},
     ]}
     aS = list(vDb[sCOL_S].find(vFilter).sort([("DDUEDATE", 1), ("ISCHEDID", 1)]))
     vPays = {}
     for p in vDb[sCOL_P].find({"ISCHEDID": {"$in": [v["ISCHEDID"] for v in aS]}}).sort("DPAYDATE", 1):
         vPays.setdefault(p["ISCHEDID"], []).append(p)
     vWallets = {v["IWALLETID"]: v for v in vDb[sCOL_W].find({"IUSERID": iOwner})}
-    aRows = [_sched_row(v, vContracts[v["IINSTLID"]], dToday, vPays.get(v["ISCHEDID"], []), bMine, vWallets)
+    vNext = _next_unpaid_seq(vDb, list({v["IINSTLID"] for v in aS}))
+    aRows = [_sched_row(v, vContracts[v["IINSTLID"]], dToday, vPays.get(v["ISCHEDID"], []), bMine, vWallets,
+                        vNext.get(v["IINSTLID"]))
              for v in aS if v["IINSTLID"] in vContracts]
     aPeriods = period_options(vDb)
     vNext = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": prd.add_months(vCur["VPERIODCD"], 1)})
@@ -666,7 +802,9 @@ def contract_detail(vDb, vUser: dict, iId: int) -> dict:
         vPays.setdefault(p["ISCHEDID"], []).append(p)
     vWallets = {v["IWALLETID"]: v for v in vDb[sCOL_W].find({"IUSERID": vC["IUSERID"]})}
     dToday = today_wib()
-    return {"Schedules": [_sched_row(v, vC, dToday, vPays.get(v["ISCHEDID"], []), bMine, vWallets) for v in aS],
+    iNext = _next_unpaid_seq(vDb, [iId]).get(iId)
+    return {"Schedules": [_sched_row(v, vC, dToday, vPays.get(v["ISCHEDID"], []), bMine, vWallets, iNext)
+                          for v in aS],
             "Interest": interest_info(vC, aS)}
 
 

@@ -212,7 +212,7 @@ export default function TransfersPage() {
             <p className="mt-1 font-bold text-success">{formatRp(vData.Summary.ReceivedFromPartner)}</p>
           </div>
           <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs text-slate-500">Partner net</p>
+            <p className="text-xs text-slate-500">Net with {vData.PartnerName} (received − sent)</p>
             <p className="mt-1 font-bold text-primary">{formatRp(vData.Summary.PartnerNet, { bSign: true })}</p>
           </div>
         </div>

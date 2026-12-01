@@ -13,7 +13,13 @@ import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import TransactionForm from './TransactionForm.jsx'
 
-const vSOURCE = { INSTALLMENT: 'Installment', TRFFEE: 'Transfer fee', RECUR: 'Recurring', SPLIT: 'Split bill' }
+const vSOURCE = {
+  INSTALLMENT: 'Installment',
+  INSTALLPAY: 'Installment · paid early',
+  TRFFEE: 'Transfer fee',
+  RECUR: 'Recurring',
+  SPLIT: 'Split bill',
+}
 
 function Card({ sLabel, nValue, sCls }) {
   return (
@@ -140,8 +146,13 @@ export default function TransactionsPage() {
         {bMine && vData.StartsOn && (
           <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
         )}
-        {bMine && !vData.CanAdd && !vData.StartsOn && (
-          <p className="mt-2 text-xs text-slate-500">This period is {vData.PeriodInfo?.Status?.toLowerCase()}; it cannot be changed.</p>
+        {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start > todayWib() && (
+          <p className="mt-2 text-xs text-slate-500">
+            Upcoming period (view only). Installment bills confirmed in advance appear here.
+          </p>
+        )}
+        {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start <= todayWib() && (
+          <p className="mt-2 text-xs text-slate-500">This period is {vData.PeriodInfo.Status.toLowerCase()}; it cannot be changed.</p>
         )}
         {bMine && vData.CanAdd && vOptions.Wallets.length === 0 && (
           <p className="mt-2 text-sm text-slate-500">

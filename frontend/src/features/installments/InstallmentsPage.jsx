@@ -103,7 +103,11 @@ export default function InstallmentsPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card sLabel="Bills this period" sValue={formatRp(vS.DebtPlan)} sHint="incl. buffer for varying bills" />
+        <Card
+          sLabel="Bills counted this period"
+          sValue={formatRp(vS.DebtPlan)}
+          sHint="early payments count when paid; buffer for varying bills"
+        />
         <Card sLabel="Still to pay (shown)" sValue={formatRp(vS.Unpaid)} sCls="text-warning" />
         <Card sLabel="Total installment debt" sValue={formatRp(vS.DebtOutstanding)} sCls="text-danger" />
         <Card
