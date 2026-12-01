@@ -34,9 +34,7 @@ def create_app() -> FastAPI:
         docs_url=None if bIsProd else "/api/docs",
         redoc_url=None,
         openapi_url=None if bIsProd else "/api/openapi.json",
-        # Telemetri OpenTelemetry bawaan FastAPI dimatikan:
-        # di Vercel, runtime menyediakan provider OTEL sehingga fitur ini aktif
-        # (di laptop tidak) dan menjadi penyebab crash FUNCTION_INVOCATION_FAILED.
+        # Telemetri OpenTelemetry bawaan FastAPI tidak dipakai (tidak ada sistem monitoring)
         telemetry={"tracing": False, "metrics": False, "logs": False},
     )
 

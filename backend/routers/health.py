@@ -20,47 +20,22 @@ vLog = logging.getLogger("myffafin")
 @router.get("/health")
 def health():
     vCfg = get_settings()
-    vLog.info("Health | start")
+    bIsProd = vCfg.APP_ENV == "production"
 
-    # Langkah 1: waktu WIB
-    try:
-        sNowWib = now_wib().isoformat()
-    except Exception as vError:
-        vLog.error(f"Health | timezone failed | {vError!r}\n{traceback.format_exc()}")
-        return res(0, "Timezone error", {"Error": type(vError).__name__, "Detail": str(vError)[:300]}, 500)
-
-    # Langkah 2: koneksi & ping MongoDB
     try:
         get_db().command("ping")
     except Exception as vError:
         vLog.error(f"Health | DB ping failed | {vError!r}\n{traceback.format_exc()}")
-        # Detail error ditampilkan agar mudah didiagnosis (pesan PyMongo tidak memuat password)
-        return res(0, "Database unreachable", {
-            "Db": vCfg.MONGODB_DB,
-            "Error": type(vError).__name__,
-            "Detail": str(vError)[:300],
-        }, 503)
+        aData = {"Db": vCfg.MONGODB_DB, "Error": type(vError).__name__}
+        # Detail error hanya ditampilkan di development (produksi: cek Vercel Runtime Logs)
+        if not bIsProd:
+            aData["Detail"] = str(vError)[:300]
+        return res(0, "Database unreachable", aData, 503)
 
-    vLog.info("Health | ok")
     return res(1, "Running", {
         "App": "MYFFAFIN",
         "Env": vCfg.APP_ENV,
         "Db": vCfg.MONGODB_DB,
         "DbStatus": "connected",
-        "ServerTimeWib": sNowWib,
+        "ServerTimeWib": now_wib().isoformat(),
     })
-
-
-# =========================
-# DIAGNOSIS SEMENTARA (hapus setelah deploy Vercel stabil)
-# /api/ping       -> endpoint sinkron tanpa database & tanpa timezone
-# /api/ping-async -> endpoint async tanpa database
-# =========================
-@router.get("/ping")
-def ping():
-    return {"Status": 1, "Message": "pong-sync"}
-
-
-@router.get("/ping-async")
-async def ping_async():
-    return {"Status": 1, "Message": "pong-async"}
