@@ -144,7 +144,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
             <label className="block">
               <span className="text-sm font-medium text-slate-700">To</span>
               <select value={vF.toWalletId} onChange={set('toWalletId')} className={sSEL}>
-                <option value="">Choose…</option>
+                <option value="" disabled>Choose…</option>
                 {aTo.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
                     {w.Name}
@@ -159,7 +159,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           <label className="block">
             <span className="text-sm font-medium text-slate-700">Category</span>
             <select value={vF.categoryId} onChange={set('categoryId')} className={sSEL}>
-              <option value="">Choose…</option>
+              <option value="" disabled>Choose…</option>
               {vOptions.Categories.filter((c) => c.Type === vF.type).map((c) => (
                 <option key={c.CategoryId} value={c.CategoryId}>
                   {c.Name}

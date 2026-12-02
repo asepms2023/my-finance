@@ -1,14 +1,41 @@
 // Form tambah/ubah Income & Expense
+// - Kategori yang sering dipakai di atas; dompet terakhir dipilih otomatis (LastWalletId)
+// - "Save & add another": form tetap terbuka, tanggal / jenis / dompet tidak berubah (input banyak baris sekaligus)
+// - Peringatan bila tanggal bukan hari ini atau di luar periode berjalan
 import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
-import { todayWib } from '../../shared/dates.js'
+import CategorySelect from '../../shared/CategorySelect.jsx'
+import { fmtDate, todayWib } from '../../shared/dates.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 
-export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onCancel }) {
+// Dompet awal: dompet transaksi terakhir bila masih bisa dipakai, lalu dompet pertama yang bersaldo
+function defaultWallet(vOptions) {
+  const aW = vOptions.Wallets
+  const bUsable = (w) => w.Type === 'CREDIT' || Number(w.Balance) > 0
+  const vPick = aW.find((w) => w.WalletId === vOptions.LastWalletId && bUsable(w)) || aW.find(bUsable) || aW[0]
+  return vPick ? String(vPick.WalletId) : ''
+}
+
+function daysAgo(sDate) {
+  const nMs = new Date(`${todayWib()}T00:00:00`) - new Date(`${sDate}T00:00:00`)
+  return Math.round(nMs / 86400000)
+}
+
+// Teks peringatan tanggal (kosong bila tanggal = hari ini)
+function dateNote(sDate, vCur) {
+  if (!sDate || sDate === todayWib()) return null
+  if (vCur && (sDate < vCur.Start || sDate > vCur.End)) {
+    return { sCls: 'text-warning font-semibold', sText: `${fmtDate(sDate, true)} is outside the current period (${fmtDate(vCur.Start)} – ${fmtDate(vCur.End)}).` }
+  }
+  const n = daysAgo(sDate)
+  return { sCls: 'text-accent', sText: `${fmtDate(sDate, true)} · ${n === 1 ? 'yesterday' : `${n} days ago`}` }
+}
+
+export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onSavedAnother, onCancel }) {
   const toast = useToast()
   const [vForm, setForm] = useState(() =>
     vItem
@@ -23,13 +50,15 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       : {
           type: sDefaultType,
           date: sDefaultDate || todayWib(),
-          walletId: vOptions.Wallets[0] ? String(vOptions.Wallets[0].WalletId) : '',
+          walletId: defaultWallet(vOptions),
           categoryId: '',
           amount: '',
           note: '',
         },
   )
   const [bBusy, setBusy] = useState(false)
+  const [nRound, setRound] = useState(0) // naik setiap "Save & add another" -> kolom Amount fokus lagi
+  const [nCount, setCount] = useState(0)
   const set = (sKey) => (vVal) => setForm((v) => ({ ...v, [sKey]: vVal?.target ? vVal.target.value : vVal }))
   const aCats = vOptions.Categories.filter((c) => c.Type === vForm.type)
   // Expense tidak boleh melebihi saldo dompet; sisanya boleh dari dompet lain (hanya saat tambah baru)
@@ -41,9 +70,11 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
     bEnabled: vForm.type === 'EXPENSE',
     bAllowParts: !vItem,
   })
+  const vNote = dateNote(vForm.date, vOptions.CurrentPeriod)
+  const bAnother = !vItem && Boolean(onSavedAnother)
 
-  async function submit(e) {
-    e.preventDefault()
+  async function submit(e, bKeepOpen = false) {
+    e?.preventDefault()
     setBusy(true)
     try {
       const vData = await apiFetch(vItem ? `/transactions/${vItem.TransId}` : '/transactions', {
@@ -58,9 +89,19 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           parts: vForm.type === 'EXPENSE' ? vCover.aPayload : [],
         },
       })
-      toast.success(vItem ? 'Transaction updated' : 'Transaction saved')
+      toast.success(vItem ? 'Transaction updated' : `Saved · ${fmtDate(vForm.date)}`)
       vData.Warnings?.forEach((s) => toast.info(s))
-      onSaved()
+      if (bKeepOpen) {
+        // tanggal, jenis, dompet tetap; sisanya dikosongkan
+        setForm((v) => ({ ...v, categoryId: '', amount: '', note: '' }))
+        vCover.reset()
+        setRound((n) => n + 1)
+        setCount((n) => n + 1)
+        setBusy(false)
+        onSavedAnother()
+      } else {
+        onSaved()
+      }
     } catch (vErr) {
       toast.error(vErr.message)
       setBusy(false)
@@ -88,24 +129,16 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
         ))}
       </div>
 
-      <MoneyInput sLabel="Amount" sValue={vForm.amount} onChange={set('amount')} autoFocus />
+      {nCount > 0 && (
+        <p className="text-xs text-success">
+          {nCount} saved. Date and wallet are kept for the next one.
+        </p>
+      )}
+
+      <MoneyInput key={nRound} sLabel="Amount" sValue={vForm.amount} onChange={set('amount')} autoFocus />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">Category</span>
-          <select
-            value={vForm.categoryId}
-            onChange={set('categoryId')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
-          >
-            <option value="">Choose…</option>
-            {aCats.map((c) => (
-              <option key={c.CategoryId} value={c.CategoryId}>
-                {c.Name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CategorySelect aCategories={aCats} sValue={vForm.categoryId} onChange={set('categoryId')} />
         <label className="block">
           <span className="text-sm font-medium text-slate-700">Wallet</span>
           <select
@@ -125,11 +158,14 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       {vCover.node}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField sLabel="Date" type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
+        <div>
+          <FormField sLabel="Date" type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
+          {vNote && <p className={`mt-1 text-xs ${vNote.sCls}`}>{vNote.sText}</p>}
+        </div>
         <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {vCover.bOk && (
           <button
             type="submit"
@@ -139,8 +175,18 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             {bBusy ? 'Saving…' : 'Save'}
           </button>
         )}
+        {vCover.bOk && bAnother && (
+          <button
+            type="button"
+            disabled={bBusy}
+            onClick={(e) => submit(e, true)}
+            className="rounded-lg border border-accent bg-white px-4 py-2 text-sm font-semibold text-accent disabled:opacity-50"
+          >
+            Save &amp; add another
+          </button>
+        )}
         <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-          Cancel
+          {nCount > 0 ? 'Done' : 'Cancel'}
         </button>
       </div>
     </form>

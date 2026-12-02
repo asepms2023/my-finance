@@ -1,6 +1,7 @@
 // Form split bill: total, porsi saya (default 50%), cara bayar (masing-masing / saya bayar penuh)
 import { useRef, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
+import CategorySelect from '../../shared/CategorySelect.jsx'
 import { todayWib } from '../../shared/dates.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
@@ -111,17 +112,11 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
             ))}
           </select>
         </label>
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">Category</span>
-          <select value={vF.categoryId} onChange={set('categoryId')} className={sSELECT}>
-            <option value="">Choose…</option>
-            {vOptions.Categories.filter((c) => c.Type === 'EXPENSE').map((c) => (
-              <option key={c.CategoryId} value={c.CategoryId}>
-                {c.Name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CategorySelect
+          aCategories={vOptions.Categories.filter((c) => c.Type === 'EXPENSE')}
+          sValue={vF.categoryId}
+          onChange={set('categoryId')}
+        />
         <FormField sLabel="Date" type="date" value={vF.date} max={todayWib()} onChange={set('date')} />
         <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
       </div>

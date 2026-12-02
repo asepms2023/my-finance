@@ -112,7 +112,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
             <label className="block">
               <span className="text-sm font-medium text-slate-700">Kept in wallet</span>
               <select value={vF.initialWalletId} onChange={set('initialWalletId')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">
-                <option value="">Choose…</option>
+                <option value="" disabled>Choose…</option>
                 {aWallets.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
                     {w.Name} (free {formatRp(w.Free)})

@@ -95,7 +95,9 @@ class _Book:
             for k, (_, sKey, _, _) in enumerate(pCols):
                 if sKey in pTotals:
                     sCol = xlsxwriter.utility.xl_col_to_name(k)
-                    ws.write_formula(nLast + 1, k, f"=SUM({sCol}{pRow + 2}:{sCol}{nLast + 1})", self.rpb)
+                    # nilai hasil ikut ditulis agar preview HP / viewer yang tidak menghitung rumus tidak tampil 0
+                    nSum = sum(float(v.get(sKey) or 0) for v in pRows)
+                    ws.write_formula(nLast + 1, k, f"=SUM({sCol}{pRow + 2}:{sCol}{nLast + 1})", self.rpb, nSum)
         if pRow <= 5:  # filter & baris judul beku hanya untuk tabel pertama di sheet
             ws.autofilter(pRow, 0, nLast, len(pCols) - 1)
             ws.freeze_panes(pRow + 1, 0)

@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
+import FilterBar from '../../shared/FilterBar.jsx'
+import { textMatch } from '../../shared/filterUtils.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
@@ -35,6 +37,8 @@ export default function InstallmentsPage() {
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
+  const [sText, setText] = useState('')
+  const [sBillStat, setBillStat] = useState('')
 
   const load = useCallback(() => {
     const sQ = new URLSearchParams({ owner: sOwner })
@@ -51,6 +55,15 @@ export default function InstallmentsPage() {
   if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
 
   const bMine = vBills.Owner === 'me'
+  // Filter: cari provider + status tagihan
+  const vSTAT = {
+    UNPAID: (b) => b.Status === 'ACTIVE' && b.PayStatus !== 'PAID',
+    OVERDUE: (b) => Boolean(b.Overdue),
+    DUESOON: (b) => Boolean(b.DueSoon) && !b.Overdue,
+    PAID: (b) => b.PayStatus === 'PAID',
+  }
+  const aBills = vBills.Bills.filter((b) => (!sBillStat || vSTAT[sBillStat](b)) && textMatch(sText, [b.Provider, b.Amount]))
+  const aContracts = vContracts.Contracts.filter((c) => textMatch(sText, [c.Provider, c.LiabType]))
   const bFocus = Boolean(vParams.get('focus')) // dibuka dari link Overview -> tampilkan semua agar tagihannya terlihat
   const vS = vBills.Summary
 
@@ -132,8 +145,32 @@ export default function InstallmentsPage() {
             Confirm sets this month&apos;s amount (counted as expense). Pay takes money from your wallet. Unpaid bills from
             earlier periods stay here until paid.
           </p>
+          {vBills.Bills.length > 0 && (
+            <FilterBar
+              sText={sText}
+              onText={setText}
+              sPlaceholder="Search provider (e.g. Blibli)"
+              nShown={aBills.length}
+              nTotal={vBills.Bills.length}
+              aSelects={[
+                {
+                  sKey: 'status',
+                  sLabel: 'Status',
+                  sValue: sBillStat,
+                  onChange: setBillStat,
+                  aOptions: [
+                    ['UNPAID', 'Not paid yet'],
+                    ['OVERDUE', 'Overdue'],
+                    ['DUESOON', 'Due soon'],
+                    ['PAID', 'Paid'],
+                  ],
+                },
+              ]}
+            />
+          )}
+          {vBills.Bills.length > 0 && aBills.length === 0 && <p className="mt-3 text-sm text-slate-500">No bills match the filter.</p>}
           <PagedList
-            aItems={vBills.Bills}
+            aItems={aBills}
             sTag="ul"
             sEmpty="No bills in this period."
             sResetKey={`${sOwner}-${vBills.Period}`}
@@ -167,8 +204,17 @@ export default function InstallmentsPage() {
             <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />
           )}
           {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-slate-500">No installments.</p>}
+          {vContracts.Contracts.length > 0 && (
+            <FilterBar
+              sText={sText}
+              onText={setText}
+              sPlaceholder="Search provider (e.g. BAF)"
+              nShown={aContracts.length}
+              nTotal={vContracts.Contracts.length}
+            />
+          )}
           <PagedList
-            aItems={vContracts.Contracts}
+            aItems={aContracts}
             sResetKey={sOwner}
             className="mt-3 space-y-3"
             renderItem={(c) => <ContractCard key={c.InstallmentId} vC={c} vOptions={vOptions} onChanged={load} />}

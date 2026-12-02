@@ -23,9 +23,9 @@ function WalletSelect({ sLabel, sValue, onChange, aOptions, sHint, sHintCls = 't
     <label className="block">
       <span className="text-sm font-medium text-slate-700">{sLabel}</span>
       <select value={sValue} onChange={(e) => onChange(e.target.value)} className={sSELECT}>
-        {aOptions.length === 0 && <option value="">—</option>}
+        {aOptions.length === 0 && <option value="" disabled>—</option>}
         {aOptions.map(([v, s]) => (
-          <option key={v} value={v}>
+          <option key={v} value={v} disabled={v === ''}>
             {s}
           </option>
         ))}

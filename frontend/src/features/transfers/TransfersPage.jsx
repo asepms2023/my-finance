@@ -9,6 +9,8 @@ import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
+import FilterBar from '../../shared/FilterBar.jsx'
+import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import useFocusTarget from '../../shared/useFocusTarget.js'
@@ -27,6 +29,8 @@ export default function TransfersPage() {
   const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
   const [bVoid, setVoid] = useState(false)
   const [sType, setType] = useState('') // '' | SELF | PARTNER | SETTLE
+  const [sText, setText] = useState('')
+  const [sWallet, setWallet] = useState('')
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
@@ -63,7 +67,13 @@ export default function TransfersPage() {
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
 
-  const aItems = sType ? vData.Items.filter((v) => v.Type === sType) : vData.Items
+  const aTyped = sType ? vData.Items.filter((v) => v.Type === sType) : vData.Items
+  const aItems = aTyped.filter(
+    (v) =>
+      (!sWallet || v.From === sWallet || v.To === sWallet) &&
+      textMatch(sText, [v.From, v.To, v.Sender, v.Receiver, v.Note, v.Type, v.Amount]),
+  )
+  const aWalletOpts = distinctOptions([...aTyped.map((v) => ({ w: v.From })), ...aTyped.map((v) => ({ w: v.To }))], (x) => x.w)
   const bFocus = (vParams.get('focus') || '').startsWith('trf-')
   const sDefaultDate = vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()
 
@@ -111,7 +121,7 @@ export default function TransfersPage() {
 
       <Collapsible
         sTitle="Transfers"
-        sSub={`${aItems.length} in this period`}
+        sSub={`${aTyped.length} in this period`}
         bForceOpen={bAdding || bFocus}
         aside={
           vData.CanAdd &&
@@ -144,7 +154,21 @@ export default function TransfersPage() {
           </div>
         )}
 
-        {aItems.length === 0 && <p className="mt-4 text-sm text-slate-500">No transfers {sType ? 'of this type ' : ''}in this period.</p>}
+        {aTyped.length > 0 && (
+          <FilterBar
+            sText={sText}
+            onText={setText}
+            sPlaceholder="Search wallet, note, amount…"
+            nShown={aItems.length}
+            nTotal={aTyped.length}
+            aSelects={[{ sKey: 'wallet', sLabel: 'Wallet', sValue: sWallet, onChange: setWallet, aOptions: aWalletOpts }]}
+          />
+        )}
+        {aItems.length === 0 && (
+          <p className="mt-4 text-sm text-slate-500">
+            {aTyped.length > 0 ? 'No transfers match the filter.' : `No transfers ${sType ? 'of this type ' : ''}in this period.`}
+          </p>
+        )}
         <PagedList
           aItems={aItems}
           sTag="ul"

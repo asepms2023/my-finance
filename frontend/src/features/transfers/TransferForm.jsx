@@ -133,7 +133,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
             onChange={set('toWalletId')}
             className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
           >
-            <option value="">Choose…</option>
+            <option value="" disabled>Choose…</option>
             {aTargets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
                 {w.Name}

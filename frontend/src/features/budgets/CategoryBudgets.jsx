@@ -94,7 +94,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
                 onChange={(e) => setExtra((a) => [...a, Number(e.target.value)])}
                 className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
               >
-                <option value="">+ Add a category…</option>
+                <option value="" disabled>+ Add a category…</option>
                 {aHidden.map((r) => (
                   <option key={r.CategoryId} value={r.CategoryId}>
                     {r.Name}

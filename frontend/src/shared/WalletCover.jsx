@@ -21,7 +21,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
   const nParts = aValid.reduce((n, p) => n + Number(p.amount || 0), 0)
 
   if (!bEnabled || !vMain || vMain.Type === 'CREDIT' || !(nTotal > 0)) {
-    return { bOk: true, node: null, aPayload: [] }
+    return { bOk: true, node: null, aPayload: [], reset: () => setParts([]) }
   }
   const nMainBal = Number(vMain.Balance) + Number(nRelease || 0)
   const nMainNeed = nTotal - nParts
@@ -88,5 +88,5 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
       </div>
     )
   }
-  return { bOk, node, aPayload: aValid.map((p) => ({ walletId: Number(p.id), amount: p.amount })) }
+  return { bOk, node, aPayload: aValid.map((p) => ({ walletId: Number(p.id), amount: p.amount })), reset: () => setParts([]) }
 }

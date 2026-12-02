@@ -12,6 +12,7 @@ from services.transaction.txn_common import (TxnError, check_date, clean_note, c
                                  period_options, recording_starts)
 from services.period import period_service as prd
 from services.transaction import transfer_service as trf
+from services.transaction import txn_options as txo
 from services.wallet import wallet_source as ws
 from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
@@ -309,14 +310,5 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
     }
 
 
-def form_options(vDb, vUser: dict) -> dict:
-    vG = prd.get_global_config(vDb)
-    aW = list(vDb[sCOL_W].find({"IUSERID": vUser["IUSERID"], "VSTATUS": "ACTIVE"}).sort("VWALLETNM", 1))
-    vBal = wallet_balances(vDb, aW)
-    return {
-        "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
-                     "Balance": out(vBal[v["IWALLETID"]]), "OpenDate": wib_date(v["DOPENDATE"]).isoformat()}
-                    for v in aW],
-        "Categories": [v for v in categories(vDb) if v["Type"] != "DEBT"],
-        "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,
-    }
+# Pilihan form (dompet, kategori sering dipakai, dompet terakhir, periode berjalan) ada di txn_options.py
+form_options = txo.form_options

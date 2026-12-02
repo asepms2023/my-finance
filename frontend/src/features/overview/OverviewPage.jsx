@@ -65,7 +65,7 @@ function Today({ t, aRecent, vOptions, onAdded }) {
       )}
       {sAdd && (
         <div className="mt-3">
-          <TransactionForm key={sAdd} vOptions={vOptions} sDefaultType={sAdd} onSaved={() => (setAdd(''), onAdded())} onCancel={() => setAdd('')} />
+          <TransactionForm key={sAdd} vOptions={vOptions} sDefaultType={sAdd} onSaved={() => (setAdd(''), onAdded())} onSavedAnother={onAdded} onCancel={() => setAdd('')} />
         </div>
       )}
       <ul className="mt-3 divide-y divide-slate-100 text-sm">

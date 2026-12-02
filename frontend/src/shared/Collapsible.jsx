@@ -55,27 +55,46 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
 
 // bStartAll: mulai dalam keadaan "Show more" (mis. membuka item tertentu dari link)
 // nStartAt: index item yang ingin terlihat pertama kali (halaman yang memuatnya dibuka)
+const aSIZES = [3, 5, 10]
+
 export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false, nStartAt = 0 } = {}) {
   const aAll = aItems || []
-  const nStartPage = Math.max(0, Math.floor(nStartAt / nSize))
+  const [nSz, setSz] = useState(nSize) // baris per halaman: 3 / 5 / 10
+  const nStartPage = Math.max(0, Math.floor(nStartAt / nSz))
   const [bAll, setAll] = useState(bStartAll)
   const [nPage, setPage] = useState(nStartPage)
   const nTotal = aAll.length
-  const nPages = Math.max(1, Math.ceil(nTotal / nSize))
+  const nPages = Math.max(1, Math.ceil(nTotal / nSz))
   useEffect(() => {
     setPage(nStartPage)
   }, [sResetKey, nTotal, nStartPage])
   const nCur = Math.min(nPage, nPages - 1)
-  const aPage = bAll ? aAll : aAll.slice(nCur * nSize, nCur * nSize + nSize)
-  const nFrom = nCur * nSize + 1
-  const nTo = Math.min(nTotal, nFrom + nSize - 1)
+  const aPage = bAll ? aAll : aAll.slice(nCur * nSz, nCur * nSz + nSz)
+  const nFrom = nCur * nSz + 1
+  const nTo = Math.min(nTotal, nFrom + nSz - 1)
   const footer =
-    nTotal > nSize ? (
-      <div className="mt-2 flex items-center gap-2 border-t border-slate-100 pt-2 text-xs">
+    nTotal > aSIZES[0] ? (
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs">
         <button type="button" onClick={() => (setAll(!bAll), setPage(0))} className="font-semibold text-accent hover:underline">
           {bAll ? 'Show less' : `Show more (${nTotal})`}
         </button>
         {!bAll && (
+          <div className="flex items-center gap-1 text-slate-500" role="group" aria-label="Rows per page">
+            <span>Rows</span>
+            {aSIZES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => (setSz(n), setPage(0))}
+                aria-pressed={nSz === n}
+                className={`rounded-md px-1.5 py-0.5 ${nSz === n ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+        {!bAll && nTotal > nSz && (
           <div className="ml-auto flex items-center gap-1 text-slate-600">
             <button
               type="button"

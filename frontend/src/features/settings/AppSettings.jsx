@@ -206,7 +206,7 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
         onChange={(e) => setCode(e.target.value)}
         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
       >
-        <option value="">Choose go-live date…</option>
+        <option value="" disabled>Choose go-live date…</option>
         {aOptions.map((v) => (
           <option key={v.Code} value={v.Code}>
             {fmt(v.Start)} — period {v.Label}

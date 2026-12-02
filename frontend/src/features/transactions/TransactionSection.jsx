@@ -1,7 +1,11 @@
-// Daftar transaksi: 3 baris per halaman (dikelompokkan per tanggal), Show more = semua
+// Daftar transaksi: 3/5/10 baris per halaman (dikelompokkan per tanggal), Show more = semua
+// Filter: cari (kategori, dompet, catatan, nominal) + Kategori / Dompet / Sumber
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Collapsible, usePaged } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
+import FilterBar from '../../shared/FilterBar.jsx'
+import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitForm from '../splits/SplitForm.jsx'
@@ -40,9 +44,47 @@ function TxnList({ aItems, sResetKey, renderRow }) {
   )
 }
 
+const sourceLabel = (s) => (s === 'MANUAL' ? 'Manual' : vSOURCE[s] || s)
+
+function useTxnFilter(aItems) {
+  const [sText, setText] = useState('')
+  const [sCat, setCat] = useState('')
+  const [sWallet, setWallet] = useState('')
+  const [sSource, setSource] = useState('')
+  const wallet = (v) => v.Wallet || 'No wallet'
+  const aShown = aItems.filter(
+    (v) =>
+      (!sCat || v.Category === sCat) &&
+      (!sWallet || wallet(v) === sWallet) &&
+      (!sSource || v.Source === sSource) &&
+      textMatch(sText, [v.Category, wallet(v), v.Note, sourceLabel(v.Source), v.Amount]),
+  )
+  const nIn = aShown.filter((v) => bIn(v) && v.Status !== 'VOID').reduce((n, v) => n + Number(v.Amount), 0)
+  const nOut = aShown.filter((v) => !bIn(v) && v.Status !== 'VOID').reduce((n, v) => n + Number(v.Amount), 0)
+  const bar = aItems.length > 0 && (
+    <FilterBar
+      sText={sText}
+      onText={setText}
+      sPlaceholder="Search note, category, amount…"
+      nShown={aShown.length}
+      nTotal={aItems.length}
+      aSelects={[
+        { sKey: 'cat', sLabel: 'Category', sValue: sCat, onChange: setCat, aOptions: distinctOptions(aItems, (v) => v.Category) },
+        { sKey: 'wallet', sLabel: 'Wallet', sValue: sWallet, onChange: setWallet, aOptions: distinctOptions(aItems, wallet) },
+        { sKey: 'source', sLabel: 'Source', sValue: sSource, onChange: setSource, aOptions: distinctOptions(aItems, (v) => v.Source, sourceLabel) },
+      ]}
+    >
+      {nIn > 0 && <span className="text-success">in {formatRp(nIn)}</span>}
+      {nOut > 0 && <span className="text-danger">out {formatRp(nOut)}</span>}
+    </FilterBar>
+  )
+  return { aShown, bar }
+}
+
 export default function TransactionSection({ vData, vOptions, vEditing, setEditing, onSaved, onChanged }) {
   const bMine = vData.Owner === 'me'
   const load = onChanged
+  const vFilter = useTxnFilter(vData.Items)
   const renderRow = (v) =>
     vEditing?.TransId === v.TransId ? (
       <li key={v.TransId} className="py-3">
@@ -166,13 +208,18 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             vOptions={vOptions}
             sDefaultDate={vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()}
             onSaved={onSaved}
+            onSavedAnother={onChanged}
             onCancel={() => setEditing(null)}
           />
         </div>
       )}
 
+      {vFilter.bar}
       {vData.Items.length === 0 && <p className="mt-4 text-sm text-slate-500">No transactions in this period.</p>}
-      <TxnList aItems={vData.Items} sResetKey={`${vData.Period}-${vData.Owner}`} renderRow={renderRow} />
+      {vData.Items.length > 0 && vFilter.aShown.length === 0 && (
+        <p className="mt-4 text-sm text-slate-500">No transactions match the filter.</p>
+      )}
+      <TxnList aItems={vFilter.aShown} sResetKey={`${vData.Period}-${vData.Owner}`} renderRow={renderRow} />
     </Collapsible>
   )
 }
