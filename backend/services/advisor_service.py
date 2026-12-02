@@ -1,0 +1,198 @@
+# =========================
+# PAYLATER ADVISOR (BRD 6.5, Formula F & J)
+# Safe Limit = ruang aman untuk cicilan BARU per periode:
+#   surplus rata-rata 3 periode lengkap − tabungan − cicilan yang sudah ada (− penalti, bulan ini saja)
+#   Tabungan = MAX(target tabungan F.4, kebutuhan setoran goal ber-deadline periode itu) agar goal tidak terlewat
+#   (penyempurnaan BRD F.5: sebelumnya hanya target tabungan)
+# Emergency Fund hanya memberi peringatan (WARNING); Safe Limit tidak diubah.
+# =========================
+from decimal import Decimal
+
+from core.money import dZERO, out, to_dec
+from services import period_service as prd
+from services.budget_service import expense_cap
+from services.goal_service import goal_balances, goal_need_by_period, share_of
+from services.installment_common import outstanding
+from services.plan_metrics import average_surplus
+from services.txn_common import partner_of
+from services.wallet_service import reserved_by_wallet, wallet_balances
+
+sCOL_S = "MYFFAFIN_TXNSCHEDS"
+sCOL_P = "MYFFAFIN_TXNPAYMENTS"
+sCOL_PLAN = "MYFFAFIN_TXNPLANS"
+nTIMELINE = 6
+dDEFAULT_SAVE = Decimal("0.6")
+
+
+def debt_plan_map(pDb, pUserId: int) -> dict:
+    """Formula D untuk SEMUA periode sekaligus (2 query, sama persis dengan installment_common.debt_plan)."""
+    dBuf = to_dec(prd.get_global_config(pDb).get("NBUFFERPCT"))
+    vOut = {}
+    for v in pDb[sCOL_S].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE"}):
+        if v.get("VCONFSTAT") == "CONFIRMED":
+            dEst = to_dec(v["MCONFAMT"])
+        elif v.get("VMODE") == "ADJUSTMENT":
+            dEst = to_dec(v["MBASEAMT"]) * (1 + dBuf)
+        else:
+            dEst = to_dec(v["MBASEAMT"])
+        vOut[v["VPERIODCD"]] = vOut.get(v["VPERIODCD"], dZERO) + max(dZERO, dEst - to_dec(v.get("MEARLYPAID")))
+    for p in pDb[sCOL_P].find({"IUSERID": pUserId, "VSTATUS": "VALID", "BEARLY": "Y"}):
+        vOut[p["VPERIODCD"]] = vOut.get(p["VPERIODCD"], dZERO) + to_dec(p["MPAYAMT"])
+    return {k: v.quantize(Decimal("0.01")) for k, v in vOut.items()}
+
+
+class SafeLimitCalc:
+    """Menghitung Safe Limit untuk periode mana pun (t+k) dengan data yang dibaca sekali."""
+
+    def __init__(self, pDb, pUserId: int):
+        self.sCur = prd.current_period(pDb)["VPERIODCD"]
+        self.vAvg = average_surplus(pDb, pUserId, self.sCur)
+        self.dSurplus = self.vAvg["AvgSurplus"] if self.vAvg["AvgSurplus"] is not None else dZERO
+        self.vDebt = debt_plan_map(pDb, pUserId)
+        self.vSave = {v["VPERIODCD"]: to_dec(v["MSAVETGT"]) for v in pDb[sCOL_PLAN].find({"IUSERID": pUserId})
+                      if v.get("MSAVETGT") is not None}
+        self.vCap = expense_cap(pDb, pUserId, self.sCur)
+        self.dPenalty = self.vCap["Penalty"]
+        self.dGoalNow, self.aGoalAhead = goal_need_by_period(pDb, pUserId, self.sCur)
+
+    def goal_need(self, pCode: str) -> Decimal:
+        """Kebutuhan setoran goal (bagian user) di periode itu; goal yang deadline-nya lewat tidak dihitung."""
+        if pCode == self.sCur:
+            return self.dGoalNow.quantize(Decimal("0.01"))
+        return sum((d for sDead, d in self.aGoalAhead if sDead >= pCode), dZERO).quantize(Decimal("0.01"))
+
+    def save_target(self, pCode: str) -> tuple[Decimal, str]:
+        """F.4: rencana periode itu → rencana periode berjalan → 60% surplus."""
+        if pCode in self.vSave:
+            return self.vSave[pCode], "plan"
+        if self.sCur in self.vSave:
+            return self.vSave[self.sCur], "current plan"
+        return (max(dZERO, self.dSurplus) * dDEFAULT_SAVE).quantize(Decimal("0.01")), "60% of surplus"
+
+    def at(self, pCode: str) -> dict:
+        dSave, sFrom = self.save_target(pCode)
+        dGoal = self.goal_need(pCode)
+        dReserve = max(dSave, dGoal)  # tabungan yang disisihkan: target atau kebutuhan goal, mana yang lebih besar
+        dCeiling = max(dZERO, self.dSurplus - dReserve)
+        dDebt = self.vDebt.get(pCode, dZERO)
+        dPen = self.dPenalty if pCode == self.sCur else dZERO
+        return {"Period": pCode, "SaveTarget": dSave, "SaveFrom": sFrom, "GoalNeed": dGoal, "Reserve": dReserve,
+                "ReserveFrom": "goals" if dGoal > dSave else "target", "Ceiling": dCeiling, "DebtPlan": dDebt,
+                "Penalty": dPen, "SafeLimit": max(dZERO, dCeiling - dDebt - dPen)}
+
+
+# =========================
+# UANG SAYA SEKARANG (rincian bertahap, untuk dipahami)
+# Semua dompet tunai/bank − uang goal = bebas di dompet − tagihan cicilan belum lunas − tagihan kartu kredit = uang bebas
+# =========================
+def money_now(pDb, pUser: dict) -> dict:
+    iMe = pUser["IUSERID"]
+    aAll = list(pDb["MYFFAFIN_MSTWALLETS"].find({"IUSERID": iMe, "VSTATUS": "ACTIVE"}))
+    vBal = wallet_balances(pDb, aAll)
+    aCash = [w for w in aAll if w["VWALLETTYP"] != "CREDIT"]
+    vRes = reserved_by_wallet(pDb, [w["IWALLETID"] for w in aCash])
+    dWallets = sum((vBal[w["IWALLETID"]] for w in aCash), dZERO)
+    dGoals = sum(vRes.values(), dZERO)
+    dBills = sum((outstanding(v) for v in pDb[sCOL_S].find(
+        {"IUSERID": iMe, "VSTATUS": "ACTIVE", "VPAYSTAT": {"$ne": "PAID"}})), dZERO)
+    dCards = sum((-min(dZERO, vBal[w["IWALLETID"]]) for w in aAll if w["VWALLETTYP"] == "CREDIT"), dZERO)
+    return {"Wallets": dWallets, "Goals": dGoals, "FreeInWallets": dWallets - dGoals, "Bills": dBills,
+            "CardDebt": dCards, "FreeCash": dWallets - dGoals - dBills - dCards}
+
+
+# =========================
+# FORMULA J - EMERGENCY FUND
+# =========================
+def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
+    iMe = pUser["IUSERID"]
+    vPartner = partner_of(pDb, pUser)
+    aEF = [g for g in pDb["MYFFAFIN_MSTGOALS"].find({"BEMERGENCY": "Y", "VSTATUS": {"$ne": "CANCELLED"}})
+           if g["VSCOPE"] == "JOINT" or g["IOWNERID"] in (iMe, (vPartner or {}).get("IUSERID"))]
+    vBal = goal_balances(pDb, [g["IGOALID"] for g in aEF])
+    dMine = sum((vBal[g["IGOALID"]] * share_of(g, iMe) for g in aEF), dZERO)
+    if pAvgRoutine is None:
+        return {"Status": "NO_DATA", "Balance": out(dMine)}
+    dTarget = 3 * pAvgRoutine
+    dMonths = (dMine / pAvgRoutine).quantize(Decimal("0.01")) if pAvgRoutine > 0 else None
+    dGap = max(dZERO, dTarget - dMine)
+    bWarn = dMine < dTarget
+    sReason = None
+    if bWarn:
+        sMonths = f"{dMonths:.1f}" if dMonths is not None else "0"
+        sGap = f"{out(dGap):,.0f}".replace(",", ".")
+        sReason = (f"Emergency fund covers {sMonths} months of routine expenses (target 3 months, short by Rp {sGap}). "
+                   "If your income stops, a new installment would have to be paid from a fund that cannot yet cover "
+                   "3 months of basic needs. Consider building the emergency fund first or choosing a smaller "
+                   "installment.")
+    return {"Status": "WARNING" if bWarn else "OK", "Balance": out(dMine), "Target": out(dTarget),
+            "Months": out(dMonths) if dMonths is not None else None, "Gap": out(dGap), "Reason": sReason}
+
+
+# =========================
+# HALAMAN ADVISOR
+# =========================
+def _ending_in(pDb, pUserId: int) -> dict:
+    """Kontrak yang lunas (jadwal terakhir) per periode."""
+    vLast = {}
+    for v in pDb[sCOL_S].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE"}, {"IINSTLID": 1, "VPERIODCD": 1}):
+        vLast[v["IINSTLID"]] = max(vLast.get(v["IINSTLID"], ""), v["VPERIODCD"])
+    vNames = {c["IINSTLID"]: c["VPROVIDER"] for c in pDb["MYFFAFIN_MSTINSTALLS"].find(
+        {"IINSTLID": {"$in": list(vLast)}, "VSTATUS": {"$ne": "CANCELLED"}})}
+    vOut = {}
+    for iId, sCode in vLast.items():
+        if iId in vNames:
+            vOut.setdefault(sCode, []).append(vNames[iId])
+    return vOut
+
+
+def advisor_view(pDb, pUser: dict) -> dict:
+    vCalc = SafeLimitCalc(pDb, pUser["IUSERID"])
+    vAvg = vCalc.vAvg
+    vEnding = _ending_in(pDb, pUser["IUSERID"])
+    aRows = []
+    for k in range(nTIMELINE):
+        sCode = prd.add_months(vCalc.sCur, k)
+        v = vCalc.at(sCode)
+        aRows.append({"Period": sCode, "Label": _label(pDb, sCode), "DebtPlan": out(v["DebtPlan"]),
+                      "Reserve": out(v["Reserve"]), "ReserveFrom": v["ReserveFrom"],
+                      "Ceiling": out(v["Ceiling"]), "Penalty": out(v["Penalty"]), "SafeLimit": out(v["SafeLimit"]),
+                      "Ending": vEnding.get(sCode, [])})
+    vBest = max(aRows, key=lambda r: r["SafeLimit"]) if aRows else None
+    vNow = vCalc.at(vCalc.sCur)
+    return {
+        "Period": vCalc.sCur,
+        "HasData": vAvg["Count"] > 0, "Limited": vAvg["Limited"], "Count": vAvg["Count"],
+        "Periods": [_label(pDb, r["Period"]) for r in vAvg["Periods"]],
+        "AvgIncome": out(vAvg["AvgIncome"]) if vAvg["AvgIncome"] is not None else None,
+        "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
+        "AvgSurplus": out(vAvg["AvgSurplus"]) if vAvg["AvgSurplus"] is not None else None,
+        "SaveTarget": out(vNow["SaveTarget"]), "SaveFrom": vNow["SaveFrom"], "GoalNeed": out(vNow["GoalNeed"]),
+        "Reserve": out(vNow["Reserve"]), "ReserveFrom": vNow["ReserveFrom"],
+        "Ceiling": out(vNow["Ceiling"]), "SafeLimitNow": out(vNow["SafeLimit"]),
+        "Best": {"Period": vBest["Period"], "Label": vBest["Label"], "SafeLimit": vBest["SafeLimit"]} if vBest else None,
+        "Timeline": aRows,
+        "Emergency": emergency_fund(pDb, pUser, vAvg["AvgRoutine"]),
+        "Money": {k: out(v) for k, v in money_now(pDb, pUser).items()},
+        "PlanLeft": out(vCalc.vCap["DebtLeft"] + max(dZERO, vCalc.vCap["SaveTarget"] - vCalc.vCap["Saved"])
+                        + vCalc.vCap["Remain"]),
+        "BufferPct": int(to_dec(prd.get_global_config(pDb).get("NBUFFERPCT")) * 100),
+    }
+
+
+def label_map(pDb, pCodes: list) -> dict:
+    """Label periode untuk banyak kode sekaligus (1 query); periode yang belum dibuat diberi label serupa."""
+    vFound = {v["VPERIODCD"]: v["VLABEL"] for v in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$in": pCodes}},
+                                                                              {"VPERIODCD": 1, "VLABEL": 1})}
+    aMon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    vOut = {}
+    for sCode in pCodes:
+        if sCode in vFound:
+            vOut[sCode] = vFound[sCode]
+        else:
+            sNext = prd.add_months(sCode, 1)
+            vOut[sCode] = f"{aMon[int(sCode[5:7]) - 1]} {sCode[:4]} – {aMon[int(sNext[5:7]) - 1]} {sNext[:4]}"
+    return vOut
+
+
+def _label(pDb, pCode: str) -> str:
+    return label_map(pDb, [pCode])[pCode]

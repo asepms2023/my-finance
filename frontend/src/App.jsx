@@ -18,6 +18,7 @@ import TransfersPage from './features/transfers/TransfersPage.jsx'
 import InstallmentsPage from './features/installments/InstallmentsPage.jsx'
 import GoalsPage from './features/goals/GoalsPage.jsx'
 import BudgetsPage from './features/budgets/BudgetsPage.jsx'
+import AdvisorPage from './features/advisor/AdvisorPage.jsx'
 
 const vPAGES = {
   '/overview': <OverviewPage />,
@@ -29,6 +30,7 @@ const vPAGES = {
   '/installments': <InstallmentsPage />,
   '/savings': <GoalsPage />,
   '/budgets': <BudgetsPage />,
+  '/paylater-advisor': <AdvisorPage />,
 }
 
 export default function App() {

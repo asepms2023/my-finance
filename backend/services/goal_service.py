@@ -208,3 +208,18 @@ def min_save_this_period(pDb, pUserId: int, pCurCode: str) -> Decimal:
         dStart = vBal.get(g["IGOALID"], dZERO) - vNet.get(g["IGOALID"], dZERO)
         dSum += max(dZERO, to_dec(g["MTARGET"]) - dStart) / nLeft * share_of(g, pUserId)
     return dSum
+
+
+def goal_need_by_period(pDb, pUserId: int, pCurCode: str) -> tuple[Decimal, list]:
+    """Untuk Advisor: kebutuhan goal periode berjalan (sama dengan Budgets) dan daftar (deadline, kebutuhan/bulan
+    bagian user) untuk periode berikutnya. Kebutuhan ke depan = sisa target dibagi sisa bulan, berlaku s.d. deadline."""
+    aGoals = [g for g in pDb[sCOL_G].find({"VSTATUS": "ACTIVE", "VDEADPRD": {"$ne": None}})
+              if g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUserId]
+    vBal = goal_balances(pDb, [g["IGOALID"] for g in aGoals])
+    aAhead = []
+    for g in aGoals:
+        nLeft = max(1, prd.code_diff(g["VDEADPRD"], pCurCode) + 1)
+        dNeed = max(dZERO, to_dec(g["MTARGET"]) - vBal[g["IGOALID"]]) / nLeft * share_of(g, pUserId)
+        if dNeed > 0:
+            aAhead.append((g["VDEADPRD"], dNeed))
+    return min_save_this_period(pDb, pUserId, pCurCode), aAhead
