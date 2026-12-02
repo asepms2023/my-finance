@@ -10,7 +10,7 @@ from core.auth_deps import get_current_user, get_session_user_any
 from core.database import get_db
 from core.response import res
 from core.security import check_password_policy, cookie_params, sCOOKIE_NAME
-from services import auth_service as svc
+from services.auth import auth_service as svc
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 

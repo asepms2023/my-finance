@@ -10,15 +10,15 @@ from decimal import Decimal
 
 from core.money import dZERO, out, to_dec
 from core.timeutil import today_wib, wib_date
-from services import period_service as prd
-from services.advisor_service import emergency_fund, money_now
-from services.budget_service import expense_cap
-from services.goal_service import goal_balances
-from services.installment_common import debt_outstanding, outstanding
-from services.plan_metrics import average_surplus
-from services.split_partner import balance_view
-from services.txn_common import partner_of
-from services.wallet_service import wallet_balances
+from services.period import period_service as prd
+from services.advisor.advisor_service import emergency_fund, money_now
+from services.budget.budget_service import expense_cap
+from services.goal.goal_service import goal_balances
+from services.installment.installment_common import debt_outstanding, outstanding
+from services.budget.plan_metrics import average_surplus
+from services.split.split_partner import balance_view
+from services.transaction.txn_common import partner_of
+from services.wallet.wallet_service import wallet_balances
 
 nDUE_DAYS = 7
 

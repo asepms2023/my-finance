@@ -11,14 +11,14 @@
 #   3) Expense: pembayaran sebelum jatuh tempo diakui di bulan bayarnya (INSTALLPAY),
 #      sisanya di bulan jatuh tempo (INSTALLMENT)
 # =========================
-from services.installment_bill import confirm_bill, record_payment, void_payment
-from services.installment_common import (
+from services.installment.installment_bill import confirm_bill, record_payment, void_payment
+from services.installment.installment_common import (
     _sync_recognition, debt_outstanding, debt_plan, nMAX_TENOR,
 )
-from services.installment_contract import (
+from services.installment.installment_contract import (
     cancel_contract, close_early, count_due_before_golive, create_contract, update_contract,
 )
-from services.installment_view import bills_view, contract_detail, contracts_view, form_options
+from services.installment.installment_view import bills_view, contract_detail, contracts_view, form_options
 
 __all__ = [
     "bills_view", "cancel_contract", "close_early", "confirm_bill", "contract_detail", "contracts_view",

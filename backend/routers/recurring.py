@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db, run_txn
 from core.response import res
-from services import recurring_service as svc
-from services.txn_common import TxnError
+from services.recurring import recurring_service as svc
+from services.transaction.txn_common import TxnError
 
 router = APIRouter(prefix="/api/recurring", tags=["recurring"])
 

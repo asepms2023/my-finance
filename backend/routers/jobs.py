@@ -9,9 +9,9 @@ from fastapi import APIRouter, Header
 from core.database import get_db
 from core.response import res
 from core.settings import get_settings
-from services import closing_service as cs
-from services import period_service as prd
-from services.recurring_service import generate_items
+from services.closing import closing_service as cs
+from services.period import period_service as prd
+from services.recurring.recurring_service import generate_items
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 

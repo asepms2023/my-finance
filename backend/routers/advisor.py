@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db
 from core.response import res
-from services import advisor_service as adv
-from services import advisor_whatif as wif
-from services.txn_common import TxnError
+from services.advisor import advisor_service as adv
+from services.advisor import advisor_whatif as wif
+from services.transaction.txn_common import TxnError
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 

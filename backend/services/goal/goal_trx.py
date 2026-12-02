@@ -5,13 +5,13 @@
 
 from core.money import dZERO, out, to_dec
 from core.timeutil import wib_date
-from services import period_service as prd
-from services.goal_service import goal_view, sCOL_G, sCOL_X, share_of
-from services.installment_common import outstanding, sCOL_S
-from services.recurring_item import sCOL_I as sCOL_RI
-from services.recurring_template import sCOL_R
-from services.txn_common import TxnError, partner_of
-from services.wallet_service import wallet_balances
+from services.period import period_service as prd
+from services.goal.goal_service import goal_view, sCOL_G, sCOL_X, share_of
+from services.installment.installment_common import outstanding, sCOL_S
+from services.recurring.recurring_item import sCOL_I as sCOL_RI
+from services.recurring.recurring_template import sCOL_R
+from services.transaction.txn_common import TxnError, partner_of
+from services.wallet.wallet_service import wallet_balances
 
 sCOL_W = "MYFFAFIN_MSTWALLETS"
 

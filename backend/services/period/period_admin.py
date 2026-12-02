@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from core.audit import write_audit
 from core.timeutil import today_wib, wib_date, wib_end_exclusive, wib_start
-from services.period_core import (
+from services.period.period_core import (
     PeriodError, _bounds, _doc, _next_end, aDATED, add_months, current_period, get_global_config, make_label,
     nMAX_DAYS, nMIN_AUTO_DAYS, nMIN_DAYS, natural_code_for, natural_start, oldest_open_code, sCOL_CONFIGS,
     sCOL_PERIODS, ym_to_code,
@@ -152,7 +152,7 @@ def rebuild_from_current(pDb, pStartDay: int, pSession=None) -> dict:
             if vMatch:
                 pDb[sCOL_CONFIGS].update_one({"IUSERID": 0}, {"$set": {"DGOLIVE": vMatch["DSTART"]}},
                                              session=pSession)
-                from services.wallet_service import sync_initial_open_dates
+                from services.wallet.wallet_service import sync_initial_open_dates
                 sync_initial_open_dates(pDb, vG["DGOLIVE"], vMatch["DSTART"], pSession)
 
     return {

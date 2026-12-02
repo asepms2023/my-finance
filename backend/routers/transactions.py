@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db, run_txn
 from core.response import res
-from services import transaction_service as trx
-from services import transfer_service as trf
-from services.txn_common import TxnError
+from services.transaction import transaction_service as trx
+from services.transaction import transfer_service as trf
+from services.transaction.txn_common import TxnError
 
 router = APIRouter(prefix="/api", tags=["transactions"])
 

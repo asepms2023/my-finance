@@ -12,7 +12,7 @@ from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.reqcache import cached
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date, wib_start
-from services import period_service as prd
+from services.period import period_service as prd
 
 sCOL = "MYFFAFIN_MSTWALLETS"
 aTYPES = ("CASH", "CASHLESS", "CREDIT")

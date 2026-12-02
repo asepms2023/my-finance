@@ -11,9 +11,9 @@ from core.mailer import MailError, send_mail
 from core.money import dZERO, out, to_dec
 from core.settings import get_settings
 from core.timeutil import now_utc, wib_date
-from services.split_partner import split_balance, unpaid_by_split
-from services.split_service import rp, sCOL_S
-from services.txn_common import TxnError, partner_of
+from services.split.split_partner import split_balance, unpaid_by_split
+from services.split.split_service import rp, sCOL_S
+from services.transaction.txn_common import TxnError, partner_of
 
 nREMIND_HOURS = 6
 nREMIND_MAX = 3

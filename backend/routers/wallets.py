@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db
 from core.response import res
-from services import setup_service as setup
-from services import wallet_service as svc
+from services.settings import setup_service as setup
+from services.wallet import wallet_service as svc
 
 router = APIRouter(prefix="/api", tags=["wallets"])
 

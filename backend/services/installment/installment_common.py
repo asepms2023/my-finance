@@ -9,8 +9,8 @@ from decimal import Decimal
 from core.money import dZERO, out, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date, wib_start
-from services import period_service as prd
-from services.txn_common import TxnError
+from services.period import period_service as prd
+from services.transaction.txn_common import TxnError
 
 
 sCOL_I = "MYFFAFIN_MSTINSTALLS"

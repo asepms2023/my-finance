@@ -4,7 +4,7 @@
 from datetime import date
 
 from core.timeutil import today_wib, wib_date
-from services import period_service as prd
+from services.period import period_service as prd
 
 
 class TxnError(Exception):

@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db, run_txn
 from core.response import res
-from services import period_service as prd
-from services import settings_service as svc
+from services.period import period_service as prd
+from services.settings import settings_service as svc
 
 router = APIRouter(prefix="/api", tags=["settings"])
 

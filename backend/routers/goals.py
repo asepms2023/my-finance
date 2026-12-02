@@ -7,10 +7,10 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db
 from core.response import res
-from services import goal_move as gm
-from services import goal_service as gs
-from services import goal_trx as gt
-from services.txn_common import TxnError
+from services.goal import goal_move as gm
+from services.goal import goal_service as gs
+from services.goal import goal_trx as gt
+from services.transaction.txn_common import TxnError
 
 router = APIRouter(prefix="/api/goals", tags=["goals"])
 

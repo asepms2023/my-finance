@@ -8,8 +8,8 @@
 from decimal import Decimal
 
 from core.money import MoneyError, dZERO, out, parse_amount
-from services.txn_common import TxnError
-from services.wallet_service import wallet_balances
+from services.transaction.txn_common import TxnError
+from services.wallet.wallet_service import wallet_balances
 
 nMAX_PARTS = 3
 

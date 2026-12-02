@@ -9,7 +9,7 @@ import sys
 
 from core.database import get_db
 from core.settings import get_settings
-from services.installment_service import _sync_recognition
+from services.installment.installment_service import _sync_recognition
 
 
 def main() -> int:

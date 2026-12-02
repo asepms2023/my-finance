@@ -9,11 +9,11 @@ from decimal import Decimal
 
 from core.money import MoneyError, dZERO, out, parse_amount, to_dec
 from core.timeutil import today_wib, wib_date
-from services import period_service as prd
-from services.advisor_service import SafeLimitCalc, emergency_fund, label_map, money_now
-from services.installment_common import outstanding
-from services.txn_common import TxnError
-from services.wallet_service import wallet_balances
+from services.period import period_service as prd
+from services.advisor.advisor_service import SafeLimitCalc, emergency_fund, label_map, money_now
+from services.installment.installment_common import outstanding
+from services.transaction.txn_common import TxnError
+from services.wallet.wallet_service import wallet_balances
 
 nMAX_TENOR = 120
 q = Decimal("0.01")

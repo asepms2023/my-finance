@@ -13,10 +13,10 @@
 from core.money import dZERO, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date, wib_end_exclusive
-from services.budget_service import expense_cap
-from services.installment_common import outstanding
-from services.plan_metrics import period_metrics
-from services.wallet_service import reserved_by_wallet, wallet_balances
+from services.budget.budget_service import expense_cap
+from services.installment.installment_common import outstanding
+from services.budget.plan_metrics import period_metrics
+from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL_SNAPS = "MYFFAFIN_HISSNAPS"
 aFIELDS = ("MCASH", "MCASHLESS", "MGOALBAL", "MTOTAL", "MDEBTOUT", "MNET", "MINCOME", "MPARTNERNET",

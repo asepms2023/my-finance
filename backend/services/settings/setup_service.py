@@ -10,7 +10,7 @@ from core.audit import write_audit
 from core.money import MoneyError, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date
-from services import period_service as prd
+from services.period import period_service as prd
 
 sCOL_SNAPS = "MYFFAFIN_HISSNAPS"
 nHIST_PERIODS = 3

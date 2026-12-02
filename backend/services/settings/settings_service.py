@@ -10,7 +10,7 @@ from bson.decimal128 import Decimal128
 from core.audit import write_audit
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date
-from services import period_service as prd
+from services.period import period_service as prd
 
 sCOL = "MYFFAFIN_MSTCONFIGS"
 
@@ -141,7 +141,7 @@ def set_go_live(vDb, vUser: dict, sPeriodCode: str) -> date:
             raise SettingsError(409, "Go-live date cannot be changed after transactions have been recorded")
     vPeriod = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPeriodCode})
     vDb[sCOL].update_one({"IUSERID": 0}, {"$set": {"DGOLIVE": vPeriod["DSTART"], "DUPDATED": now_utc()}})
-    from services.wallet_service import sync_initial_open_dates
+    from services.wallet.wallet_service import sync_initial_open_dates
     sync_initial_open_dates(vDb, vG.get("DGOLIVE"), vPeriod["DSTART"])
     dGoLive = wib_date(vPeriod["DSTART"])
     write_audit(vDb, vUser["IUSERID"], "GO_LIVE_SET", "CONFIG", 0, {"GoLive": dGoLive.isoformat()})

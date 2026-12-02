@@ -5,10 +5,10 @@ from datetime import date, timedelta
 
 from core.money import dZERO, out, to_dec
 from core.timeutil import today_wib, wib_date
-from services import period_service as prd
-from services.txn_common import TxnError, partner_of, period_options
-from services.wallet_service import wallet_balances
-from services.installment_common import (
+from services.period import period_service as prd
+from services.transaction.txn_common import TxnError, partner_of, period_options
+from services.wallet.wallet_service import wallet_balances
+from services.installment.installment_common import (
     _golive,
     _next_unpaid_seq,
     conf_amount,
@@ -23,7 +23,7 @@ from services.installment_common import (
     sCOL_S,
     sCOL_W,
 )
-from services.installment_contract import _has_real_activity
+from services.installment.installment_contract import _has_real_activity
 
 
 def _sched_row(pS: dict, pC: dict, pToday: date, pPays: list[dict], pMine: bool, pWallets: dict,

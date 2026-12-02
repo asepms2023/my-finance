@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db
 from core.response import res
-from services import auth_service as svc
+from services.auth import auth_service as svc
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 

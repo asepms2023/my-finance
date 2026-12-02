@@ -13,7 +13,7 @@ from decimal import Decimal
 from core.money import dZERO, to_dec
 from core.reqcache import cached
 from core.timeutil import wib_date
-from services import period_service as prd
+from services.period import period_service as prd
 
 sCOL_T = "MYFFAFIN_TXNTRANS"
 sCOL_F = "MYFFAFIN_TXNTRANSFRS"

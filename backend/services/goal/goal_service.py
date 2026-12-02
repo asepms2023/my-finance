@@ -10,9 +10,9 @@ from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date, wib_start
-from services import period_service as prd
-from services.txn_common import TxnError, clean_note, partner_of
-from services.wallet_service import reserved_by_wallet, wallet_balances
+from services.period import period_service as prd
+from services.transaction.txn_common import TxnError, clean_note, partner_of
+from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL_G = "MYFFAFIN_MSTGOALS"
 sCOL_X = "MYFFAFIN_TXNGOALTRXS"

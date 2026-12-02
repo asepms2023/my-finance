@@ -12,9 +12,9 @@ from core.audit import write_audit
 from core.money import MoneyError, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date, wib_start
-from services import period_service as prd
-from services import wallet_source as ws
-from services.txn_common import TxnError, check_date, clean_note, clean_reason, parse_date, partner_of
+from services.period import period_service as prd
+from services.wallet import wallet_source as ws
+from services.transaction.txn_common import TxnError, check_date, clean_note, clean_reason, parse_date, partner_of
 
 sCOL_S = "MYFFAFIN_TXNSPLITS"
 sCOL_T = "MYFFAFIN_TXNTRANS"

@@ -9,13 +9,13 @@
 from decimal import Decimal
 
 from core.money import dZERO, out, to_dec
-from services import period_service as prd
-from services.budget_service import expense_cap
-from services.goal_service import goal_balances, goal_need_by_period, share_of
-from services.installment_common import outstanding
-from services.plan_metrics import average_surplus
-from services.txn_common import partner_of
-from services.wallet_service import reserved_by_wallet, wallet_balances
+from services.period import period_service as prd
+from services.budget.budget_service import expense_cap
+from services.goal.goal_service import goal_balances, goal_need_by_period, share_of
+from services.installment.installment_common import outstanding
+from services.budget.plan_metrics import average_surplus
+from services.transaction.txn_common import partner_of
+from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL_S = "MYFFAFIN_TXNSCHEDS"
 sCOL_P = "MYFFAFIN_TXNPAYMENTS"

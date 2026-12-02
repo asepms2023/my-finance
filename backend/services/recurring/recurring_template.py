@@ -9,7 +9,7 @@ from core.audit import write_audit
 from core.money import MoneyError, out, parse_amount, to_d128
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date, wib_start
-from services.txn_common import TxnError, clean_note, partner_of
+from services.transaction.txn_common import TxnError, clean_note, partner_of
 
 sCOL_R = "MYFFAFIN_MSTRECURS"
 sCOL_W = "MYFFAFIN_MSTWALLETS"
