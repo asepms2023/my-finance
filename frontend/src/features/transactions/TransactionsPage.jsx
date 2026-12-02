@@ -14,6 +14,8 @@ import useFocusTarget from '../../shared/useFocusTarget.js'
 import VoidAction from '../../shared/VoidAction.jsx'
 import RecurringPanel from '../recurring/RecurringPanel.jsx'
 import ToConfirmList from '../recurring/ToConfirmList.jsx'
+import SplitForm from '../splits/SplitForm.jsx'
+import SplitSection from '../splits/SplitSection.jsx'
 import TransactionForm from './TransactionForm.jsx'
 
 const vSOURCE = {
@@ -24,6 +26,7 @@ const vSOURCE = {
   SPLIT: 'Split bill',
   GOALSPEND: 'From savings',
   PARTNERTRF: 'Partner transfer',
+  SETTLE: 'Split bill payback',
 }
 const bIn = (v) => v.Type === 'INCOME' || v.Type === 'TRANSFER_IN'
 
@@ -83,7 +86,7 @@ export default function TransactionsPage() {
   }, [sOwner, sPeriod, sType, bVoid])
 
   useEffect(load, [load])
-  useFocusTarget(Boolean(vData) && bRecurring)
+  useFocusTarget(Boolean(vData) && (bRecurring || vParams.get('splits') === '1'))
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
@@ -142,6 +145,7 @@ export default function TransactionsPage() {
           <option value="INCOME">Income</option>
           <option value="EXPENSE">Expense</option>
           <option value="TRANSFER">Transfers with {vData.PartnerName || 'partner'}</option>
+          {vData.PartnerName && <option value="SPLIT">Split bills</option>}
         </select>
         <label className="flex items-center gap-1 text-sm text-slate-600">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
@@ -163,6 +167,9 @@ export default function TransactionsPage() {
       {sOwner === 'me' && (
         <ToConfirmList sPeriod={vData.Period} nVersion={nRecurVer} onChanged={load} />
       )}
+      {sOwner === 'me' && vData.PartnerName && (
+        <SplitSection sPeriod={vData.Period} vOptions={vOptions} nVersion={vData.Items.length} onChanged={load} />
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card sLabel="Money in" nValue={vData.Summary.MoneyIn} sCls="text-success">
@@ -170,6 +177,7 @@ export default function TransactionsPage() {
             aRows={[
               ['Income', vData.Summary.Income],
               [`From ${vData.PartnerName || 'partner'}`, vData.Summary.ReceivedFromPartner],
+              [`Paid back by ${vData.PartnerName || 'partner'}`, vData.Summary.PaidBack],
             ]}
           />
         </Card>
@@ -180,6 +188,7 @@ export default function TransactionsPage() {
               ['Installments', vData.Summary.DebtExpense],
               ['From savings', vData.Summary.FromSavings],
               [`To ${vData.PartnerName || 'partner'}`, vData.Summary.SentToPartner],
+              [`Paid for ${vData.PartnerName || 'partner'}`, vData.Summary.PaidForPartner],
             ]}
           />
         </Card>
@@ -196,13 +205,24 @@ export default function TransactionsPage() {
             {bMine ? 'My transactions' : `${vData.PartnerName}'s transactions (view only)`}
           </h3>
           {bMine && vData.CanAdd && vOptions.Wallets.length > 0 && vEditing === null && (
-            <button
-              type="button"
-              onClick={() => setEditing('new')}
-              className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-            >
-              + Add
-            </button>
+            <span className="ml-auto flex gap-2">
+              {vData.PartnerName && (
+                <button
+                  type="button"
+                  onClick={() => setEditing('split')}
+                  className="rounded-lg border border-accent px-3 py-1.5 text-sm font-semibold text-accent"
+                >
+                  ⅟₂ Split bill
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setEditing('new')}
+                className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
+              >
+                + Add
+              </button>
+            </span>
           )}
         </div>
         {bMine && vData.StartsOn && (
@@ -226,6 +246,17 @@ export default function TransactionsPage() {
           </p>
         )}
 
+        {vEditing === 'split' && (
+          <div className="mt-3">
+            <SplitForm
+              vOptions={vOptions}
+              sPartner={vData.PartnerName}
+              sDefaultDate={vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()}
+              onSaved={onSaved}
+              onCancel={() => setEditing(null)}
+            />
+          </div>
+        )}
         {vEditing === 'new' && (
           <div className="mt-3">
             <TransactionForm

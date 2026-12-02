@@ -30,8 +30,8 @@ def _bank_fee_category(vDb) -> int:
 
 def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
     sType = str(vIn.get("type") or "").upper()
-    if sType not in ("SELF", "PARTNER"):
-        raise TxnError(422, "Type must be SELF or PARTNER")
+    if sType not in ("SELF", "PARTNER", "SETTLE"):
+        raise TxnError(422, "Type must be SELF, PARTNER or SETTLE")
 
     vFrom = vDb[sCOL_W].find_one({"IWALLETID": int(vIn.get("fromWalletId") or 0)})
     vTo = vDb[sCOL_W].find_one({"IWALLETID": int(vIn.get("toWalletId") or 0)})
@@ -50,7 +50,7 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
     vPartner = partner_of(vDb, vUser)
     if sType == "SELF" and vTo["IUSERID"] != vUser["IUSERID"]:
         raise TxnError(422, "For a transfer to your partner, choose type PARTNER")
-    if sType == "PARTNER" and (not vPartner or vTo["IUSERID"] != vPartner["IUSERID"]):
+    if sType in ("PARTNER", "SETTLE") and (not vPartner or vTo["IUSERID"] != vPartner["IUSERID"]):
         raise TxnError(422, "Destination must be one of your partner's wallets")
 
     try:
@@ -113,8 +113,8 @@ def void(vDb, vUser: dict, iTrfId: int, sReason: str, fnTxn) -> None:
         raise TxnError(403, "You can only void your own transfers or partner transfers you received")
     if vT["VSTATUS"] != "ACTIVE":
         raise TxnError(409, "Transfer is already void")
-    if vT["VTRFTYPE"] == "SETTLE":
-        raise TxnError(409, "Settlement transfers are managed from Split Bill")
+    if vT["VTRFTYPE"] == "SETTLE" and not bSender:
+        raise TxnError(403, "Only the sender can void a settlement")
     sReason = clean_reason(sReason)
     try:
         prd.assert_date_writable(vDb, wib_date(vT["DTRFDT"]))
@@ -168,7 +168,7 @@ def list_view(vDb, vUser: dict, sPeriod: str | None, bIncludeVoid: bool) -> dict
             "Sender": vNames.get(v["IUSERID"]), "Receiver": vNames.get(v["ITOUSERID"]),
             "Direction": "OUT" if bSender else ("IN" if bReceiver else "OTHER"),
             "Note": v.get("VNOTE"), "Status": v["VSTATUS"], "VoidReason": v.get("VVOIDRSN"),
-            "CanVoid": v["VSTATUS"] == "ACTIVE" and v["VTRFTYPE"] != "SETTLE" and (bSender or bReceiver),
+            "CanVoid": v["VSTATUS"] == "ACTIVE" and (bSender or (bReceiver and v["VTRFTYPE"] == "PARTNER")),
         })
 
     aMine = list(vDb[sCOL_W].find({"IUSERID": iMe, "VSTATUS": "ACTIVE"}).sort("VWALLETNM", 1))
@@ -211,33 +211,39 @@ def list_view(vDb, vUser: dict, sPeriod: str | None, bIncludeVoid: bool) -> dict
 # (Partner Net, Bab 4.2) supaya pengeluaran berdua tidak terhitung dua kali.
 # =========================
 def partner_rows(pDb, pOwnerId: int, pPeriod: str, pIncludeVoid: bool, pOwnerWallets: dict | None = None,
-                 pNames: dict | None = None) -> tuple[list[dict], object, object]:
-    vFilter = {"VPERIODCD": pPeriod, "VTRFTYPE": "PARTNER", "$or": [{"IUSERID": pOwnerId}, {"ITOUSERID": pOwnerId}]}
+                 pNames: dict | None = None) -> tuple[list[dict], dict]:
+    """Baris transfer PARTNER & SETTLE milik user + jumlahnya (Sent, Received, SettledIn)."""
+    vFilter = {"VPERIODCD": pPeriod, "VTRFTYPE": {"$in": ["PARTNER", "SETTLE"]},
+               "$or": [{"IUSERID": pOwnerId}, {"ITOUSERID": pOwnerId}]}
     if not pIncludeVoid:
         vFilter["VSTATUS"] = "ACTIVE"
+    vSum = {"Sent": dZERO, "Received": dZERO, "SettledIn": dZERO, "SettledOut": dZERO}
     aDocs = list(pDb[sCOL].find(vFilter))
     if not aDocs:
-        return [], dZERO, dZERO
+        return [], vSum
     # Nama & dompet pemilik bisa dikirim dari pemanggil (sudah dibaca) agar tidak query ulang
     vNames = pNames or {v["IUSERID"]: v.get("VDISPNAME") or v["VUSERNAME"] for v in pDb["MYFFAFIN_MSTUSERS"].find()}
     vWallets = ({k: v["VWALLETNM"] for k, v in pOwnerWallets.items()} if pOwnerWallets is not None
                 else {v["IWALLETID"]: v["VWALLETNM"] for v in pDb["MYFFAFIN_MSTWALLETS"].find()})
-    aOut, dSent, dRecv = [], dZERO, dZERO
+    aOut = []
     for v in aDocs:
         bOut = v["IUSERID"] == pOwnerId
+        bSettle = v["VTRFTYPE"] == "SETTLE"
         dAmt = to_dec(v["MAMOUNT"])
         if v["VSTATUS"] == "ACTIVE":
-            if bOut:
-                dSent += dAmt
-            else:
-                dRecv += dAmt
+            sKey = ("SettledOut" if bOut else "SettledIn") if bSettle else ("Sent" if bOut else "Received")
+            vSum[sKey] += dAmt
+        sWho = vNames.get(v["ITOUSERID"] if bOut else v["IUSERID"])
+        if bSettle:
+            sTitle = f"Split bill paid back to {sWho}" if bOut else f"Split bill paid back by {sWho}"
+        else:
+            sTitle = f"Transfer to {sWho}" if bOut else f"Transfer from {sWho}"
         aOut.append({
             "TransId": f"TRF-{v['ITRFID']}", "Date": wib_date(v["DTRFDT"]).isoformat(),
             "Type": "TRANSFER_OUT" if bOut else "TRANSFER_IN", "Amount": out(dAmt),
-            "Wallet": vWallets.get(v["IFROMWLT"] if bOut else v["ITOWLT"]),
-            "Category": f"Transfer to {vNames.get(v['ITOUSERID'])}" if bOut else f"Transfer from {vNames.get(v['IUSERID'])}",
-            "Note": v.get("VNOTE"), "Source": "PARTNERTRF", "Status": v["VSTATUS"], "VoidReason": v.get("VVOIDRSN"),
-            "CanEdit": False,
+            "Wallet": vWallets.get(v["IFROMWLT"] if bOut else v["ITOWLT"]), "Category": sTitle,
+            "Note": v.get("VNOTE"), "Source": "SETTLE" if bSettle else "PARTNERTRF", "Status": v["VSTATUS"],
+            "VoidReason": v.get("VVOIDRSN"), "CanEdit": False,
             "Link": {"Path": f"/transfers?period={pPeriod}&focus=trf-{v['ITRFID']}", "Label": "Open transfer"},
         })
-    return aOut, dSent, dRecv
+    return aOut, vSum

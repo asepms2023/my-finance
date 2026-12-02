@@ -3,155 +3,17 @@
 // SELF (antar-dompet sendiri, tarik tunai, bayar kartu kredit) & PARTNER (ke dompet pasangan)
 // Transfer tidak diedit: Void lalu buat ulang. Penerima transfer PARTNER juga bisa Void.
 // =========================
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
-import FormField from '../../shared/FormField.jsx'
-import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import useFocusTarget from '../../shared/useFocusTarget.js'
-import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
-
-function TransferForm({ vData, sDefaultDate, onSaved, onCancel }) {
-  const toast = useToast()
-  const aSources = vData.MyWallets.filter((w) => w.Type !== 'CREDIT')
-  const [vForm, setForm] = useState({
-    type: 'SELF',
-    fromWalletId: aSources[0] ? String(aSources[0].WalletId) : '',
-    toWalletId: '',
-    amount: '',
-    fee: '',
-    date: sDefaultDate,
-    note: '',
-  })
-  const [bBusy, setBusy] = useState(false)
-  const set = (sKey) => (vVal) => setForm((v) => ({ ...v, [sKey]: vVal?.target ? vVal.target.value : vVal }))
-
-  const aTargets =
-    vForm.type === 'SELF'
-      ? vData.MyWallets.filter((w) => String(w.WalletId) !== vForm.fromWalletId)
-      : vData.PartnerWallets
-  const vTarget = aTargets.find((w) => String(w.WalletId) === vForm.toWalletId)
-
-  async function submit(e) {
-    e.preventDefault()
-    setBusy(true)
-    try {
-      const vRes = await apiFetch('/transfers', {
-        sMethod: 'POST',
-        vBody: {
-          type: vForm.type,
-          fromWalletId: Number(vForm.fromWalletId) || null,
-          toWalletId: Number(vForm.toWalletId) || null,
-          amount: vForm.amount || '0',
-          fee: vForm.fee || '0',
-          date: vForm.date,
-          note: vForm.note,
-        },
-      })
-      toast.success('Transfer saved')
-      vRes.Warnings?.forEach((s) => toast.info(s))
-      onSaved()
-    } catch (vErr) {
-      toast.error(vErr.message)
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <div className="flex gap-2">
-        {[
-          ['SELF', 'Between my wallets'],
-          ['PARTNER', `To ${vData.PartnerName || 'partner'}`],
-        ].map(([k, s]) => (
-          <button
-            key={k}
-            type="button"
-            disabled={k === 'PARTNER' && !vData.PartnerName}
-            onClick={() => setForm((v) => ({ ...v, type: k, toWalletId: '' }))}
-            className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-              vForm.type === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'
-            }`}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-
-      <MoneyInput sLabel="Amount" sValue={vForm.amount} onChange={set('amount')} autoFocus />
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">From</span>
-          <select
-            value={vForm.fromWalletId}
-            onChange={(e) => setForm((v) => ({ ...v, fromWalletId: e.target.value, toWalletId: '' }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
-          >
-            {aSources.map((w) => (
-              <option key={w.WalletId} value={w.WalletId}>
-                {w.Name} ({formatRp(w.Balance)})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">To</span>
-          <select
-            value={vForm.toWalletId}
-            onChange={set('toWalletId')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
-          >
-            <option value="">Choose…</option>
-            {aTargets.map((w) => (
-              <option key={w.WalletId} value={w.WalletId}>
-                {w.Name}
-                {w.Type === 'CREDIT' ? ' (credit card)' : ''}
-                {w.Balance !== undefined ? ` (${formatRp(w.Balance)})` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {vTarget?.Type === 'CREDIT' && vTarget.Balance < 0 && (
-        <p className="text-xs text-slate-600">
-          Card bill: <b>{formatRp(-vTarget.Balance)}</b>.{' '}
-          <button
-            type="button"
-            className="text-accent underline"
-            onClick={() => setForm((v) => ({ ...v, amount: String(-vTarget.Balance) }))}
-          >
-            Pay full bill
-          </button>
-        </p>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MoneyInput sLabel="Fee (optional)" sValue={vForm.fee} onChange={set('fee')} sHint="e.g. BI-FAST 2.500" />
-        <FormField sLabel="Date" type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
-        <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
-      </div>
-
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={bBusy}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          {bBusy ? 'Saving…' : 'Save'}
-        </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-          Cancel
-        </button>
-      </div>
-    </form>
-  )
-}
+import SplitBalanceBanner from '../splits/SplitBalanceBanner.jsx'
+import TransferForm from './TransferForm.jsx'
 
 const vTYPE = {
   SELF: 'bg-slate-100 text-slate-600',
@@ -166,6 +28,9 @@ export default function TransfersPage() {
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
+  const [vInit, setInit] = useState(null) // isi awal form (Settle up)
+  const [vBalance, setBalance] = useState(null)
+  const bSettleOpened = useRef(false) // ?settle=1 hanya membuka form sekali
 
   const load = useCallback(() => {
     const sQ = new URLSearchParams({ includeVoid: bVoid })
@@ -179,6 +44,18 @@ export default function TransfersPage() {
   }, [sPeriod, bVoid])
 
   useEffect(load, [load])
+  useEffect(() => {
+    apiFetch('/splits/balance')
+      .then((b) => {
+        setBalance(b)
+        if (vParams.get('settle') === '1' && b.Direction === 'I_OWE' && !bSettleOpened.current) {
+          bSettleOpened.current = true
+          setInit({ type: 'SETTLE', amount: b.Amount })
+          setAdding(true)
+        }
+      })
+      .catch(() => {})
+  }, [vData]) // eslint-disable-line react-hooks/exhaustive-deps
   useFocusTarget(Boolean(vData))
 
   if (sError) return <Notice>{sError}</Notice>
@@ -204,6 +81,7 @@ export default function TransfersPage() {
         </label>
       </div>
 
+      <SplitBalanceBanner vBalance={vBalance} onSettle={vData.CanAdd ? (n) => (setInit({ type: 'SETTLE', amount: n }), setAdding(true)) : null} onChanged={load} />
       {vData.PartnerName && (
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-2xl bg-white p-4 shadow-sm">
@@ -227,7 +105,7 @@ export default function TransfersPage() {
           {vData.CanAdd && vData.MyWallets.some((w) => w.Type !== 'CREDIT') && !bAdding && (
             <button
               type="button"
-              onClick={() => setAdding(true)}
+              onClick={() => (setInit(null), setAdding(true))}
               className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
             >
               + New transfer
@@ -244,6 +122,9 @@ export default function TransfersPage() {
         {bAdding && (
           <div className="mt-3">
             <TransferForm
+              key={vInit ? `settle-${vInit.amount}` : 'new'}
+              vInit={vInit}
+              vBalance={vBalance}
               vData={vData}
               sDefaultDate={sDefaultDate}
               onSaved={() => (setAdding(false), load())}

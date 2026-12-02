@@ -155,6 +155,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         vFilter["VSTATUS"] = "ACTIVE"
     if sType in ("INCOME", "EXPENSE"):
         vFilter["VTRANSTYPE"] = sType
+    elif sType == "SPLIT":  # semua transaksi dari split bill (porsi sendiri & talangan)
+        vFilter["VSOURCE"] = "SPLIT"
 
     vWallets = {v["IWALLETID"]: v for v in vDb[sCOL_W].find({"IUSERID": iOwner})}
     vCats = {v["ICATID"]: v for v in vDb[sCOL_C].find()}
@@ -193,6 +195,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
     vTrf = lookup("MYFFAFIN_TXNTRANSFRS", "ITRFID", "VPERIODCD")
     vGoalOf = lookup("MYFFAFIN_TXNGOALTRXS", "IGLTRXID", "IGOALID")
     vRecOf = lookup("MYFFAFIN_TXNRECURS", "IRECITID", "IRECURID")
+    vSplitBy = lookup("MYFFAFIN_TXNSPLITS", "ISPLITID", "ICREATORID")
+    vNameOf = {u["IUSERID"]: u.get("VDISPNAME") or u["VUSERNAME"] for u in (vUser, vPartner) if u}
 
     def link(v: dict) -> dict | None:
         sSrc = v.get("VSOURCE")
@@ -203,6 +207,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
             return {"Path": f"/transfers?period={vTrf[v['ITRFID']]}&focus=trf-{v['ITRFID']}", "Label": "Open transfer"}
         if sSrc == "GOALSPEND" and v.get("IGLTRXID") in vGoalOf:
             return {"Path": f"/savings?focus=goal-{vGoalOf[v['IGLTRXID']]}", "Label": "Open goal"}
+        if sSrc == "SPLIT" and v.get("ISPLITID"):
+            return {"Path": f"/transactions?splits=1&focus=split-{v['ISPLITID']}", "Label": "Open split bill"}
         if sSrc == "RECUR" and v.get("IRECITID") in vRecOf:
             return {"Path": f"/transactions?recurring=1&focus=recur-{vRecOf[v['IRECITID']]}", "Label": "Open recurring"}
         return None
@@ -213,9 +219,13 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
             "TransId": v["ITRANSID"], "Date": wib_date(v["DTRANSDT"]).isoformat(), "Type": v["VTRANSTYPE"],
             "Amount": out(v["MAMOUNT"]), "WalletId": v.get("IWALLETID"),
             "Wallet": vWallets[v["IWALLETID"]]["VWALLETNM"] if v.get("IWALLETID") in vWallets
-            else (pay_label(v) if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY") else None),
+            else (pay_label(v) if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY")
+                  else (f"Paid by {vNameOf.get(vSplitBy.get(v.get('ISPLITID')), 'partner')}"
+                        if v.get("VSOURCE") == "SPLIT" else None)),
             "CategoryId": v.get("ICATID"),
-            "Category": vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None,
+            "Category": (f"Paid for {vNameOf.get(vPartner['IUSERID']) if vPartner else 'partner'}"
+                         if v["VTRANSTYPE"] == "ADVANCE"
+                         else (vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None)),
             "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
             "VoidReason": v.get("VVOIDRSN"),
             "CanEdit": bMine and v.get("VSOURCE") == "MANUAL" and v["VSTATUS"] == "ACTIVE",
@@ -223,14 +233,20 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         })
 
     # Transfer dengan pasangan: tampil di daftar, tidak dihitung sebagai income/expense
-    aTrf, dSent, dRecv = trf.partner_rows(vDb, iOwner, sPeriod, bIncludeVoid, vWallets,
+    aTrf, vTrfSum = trf.partner_rows(vDb, iOwner, sPeriod, bIncludeVoid, vWallets,
                                                  {u["IUSERID"]: u.get("VDISPNAME") or u["VUSERNAME"]
-                                                  for u in (vUser, vPartner) if u}) if sPeriod else ([], dZERO, dZERO)
-    if sType in (None, "", "TRANSFER"):
+                                                  for u in (vUser, vPartner) if u}) if sPeriod else ([], {})
+    dSent, dRecv = vTrfSum.get("Sent", dZERO), vTrfSum.get("Received", dZERO)
+    dSettleIn = vTrfSum.get("SettledIn", dZERO)
+    if sType in (None, "", "TRANSFER", "SPLIT"):
+        if sType == "TRANSFER":
+            aTrf = [v for v in aTrf if v["Source"] == "PARTNERTRF"]
+        elif sType == "SPLIT":
+            aTrf = [v for v in aTrf if v["Source"] == "SETTLE"]  # pelunasan split bill
         aItems = sorted(aItems + aTrf, key=lambda x: x["Date"], reverse=True)
 
     # Ringkasan periode (aktif saja): Income, Routine Expense, Debt Expense
-    dIncome = dRoutine = dDebt = dSavings = dZERO
+    dIncome = dRoutine = dDebt = dSavings = dAdvance = dZERO
     for v in vDb[sCOL].find({"IUSERID": iOwner, "VPERIODCD": sPeriod, "VSTATUS": "ACTIVE"}):
         dAmt = to_dec(v["MAMOUNT"])
         if v["VTRANSTYPE"] == "INCOME":
@@ -242,6 +258,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                 dSavings += dAmt  # dibelanjakan dari tabungan: tidak memotong Expense Cap
             else:
                 dRoutine += dAmt
+        elif v["VTRANSTYPE"] == "ADVANCE":
+            dAdvance += dAmt  # talangan split bill untuk pasangan: uang keluar, bukan expense
 
     vPeriodDoc = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPeriod}) if sPeriod else None
     bWritable = False
@@ -262,9 +280,12 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         "Summary": {"Income": out(dIncome), "RoutineExpense": out(dRoutine), "DebtExpense": out(dDebt),
                     "FromSavings": out(dSavings), "TotalExpense": out(dRoutine + dDebt + dSavings), "Net": out(dIncome - dRoutine - dDebt - dSavings),
                     # Tampilan personal: kiriman ke pasangan = uang keluar, terimaan = uang masuk
+                    # Talangan split bill keluar, pelunasannya masuk kembali
                     "SentToPartner": out(dSent), "ReceivedFromPartner": out(dRecv),
-                    "MoneyIn": out(dIncome + dRecv), "MoneyOut": out(dRoutine + dDebt + dSavings + dSent),
-                    "AfterTransfers": out(dIncome + dRecv - dRoutine - dDebt - dSavings - dSent)},
+                    "PaidForPartner": out(dAdvance), "PaidBack": out(dSettleIn),
+                    "MoneyIn": out(dIncome + dRecv + dSettleIn),
+                    "MoneyOut": out(dRoutine + dDebt + dSavings + dSent + dAdvance),
+                    "AfterTransfers": out(dIncome + dRecv + dSettleIn - dRoutine - dDebt - dSavings - dSent - dAdvance)},
         "Items": aItems,
         "StartsOn": recording_starts(vDb),
         "CanAdd": bWritable and not recording_starts(vDb)
