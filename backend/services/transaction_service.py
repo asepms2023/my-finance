@@ -12,6 +12,7 @@ from services.txn_common import (TxnError, check_date, clean_note, clean_reason,
                                  period_options, recording_starts)
 from services import period_service as prd
 from services import transfer_service as trf
+from services import wallet_source as ws
 from services.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL = "MYFFAFIN_TXNTRANS"
@@ -98,14 +99,25 @@ def _own_manual(vDb, vUser: dict, iTransId: int) -> dict:
     return vT
 
 
-def create(vDb, vUser: dict, vIn: dict) -> dict:
+def create(vDb, vUser: dict, vIn: dict, fnTxn=None) -> dict:
+    """Expense boleh dibayar dari beberapa dompet (vIn['parts']): satu transaksi per dompet, disimpan bersamaan."""
     vFields, vW = _clean(vDb, vUser, vIn)
+    aSrc = [(vW, to_dec(vFields["MAMOUNT"]))]
+    if vFields["VTRANSTYPE"] == "EXPENSE":
+        aSrc = ws.sources(vDb, vUser, vW, to_dec(vFields["MAMOUNT"]), vIn.get("parts"))
+    elif vIn.get("parts"):
+        raise TxnError(422, "Only an expense can be paid from several wallets")
     dNow = now_utc()
-    vDoc = dict(vFields, ITRANSID=next_seq(vDb, "SE_TXNTRANS"), IUSERID=vUser["IUSERID"], VSOURCE="MANUAL",
-                ISCHEDID=None, ITRFID=None, IRECITID=None, ISPLITID=None, VSTATUS="ACTIVE", VVOIDRSN=None,
-                ICREATEDBY=vUser["IUSERID"], DCREATED=dNow, DUPDATED=dNow)
-    vDb[sCOL].insert_one(vDoc)
-    return {"TransId": vDoc["ITRANSID"], "Warnings": _warnings(vDb, vW)}
+    aDocs = [dict(vFields, ITRANSID=next_seq(vDb, "SE_TXNTRANS"), IUSERID=vUser["IUSERID"], VSOURCE="MANUAL",
+                  IWALLETID=w["IWALLETID"], MAMOUNT=to_d128(d),
+                  ISCHEDID=None, ITRFID=None, IRECITID=None, ISPLITID=None, VSTATUS="ACTIVE", VVOIDRSN=None,
+                  ICREATEDBY=vUser["IUSERID"], DCREATED=dNow, DUPDATED=dNow) for w, d in aSrc]
+    if len(aDocs) == 1:
+        vDb[sCOL].insert_one(aDocs[0])
+    else:
+        (fnTxn or (lambda f: f(None)))(lambda pSession: vDb[sCOL].insert_many(aDocs, session=pSession))
+    aWarn = [x for w, _ in aSrc for x in _warnings(vDb, w)]
+    return {"TransId": aDocs[0]["ITRANSID"], "TransIds": [d["ITRANSID"] for d in aDocs], "Warnings": aWarn}
 
 
 def update(vDb, vUser: dict, iTransId: int, vIn: dict) -> dict:
@@ -116,6 +128,10 @@ def update(vDb, vUser: dict, iTransId: int, vIn: dict) -> dict:
     except prd.PeriodError as vErr:
         raise TxnError(vErr.nHttp, vErr.sMessage) from None
     vFields, vW = _clean(vDb, vUser, vIn)
+    if vFields["VTRANSTYPE"] == "EXPENSE":
+        # nominal lama di dompet yang sama dilepas dulu sebelum dicek
+        bSame = vOld["IWALLETID"] == vW["IWALLETID"] and vOld["VTRANSTYPE"] == "EXPENSE"
+        ws.assert_enough(vDb, vW, to_dec(vFields["MAMOUNT"]), to_dec(vOld["MAMOUNT"]) if bSame else dZERO)
     vDiff = {k: [str(vOld.get(k)), str(v)] for k, v in vFields.items()
              if (to_dec(vOld.get(k)) != to_dec(v) if k == "MAMOUNT" else vOld.get(k) != v)}
     if vDiff:

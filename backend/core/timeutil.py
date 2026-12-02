@@ -49,5 +49,16 @@ def wib_end_exclusive(dDate: date) -> datetime:
     return wib_start(dDate + timedelta(days=1))
 
 
+def test_today() -> date | None:
+    """TEST_TODAY di .env (tes lokal). Diabaikan kecuali DVMYFIN + development."""
+    vCfg = get_settings()
+    if not vCfg.TEST_TODAY or vCfg.MONGODB_DB != "DVMYFIN" or vCfg.APP_ENV != "development":
+        return None
+    try:
+        return date.fromisoformat(vCfg.TEST_TODAY.strip())
+    except ValueError:
+        return None
+
+
 def today_wib() -> date:
-    return now_wib().date()
+    return test_today() or now_wib().date()

@@ -6,6 +6,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { useWalletCover } from '../../shared/WalletCover.jsx'
 
 const sBTN = 'rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
 const sBTN2 = 'rounded-lg border border-slate-300 px-4 py-2 text-sm'
@@ -88,11 +89,14 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
 export function PayForm({ vBill, aWallets, onDone, onCancel }) {
   const toast = useToast()
   const nLeft = vBill.ConfStatus === 'CONFIRMED' ? vBill.Outstanding : vBill.BaseAmount
-  const [sWallet, setWallet] = useState(aWallets[0] ? String(aWallets[0].WalletId) : '')
+  const vFirst = aWallets.find((w) => Number(w.Balance) > 0) || aWallets[0] // default: dompet yang ada saldonya
+  const [sWallet, setWallet] = useState(vFirst ? String(vFirst.WalletId) : '')
   const [sAmount, setAmount] = useState(String(nLeft))
   const [sDate, setDate] = useState(todayWib())
   const [sNote, setNote] = useState('')
   const [bBusy, setBusy] = useState(false)
+  // saldo harus cukup; sisanya boleh dibayar dari dompet lain
+  const vCover = useWalletCover({ aWallets, sMainId: sWallet, nTotal: Number(sAmount || 0) })
 
   async function submit(e) {
     e.preventDefault()
@@ -100,7 +104,7 @@ export function PayForm({ vBill, aWallets, onDone, onCancel }) {
     try {
       const vRes = await apiFetch(`/schedules/${vBill.ScheduleId}/pay`, {
         sMethod: 'POST',
-        vBody: { walletId: Number(sWallet) || null, amount: sAmount || '0', date: sDate, note: sNote },
+        vBody: { walletId: Number(sWallet) || null, amount: sAmount || '0', date: sDate, note: sNote, parts: vCover.aPayload },
       })
       toast.success(vRes.AutoConfirmed ? 'Bill confirmed and payment recorded' : 'Payment recorded')
       vRes.Warnings?.forEach((s) => toast.info(s))
@@ -142,10 +146,13 @@ export function PayForm({ vBill, aWallets, onDone, onCancel }) {
         <FormField sLabel="Payment date" type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
         <FormField sLabel="Note (optional)" value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </div>
+      {vCover.node}
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className={sBTN}>
-          {bBusy ? 'Saving…' : 'Record payment'}
-        </button>
+        {vCover.bOk && (
+          <button type="submit" disabled={bBusy} className={sBTN}>
+            {bBusy ? 'Saving…' : 'Record payment'}
+          </button>
+        )}
         <button type="button" onClick={onCancel} className={sBTN2}>
           Cancel
         </button>

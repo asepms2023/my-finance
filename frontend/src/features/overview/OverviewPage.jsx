@@ -141,17 +141,16 @@ function Attention({ a }) {
 }
 
 export default function OverviewPage() {
-  const [sScope, setScope] = useState('me')
   const [vData, setData] = useState(null)
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [nVer, setVer] = useState(0)
 
   const load = useCallback(() => {
-    apiFetch(`/overview?scope=${sScope}`)
+    apiFetch('/overview')
       .then((d) => (setData(d), setError('')))
       .catch((e) => setError(e.message))
-  }, [sScope])
+  }, [])
   useEffect(load, [load])
   useEffect(() => {
     apiFetch('/transactions/options').then(setOptions).catch(() => {})
@@ -173,24 +172,12 @@ export default function OverviewPage() {
         <p className="text-sm text-slate-500">
           {vData.Today.Label} · day {vData.Today.Day} of {vData.Today.Days}
         </p>
-        {vData.PartnerName && (
-          <div className="ml-auto flex overflow-hidden rounded-lg border border-slate-300 text-sm">
-            {[
-              ['me', 'Me'],
-              ['kita', 'Kita'],
-            ].map(([k, s]) => (
-              <button key={k} type="button" onClick={() => setScope(k)} className={`px-4 py-2 ${sScope === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}>
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
       <Today t={vData.Today} aRecent={vData.Recent} vOptions={vOptions} onAdded={refresh} />
       <Attention a={vData.Attention} />
-      <MoneyCard m={vData.Money} vEF={vData.Emergency} bKita={vData.Scope === 'kita'} />
+      <MoneyCard m={vData.Money} vEF={vData.Emergency} vEFKita={vData.EmergencyKita} />
       <Suspense fallback={<Section sTitle="④ Analysis"><p className="text-sm text-slate-500">Loading charts…</p></Section>}>
-        <AnalysisSection sScope={vData.Scope} nVersion={nVer} />
+        <AnalysisSection sMe={vData.Me} sPartner={vData.PartnerName} nVersion={nVer} />
       </Suspense>
     </div>
   )

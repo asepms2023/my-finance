@@ -9,6 +9,7 @@ from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date, wib_start
 from services import period_service as prd
+from services import wallet_source as ws
 from services.txn_common import TxnError, check_date, clean_note, clean_reason
 from services.wallet_service import wallet_balances
 from services.installment_common import (
@@ -154,22 +155,25 @@ def record_payment(pDb, pUser: dict, pSchedId: int, pIn: dict, pTxn) -> dict:
     except ValueError:
         raise TxnError(422, "Date is invalid") from None
     sPeriod = check_date(pDb, dPay, [vW])
+    # saldo harus cukup; sisanya boleh dibayar dari dompet lain (satu pembayaran per dompet)
+    aSrc = ws.sources(pDb, pUser, vW, dAmount, pIn.get("parts"), pAllowCredit=False)
     dNow = now_utc()
+    aPays = [{"IPAYID": next_seq(pDb, "SE_TXNPAYMENTS"), "ISCHEDID": pSchedId, "IUSERID": pUser["IUSERID"],
+              "IWALLETID": w["IWALLETID"], "MPAYAMT": to_d128(d), "DPAYDATE": wib_start(dPay),
+              "VPERIODCD": sPeriod, "VNOTE": clean_note(pIn.get("note")), "VSTATUS": "VALID", "VVOIDRSN": None,
+              "DCREATED": dNow, "DUPDATED": dNow} for w, d in aSrc]
 
     def work(pSession):
         if bAutoConfirm:
             _post_bill(pDb, pUser, vS, "FLAT", to_dec(vS["MBASEAMT"]), None, pSession)
-        pDb[sCOL_P].insert_one({
-            "IPAYID": next_seq(pDb, "SE_TXNPAYMENTS"), "ISCHEDID": pSchedId, "IUSERID": pUser["IUSERID"],
-            "IWALLETID": vW["IWALLETID"], "MPAYAMT": to_d128(dAmount), "DPAYDATE": wib_start(dPay),
-            "VPERIODCD": sPeriod, "VNOTE": clean_note(pIn.get("note")), "VSTATUS": "VALID", "VVOIDRSN": None,
-            "DCREATED": dNow, "DUPDATED": dNow}, session=pSession)
+        pDb[sCOL_P].insert_many(aPays, session=pSession)
         _recalc_paid(pDb, pSchedId, pSession)
 
     pTxn(work)
     _refresh_contract_status(pDb, vS["IINSTLID"])
     write_audit(pDb, pUser["IUSERID"], "BILL_PAID", "SCHEDULE", pSchedId,
-                {"Amount": str(dAmount), "Wallet": vW["IWALLETID"], "AutoConfirm": bAutoConfirm})
+                {"Amount": str(dAmount), "Wallet": vW["IWALLETID"], "AutoConfirm": bAutoConfirm,
+                 "Parts": [[w["IWALLETID"], str(d)] for w, d in aSrc]})
     aWarn = []
     if wallet_balances(pDb, [vW])[vW["IWALLETID"]] < 0:
         aWarn.append(f"{vW['VWALLETNM']} balance is now negative. Check the amount.")

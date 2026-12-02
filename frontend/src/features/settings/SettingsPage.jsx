@@ -8,15 +8,12 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import { Notice } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import { Collapsible } from '../../shared/Collapsible.jsx'
 import AppSettings from './AppSettings.jsx'
 
+// Semua bagian bisa dibuka-tutup, tertutup saat halaman dibuka
 function Section({ sTitle, children }) {
-  return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
-      <h3 className="mb-3 text-base font-semibold text-primary">{sTitle}</h3>
-      {children}
-    </section>
-  )
+  return <Collapsible sTitle={sTitle}>{children}</Collapsible>
 }
 
 function ProfileEditor({ vUser, onSaved, onClose }) {

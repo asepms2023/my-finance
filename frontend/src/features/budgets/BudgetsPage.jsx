@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
+import { Collapsible } from '../../shared/Collapsible.jsx'
 import { fmtDate } from '../../shared/dates.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import AllocationTable from './AllocationTable.jsx'
@@ -83,12 +84,11 @@ export default function BudgetsPage() {
       )}
 
       <AllocationTable vData={vData} />
-      <details className="rounded-2xl bg-white shadow-sm">
-        <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-primary">How the Expense Cap is calculated</summary>
-        <div className="px-0 pb-1">
+      <Collapsible sTitle="How the Expense Cap is calculated" className="text-sm">
+        <div className="-mx-5 -mb-4">
           <CapBreakdown c={c} vPlan={vData.Plan} bPenaltyOn={vData.PenaltyOn} />
         </div>
-      </details>
+      </Collapsible>
       <PlanForm key={`${vData.Period}-${vData.Owner}`} vData={vData} onSaved={load} />
       <CategoryBudgets key={`cat-${vData.Period}-${vData.Owner}`} vData={vData} onSaved={load} />
     </div>

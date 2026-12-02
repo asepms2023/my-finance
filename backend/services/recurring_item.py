@@ -14,6 +14,7 @@ from core.money import MoneyError, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services import period_service as prd
+from services import wallet_source as ws
 from services import transaction_service as trx
 from services import transfer_service as trf
 from services.recurring_template import describe, sCOL_C, sCOL_R, sCOL_W
@@ -157,6 +158,8 @@ def confirm_item(pDb, pUser: dict, pItemId: int, pIn: dict, pTxn) -> dict:
         vFields, vW = trx._clean(pDb, pUser, {"type": vR["VTRANSTYPE"], "date": sDate, "walletId": vR["IWALLETID"],
                                               "categoryId": vR["ICATID"], "amount": str(dAmount),
                                               "note": vR.get("VNOTE")})
+        if vR["VTRANSTYPE"] == "EXPENSE":
+            ws.assert_enough(pDb, vW, dAmount)
         dNow = now_utc()
         iTransId = next_seq(pDb, "SE_TXNTRANS")
         pDb[sCOL_T].insert_one(dict(vFields, ITRANSID=iTransId, IUSERID=pUser["IUSERID"], VSOURCE="RECUR",

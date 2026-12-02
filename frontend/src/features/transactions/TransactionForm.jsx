@@ -6,6 +6,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { useWalletCover } from '../../shared/WalletCover.jsx'
 
 export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onCancel }) {
   const toast = useToast()
@@ -31,6 +32,15 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
   const [bBusy, setBusy] = useState(false)
   const set = (sKey) => (vVal) => setForm((v) => ({ ...v, [sKey]: vVal?.target ? vVal.target.value : vVal }))
   const aCats = vOptions.Categories.filter((c) => c.Type === vForm.type)
+  // Expense tidak boleh melebihi saldo dompet; sisanya boleh dari dompet lain (hanya saat tambah baru)
+  const vCover = useWalletCover({
+    aWallets: vOptions.Wallets,
+    sMainId: vForm.walletId,
+    nTotal: Number(vForm.amount || 0),
+    nRelease: vItem && vItem.Type === 'EXPENSE' && String(vItem.WalletId) === vForm.walletId ? Number(vItem.Amount) : 0,
+    bEnabled: vForm.type === 'EXPENSE',
+    bAllowParts: !vItem,
+  })
 
   async function submit(e) {
     e.preventDefault()
@@ -45,6 +55,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           categoryId: Number(vForm.categoryId) || null,
           amount: vForm.amount || '0',
           note: vForm.note,
+          parts: vForm.type === 'EXPENSE' ? vCover.aPayload : [],
         },
       })
       toast.success(vItem ? 'Transaction updated' : 'Transaction saved')
@@ -111,19 +122,23 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
         </label>
       </div>
 
+      {vCover.node}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField sLabel="Date" type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
         <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={bBusy}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          {bBusy ? 'Saving…' : 'Save'}
-        </button>
+        {vCover.bOk && (
+          <button
+            type="submit"
+            disabled={bBusy}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            {bBusy ? 'Saving…' : 'Save'}
+          </button>
+        )}
         <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
           Cancel
         </button>

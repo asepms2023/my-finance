@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
+import { Collapsible, usePaged } from '../../shared/Collapsible.jsx'
 import { formatRp } from '../../shared/money.js'
 
 // tampilan dibulatkan ke Rupiah penuh (perhitungan tetap presisi di backend)
@@ -21,6 +22,45 @@ function Card({ sLabel, nValue, sHint, sCls = 'text-primary' }) {
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{fmt(nValue)}</p>
       {sHint && <p className="text-xs text-slate-500">{sHint}</p>}
     </div>
+  )
+}
+
+// Forward timeline: 3 periode per halaman, Show more = semua
+function TimelineTable({ aRows }) {
+  const { aPage, footer } = usePaged(aRows, 3)
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-slate-500">
+            <tr>
+              <th className="py-1 text-left font-normal">Period</th>
+              <th className="text-right font-normal">Savings</th>
+              <th className="text-right font-normal">Installments</th>
+              <th className="text-right font-normal">Debt ceiling</th>
+              <th className="text-right font-normal">Safe limit</th>
+              <th className="pl-3 text-left font-normal">Paid off</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {aPage.map((r) => (
+              <tr key={r.Period}>
+                <td className="py-2">{r.Label}</td>
+                <td className="text-right" title={r.ReserveFrom === 'goals' ? 'goal deposits needed' : 'savings target'}>
+                  {fmt(r.Reserve)}
+                  {r.ReserveFrom === 'goals' && <span className="ml-1 text-xs text-warning">goals</span>}
+                </td>
+                <td className="text-right">{fmt(r.DebtPlan)}</td>
+                <td className="text-right">{fmt(r.Ceiling)}</td>
+                <td className={`text-right font-semibold ${r.SafeLimit > 0 ? 'text-accent' : 'text-danger'}`}>{fmt(r.SafeLimit)}</td>
+                <td className="pl-3 text-xs text-success">{r.Ending.length ? `✓ ${r.Ending.join(', ')}` : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {footer}
+    </>
   )
 }
 
@@ -78,8 +118,7 @@ export default function AdvisorPage() {
       <EmergencyNote vEF={vData.Emergency} />
 
       {vData.HasData && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h3 className="text-base font-semibold text-primary">Forward timeline</h3>
+        <Collapsible sTitle="Forward timeline" sSub={`${vData.Timeline.length} periods ahead · safe limit now ${fmt(vData.Timeline[0]?.SafeLimit)}`}>
           <p className="mb-2 text-xs text-slate-500">
             Per period: <b>Savings</b> set aside first · <b>Installments</b> you already have · <b>Debt ceiling</b> = avg surplus −
             savings (the most installments you can afford) · <b>Safe limit</b> = debt ceiling − existing installments (room for a new one).
@@ -91,40 +130,12 @@ export default function AdvisorPage() {
               savings + these installments, so there is no room for a new one until some are paid off or spending goes down.
             </p>
           )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-xs text-slate-500">
-                <tr>
-                  <th className="py-1 text-left font-normal">Period</th>
-                  <th className="text-right font-normal">Savings</th>
-                  <th className="text-right font-normal">Installments</th>
-                  <th className="text-right font-normal">Debt ceiling</th>
-                  <th className="text-right font-normal">Safe limit</th>
-                  <th className="pl-3 text-left font-normal">Paid off</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {vData.Timeline.map((r) => (
-                  <tr key={r.Period}>
-                    <td className="py-2">{r.Label}</td>
-                    <td className="text-right" title={r.ReserveFrom === 'goals' ? 'goal deposits needed' : 'savings target'}>
-                      {fmt(r.Reserve)}
-                      {r.ReserveFrom === 'goals' && <span className="ml-1 text-xs text-warning">goals</span>}
-                    </td>
-                    <td className="text-right">{fmt(r.DebtPlan)}</td>
-                    <td className="text-right">{fmt(r.Ceiling)}</td>
-                    <td className={`text-right font-semibold ${r.SafeLimit > 0 ? 'text-accent' : 'text-danger'}`}>{fmt(r.SafeLimit)}</td>
-                    <td className="pl-3 text-xs text-success">{r.Ending.length ? `✓ ${r.Ending.join(', ')}` : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TimelineTable aRows={vData.Timeline} />
           <p className="mt-2 text-xs text-slate-500">
             Safe limit = surplus − savings (target or what your goals need, whichever is higher) − existing installments
             {vData.Timeline[0]?.Penalty > 0 ? ' − overspending last period' : ''}. Goals stop counting after their deadline.
           </p>
-        </section>
+        </Collapsible>
       )}
 
       <WhatIf vAdvisor={vData} />

@@ -8,6 +8,7 @@ import { fmtDate, todayWib } from '../../shared/dates.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 
@@ -98,15 +99,19 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
   }
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
-      <h3 className="text-base font-semibold text-primary">
-        To confirm {vData.DueCount > 0 && <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.DueCount}</span>}
-      </h3>
-      <p className="mt-1 text-xs text-slate-500">
-        Recurring items for this period. They do not change any balance until you confirm them.
-      </p>
-      <ul className="mt-2 divide-y divide-slate-100">
-        {vData.Items.map((v) => (
+    <Collapsible
+      sTitle={
+        <>
+          To confirm {vData.DueCount > 0 && <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.DueCount}</span>}
+        </>
+      }
+      sSub="Recurring items for this period. They do not change any balance until you confirm them."
+    >
+      <PagedList
+        aItems={vData.Items}
+        sTag="ul"
+        sResetKey={sPeriod}
+        renderItem={(v) => (
           <li key={v.ItemId} className={`py-3 ${v.Status === 'SKIPPED' ? 'opacity-60' : ''}`}>
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -173,8 +178,8 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
               </div>
             )}
           </li>
-        ))}
-      </ul>
-    </section>
+        )}
+      />
+    </Collapsible>
   )
 }

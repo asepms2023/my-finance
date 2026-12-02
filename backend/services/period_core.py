@@ -192,7 +192,7 @@ def lock_old_periods(pDb, pActorId: int | None = None) -> list[str]:
         {"VPERIODCD": {"$lt": sOldest}, "VSTATUS": {"$ne": "LOCKED"}}, {"VPERIODCD": 1})]
     if not aCodes:
         return []
-    # Catatan: snapshot otomatis untuk periode yang masih OPEN dibuat oleh modul Period Closing
+    # Snapshot periode yang tidak pernah di-Close dibuat closing_service.auto_close_old (job harian & halaman Closing)
     pDb[sCOL_PERIODS].update_many({"VPERIODCD": {"$in": aCodes}},
                                   {"$set": {"VSTATUS": "LOCKED", "DLOCKED": wib_start(today_wib())}})
     write_audit(pDb, pActorId, "PERIOD_LOCKED", "PERIOD", None, {"Periods": aCodes})

@@ -106,13 +106,12 @@ def _couple_ef(pDb, pUser: dict, vPartner: dict, sCur: str) -> dict:
             "Gap": out(max(dZERO, dTarget - dBal))}
 
 
-def overview(pDb, pUser: dict, pScope: str) -> dict:
+def overview(pDb, pUser: dict) -> dict:
     vG = prd.get_global_config(pDb)
     if not vG.get("DGOLIVE"):
         return {"GoLive": None}
     sCur = prd.current_period(pDb)["VPERIODCD"]
     vPartner = partner_of(pDb, pUser)
-    bKita = pScope == "kita" and vPartner is not None
     sPrev = prd.add_months(sCur, -1)
 
     aPeople = [person_totals(pDb, pUser)] + ([person_totals(pDb, vPartner)] if vPartner else [])
@@ -123,7 +122,7 @@ def overview(pDb, pUser: dict, pScope: str) -> dict:
     vMine = money_now(pDb, pUser)
     dAvgRoutine = average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"]
     return {
-        "GoLive": wib_date(vG["DGOLIVE"]).isoformat(), "Scope": "kita" if bKita else "me",
+        "GoLive": wib_date(vG["DGOLIVE"]).isoformat(),
         "Me": _name(pUser), "PartnerName": _name(vPartner) if vPartner else None,
         "Today": _today(pDb, pUser, sCur),
         "Recent": _recent(pDb, pUser["IUSERID"]),
@@ -136,6 +135,8 @@ def overview(pDb, pUser: dict, pScope: str) -> dict:
             "People": [{k: out(v) if k != "Name" else v for k, v in p.items()} for p in aPeople],
             "Mine": {k: out(v) for k, v in vMine.items()},
         },
-        "Emergency": _couple_ef(pDb, pUser, vPartner, sCur) if bKita else emergency_fund(pDb, pUser, dAvgRoutine),
+        # dana darurat ditampilkan dua-duanya: milik saya & berdua (toggle Me/Kita hanya untuk Analysis)
+        "Emergency": emergency_fund(pDb, pUser, dAvgRoutine),
+        "EmergencyKita": _couple_ef(pDb, pUser, vPartner, sCur) if vPartner else None,
     }
 

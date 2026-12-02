@@ -22,8 +22,8 @@ def _run(fnAction, sOk: str):
 
 
 @router.get("")
-def overview(scope: str = "me", vUser: dict = Depends(get_current_user)):
-    return _run(lambda: ovs.overview(get_db(), vUser, scope), "OK")
+def overview(vUser: dict = Depends(get_current_user)):
+    return _run(lambda: ovs.overview(get_db(), vUser), "OK")
 
 
 @router.get("/analysis")

@@ -12,6 +12,7 @@ from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services import period_service as prd
+from services import wallet_source as ws
 from services.txn_common import (TxnError, check_date, clean_note, clean_reason, parse_date, partner_of,
                                  period_options, recording_starts)
 from services.wallet_service import wallet_balances
@@ -63,22 +64,33 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
 
     dDate = parse_date(vIn.get("date"))
     sPeriod = check_date(vDb, dDate, [vFrom, vTo])
+    # Saldo asal harus cukup (nominal + biaya untuk dompet utama); sisanya boleh dari dompet lain
+    aSrc = ws.sources(vDb, vUser, vFrom, dAmount + dFee, vIn.get("parts"), pAllowCredit=False)
+    if any(w["IWALLETID"] == vTo["IWALLETID"] for w, _ in aSrc):
+        raise TxnError(422, "From and To wallet must be different")
+    aSrc[0] = (aSrc[0][0], aSrc[0][1] - dFee)  # biaya transfer hanya di dompet utama
+    if aSrc[0][1] <= 0:
+        raise TxnError(422, f"{vFrom['VWALLETNM']} only covers the fee; lower the other wallets' amounts")
     sNote = clean_note(vIn.get("note"))
     dNow = now_utc()
-    iTrfId = next_seq(vDb, "SE_TXNTRANSFRS")
+    aDocs = []
+    for k, (vW, dPart) in enumerate(aSrc):
+        iId = next_seq(vDb, "SE_TXNTRANSFRS")
+        aDocs.append({
+            "ITRFID": iId, "DTRFDT": wib_start(dDate), "VPERIODCD": sPeriod, "IUSERID": vUser["IUSERID"],
+            "IFROMWLT": vW["IWALLETID"], "ITOWLT": vTo["IWALLETID"], "ITOUSERID": vTo["IUSERID"],
+            "VTRFTYPE": sType, "IRECITID": None, "MAMOUNT": to_d128(dPart),
+            "MFEE": to_d128(dFee if k == 0 else dZERO),
+            "VNOTE": sNote, "VSTATUS": "ACTIVE", "VVOIDRSN": None, "IVOIDBY": None, "DVOIDED": None,
+            "DCREATED": dNow, "DUPDATED": dNow,
+        })
+    iTrfId = aDocs[0]["ITRFID"]
+    vDoc = aDocs[0]
     iFeeTransId = next_seq(vDb, "SE_TXNTRANS") if dFee > 0 else None
     iFeeCat = _bank_fee_category(vDb) if dFee > 0 else None
 
-    vDoc = {
-        "ITRFID": iTrfId, "DTRFDT": wib_start(dDate), "VPERIODCD": sPeriod, "IUSERID": vUser["IUSERID"],
-        "IFROMWLT": vFrom["IWALLETID"], "ITOWLT": vTo["IWALLETID"], "ITOUSERID": vTo["IUSERID"],
-        "VTRFTYPE": sType, "IRECITID": None, "MAMOUNT": to_d128(dAmount), "MFEE": to_d128(dFee),
-        "VNOTE": sNote, "VSTATUS": "ACTIVE", "VVOIDRSN": None, "IVOIDBY": None, "DVOIDED": None,
-        "DCREATED": dNow, "DUPDATED": dNow,
-    }
-
     def work(vSession):
-        vDb[sCOL].insert_one(vDoc, session=vSession)
+        vDb[sCOL].insert_many(aDocs, session=vSession)
         if iFeeTransId:
             vDb[sCOL_T].insert_one({
                 "ITRANSID": iFeeTransId, "DTRANSDT": vDoc["DTRFDT"], "VPERIODCD": sPeriod,
@@ -92,7 +104,8 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
     fnTxn(work)
     if sType == "PARTNER":
         write_audit(vDb, vUser["IUSERID"], "TRANSFER_PARTNER", "TRANSFER", iTrfId,
-                    {"Amount": str(dAmount), "Fee": str(dFee), "To": vTo["IUSERID"]})
+                    {"Amount": str(dAmount), "Fee": str(dFee), "To": vTo["IUSERID"],
+                     "Parts": [[w["IWALLETID"], str(d)] for w, d in aSrc]})
 
     aWarn = []
     dBal = wallet_balances(vDb, [vFrom])[vFrom["IWALLETID"]]
@@ -100,7 +113,7 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
         aWarn.append(f"{vFrom['VWALLETNM']} balance is now negative. Check the amount.")
     if vTo["VWALLETTYP"] == "CREDIT" and wallet_balances(vDb, [vTo])[vTo["IWALLETID"]] > 0:
         aWarn.append(f"You paid more than the {vTo['VWALLETNM']} bill; the card now has a positive balance.")
-    return {"TransferId": iTrfId, "Warnings": aWarn}
+    return {"TransferId": iTrfId, "TransferIds": [d["ITRFID"] for d in aDocs], "Warnings": aWarn}
 
 
 def void(vDb, vUser: dict, iTrfId: int, sReason: str, fnTxn) -> None:

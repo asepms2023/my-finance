@@ -1,7 +1,24 @@
 // Initial Setup langkah 6: konfirmasi selesai (BSETUPDONE). Tidak bisa dibatalkan.
+// FinishInfo = penjelasan (di dalam daftar langkah); FinishSetup = tombol (selalu terlihat di bawah daftar)
 import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { useToast } from '../../shared/Toast.jsx'
+
+export function FinishInfo({ vSetup }) {
+  if (vSetup.SetupDone) return <p className="text-sm text-success">Finished. Go-live {vSetup.GoLive}.</p>
+  return (
+    <div className="text-sm text-slate-600">
+      <p>Locks the starting data so it cannot change silently. Click it once, after everything above is correct. After finishing:</p>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
+        <li>The go-live date can no longer be changed.</li>
+        <li>Opening wallet balances are locked.</li>
+        <li>New goals cannot get a “balance before go-live”; use Deposit instead.</li>
+        <li>Summaries of the 3 periods can only be edited while those periods are inside the 3-period window.</li>
+        <li>This applies to both of you and cannot be undone.</li>
+      </ul>
+    </div>
+  )
+}
 
 export default function FinishSetup({ vSetup, onDone }) {
   const toast = useToast()
@@ -26,13 +43,6 @@ export default function FinishSetup({ vSetup, onDone }) {
 
   return (
     <div className="space-y-2 text-sm text-slate-600">
-      <p>After finishing:</p>
-      <ul className="list-disc space-y-1 pl-5 text-xs">
-        <li>The go-live date can no longer be changed.</li>
-        <li>New goals cannot get a “balance before go-live”; use Deposit instead.</li>
-        <li>Summaries of the 3 periods can only be edited while those periods are inside the 3-period window.</li>
-        <li>This applies to both of you and cannot be undone.</li>
-      </ul>
       {vSetup.FinishBlockers?.length > 0 && (
         <ul className="rounded-lg bg-amber-50 p-3 text-xs text-warning">
           {vSetup.FinishBlockers.map((s) => (

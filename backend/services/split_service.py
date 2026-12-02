@@ -13,6 +13,7 @@ from core.money import MoneyError, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
 from core.timeutil import now_utc, wib_date, wib_start
 from services import period_service as prd
+from services import wallet_source as ws
 from services.txn_common import TxnError, check_date, clean_note, clean_reason, parse_date, partner_of
 
 sCOL_S = "MYFFAFIN_TXNSPLITS"
@@ -110,8 +111,20 @@ def _own_split(pDb, pUser: dict, pSplitId: int) -> dict:
     return vS
 
 
+def _creator_pays(pSplit: dict) -> Decimal:
+    """Uang yang keluar dari dompet pembuat: seluruh total (ONEPAYS) atau porsinya sendiri (EACH)."""
+    return to_dec(pSplit["MTOTAL"] if pSplit["VPAYMODE"] == "ONEPAYS" else pSplit["MMYSHARE"])
+
+
+def _assert_wallet(pDb, pSplit: dict, pRelease: Decimal = Decimal(0)) -> None:
+    dNeed = _creator_pays(pSplit)
+    if dNeed > 0:
+        ws.assert_enough(pDb, pDb[sCOL_W].find_one({"IWALLETID": pSplit["IWALLETID"]}), dNeed, pRelease)
+
+
 def create(pDb, pUser: dict, pIn: dict, fnTxn) -> dict:
     vFields = _clean(pDb, pUser, pIn)
+    _assert_wallet(pDb, vFields)
     dNow = now_utc()
     vSplit = dict(vFields, ISPLITID=next_seq(pDb, "SE_TXNSPLITS"),
                   VPRTSTAT="AUTO" if vFields["VPAYMODE"] == "ONEPAYS" else "PENDING",
@@ -135,6 +148,7 @@ def update(pDb, pUser: dict, pSplitId: int, pIn: dict, fnTxn) -> dict:
     if vFields["VPAYMODE"] != vOld["VPAYMODE"]:
         raise TxnError(409, "The payment mode cannot be changed. Void this split and record it again.")
     vNew = dict(vOld, **vFields, DUPDATED=now_utc())
+    _assert_wallet(pDb, vNew, _creator_pays(vOld) if vOld["IWALLETID"] == vNew["IWALLETID"] else Decimal(0))
     aWarn = []
     # Mode EACH yang sudah dikonfirmasi pasangan: jika porsi/tanggal berubah, pasangan harus konfirmasi ulang
     bReconfirm = (vOld["VPAYMODE"] == "EACH" and vOld["VPRTSTAT"] == "CONFIRMED"

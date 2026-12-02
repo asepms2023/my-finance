@@ -36,11 +36,17 @@ class ConfirmIn(BaseModel):
     reason: str | None = Field(default=None, max_length=300)
 
 
+class PartIn(BaseModel):
+    walletId: int | None = None
+    amount: tAmount = None
+
+
 class PayIn(BaseModel):
     walletId: int | None = None
     amount: tAmount = None
     date: str = Field(default="", max_length=10)
     note: str | None = Field(default=None, max_length=300)
+    parts: list[PartIn] = Field(default_factory=list, max_length=4)  # sisanya dari dompet lain
 
 
 class CloseEarlyIn(BaseModel):

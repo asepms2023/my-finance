@@ -7,28 +7,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
-import { fmtDate, todayWib } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import useFocusTarget from '../../shared/useFocusTarget.js'
-import VoidAction from '../../shared/VoidAction.jsx'
 import RecurringPanel from '../recurring/RecurringPanel.jsx'
 import ToConfirmList from '../recurring/ToConfirmList.jsx'
-import SplitForm from '../splits/SplitForm.jsx'
 import SplitSection from '../splits/SplitSection.jsx'
-import TransactionForm from './TransactionForm.jsx'
-
-const vSOURCE = {
-  INSTALLMENT: 'Installment',
-  INSTALLPAY: 'Installment · paid early',
-  TRFFEE: 'Transfer fee',
-  RECUR: 'Recurring',
-  SPLIT: 'Split bill',
-  GOALSPEND: 'From savings',
-  PARTNERTRF: 'Partner transfer',
-  SETTLE: 'Split bill payback',
-}
-const bIn = (v) => v.Type === 'INCOME' || v.Type === 'TRANSFER_IN'
+import TransactionSection from './TransactionSection.jsx'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
@@ -56,15 +41,15 @@ function Breakdown({ aRows }) {
 }
 
 export default function TransactionsPage() {
+  const [vParams] = useSearchParams()
   const [sOwner, setOwner] = useState('me')
-  const [sPeriod, setPeriod] = useState('')
-  const [sType, setType] = useState('')
+  const [sPeriod, setPeriod] = useState(vParams.get('period') || '') // dari link Period Closing
+  const [sType, setType] = useState(vParams.get('type') || '')
   const [bVoid, setVoid] = useState(false)
   const [vData, setData] = useState(null)
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [vEditing, setEditing] = useState(null) // null | 'new' | item
-  const [vParams] = useSearchParams()
   const [bRecurring, setRecurring] = useState(vParams.get('recurring') === '1')
   const sRecurParam = vParams.get('recurring')
   useEffect(() => {
@@ -91,19 +76,10 @@ export default function TransactionsPage() {
   if (sError) return <Notice>{sError}</Notice>
   if (!vData || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
 
-  const bMine = vData.Owner === 'me'
   const onSaved = () => {
     setEditing(null)
     load()
   }
-
-  // Kelompokkan per tanggal
-  const aGroups = []
-  vData.Items.forEach((v) => {
-    const vLast = aGroups[aGroups.length - 1]
-    if (vLast && vLast.sDate === v.Date) vLast.aItems.push(v)
-    else aGroups.push({ sDate: v.Date, aItems: [v] })
-  })
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -199,138 +175,14 @@ export default function TransactionsPage() {
         />
       </div>
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <h3 className="text-base font-semibold text-primary">
-            {bMine ? 'My transactions' : `${vData.PartnerName}'s transactions (view only)`}
-          </h3>
-          {bMine && vData.CanAdd && vOptions.Wallets.length > 0 && vEditing === null && (
-            <span className="ml-auto flex gap-2">
-              {vData.PartnerName && (
-                <button
-                  type="button"
-                  onClick={() => setEditing('split')}
-                  className="rounded-lg border border-accent px-3 py-1.5 text-sm font-semibold text-accent"
-                >
-                  ⅟₂ Split bill
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setEditing('new')}
-                className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-              >
-                + Add
-              </button>
-            </span>
-          )}
-        </div>
-        {bMine && vData.StartsOn && (
-          <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
-        )}
-        {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start > todayWib() && (
-          <p className="mt-2 text-xs text-slate-500">
-            Upcoming period (view only). Installment bills confirmed in advance appear here.
-          </p>
-        )}
-        {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start <= todayWib() && (
-          <p className="mt-2 text-xs text-slate-500">This period is {vData.PeriodInfo.Status.toLowerCase()}; it cannot be changed.</p>
-        )}
-        {bMine && vData.CanAdd && vOptions.Wallets.length === 0 && (
-          <p className="mt-2 text-sm text-slate-500">
-            Add a wallet first in{' '}
-            <Link to="/wallets" className="text-accent underline">
-              Wallets
-            </Link>
-            .
-          </p>
-        )}
-
-        {vEditing === 'split' && (
-          <div className="mt-3">
-            <SplitForm
-              vOptions={vOptions}
-              sPartner={vData.PartnerName}
-              sDefaultDate={vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()}
-              onSaved={onSaved}
-              onCancel={() => setEditing(null)}
-            />
-          </div>
-        )}
-        {vEditing === 'new' && (
-          <div className="mt-3">
-            <TransactionForm
-              vOptions={vOptions}
-              sDefaultDate={vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()}
-              onSaved={onSaved}
-              onCancel={() => setEditing(null)}
-            />
-          </div>
-        )}
-
-        {aGroups.length === 0 && <p className="mt-4 text-sm text-slate-500">No transactions in this period.</p>}
-
-        {aGroups.map((g) => (
-          <div key={g.sDate} className="mt-4">
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{fmtDate(g.sDate, true)}</p>
-            <ul className="divide-y divide-slate-100">
-              {g.aItems.map((v) =>
-                vEditing?.TransId === v.TransId ? (
-                  <li key={v.TransId} className="py-3">
-                    <TransactionForm vOptions={vOptions} vItem={v} onSaved={onSaved} onCancel={() => setEditing(null)} />
-                  </li>
-                ) : (
-                  <li key={v.TransId} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`font-medium ${bIn(v) ? 'text-success' : 'text-danger'}`}>{v.Category || '-'}</span>
-                          {v.Source !== 'MANUAL' &&
-                            (v.Link ? (
-                              <Link
-                                to={v.Link.Path}
-                                title={v.Link.Label}
-                                className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-accent hover:underline"
-                              >
-                                {v.Source === 'PARTNERTRF' ? '⇄' : '🔒'} {vSOURCE[v.Source] || v.Source} ↗
-                              </Link>
-                            ) : (
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                                🔒 {vSOURCE[v.Source] || v.Source}
-                              </span>
-                            ))}
-                          {v.Status === 'VOID' && (
-                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
-                              VOID
-                            </span>
-                          )}
-                        </div>
-                        <p className="truncate text-xs text-slate-500">
-                          {v.Wallet || 'No wallet'}
-                          {v.Note && ` · ${v.Note}`}
-                          {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
-                        </p>
-                      </div>
-                      <span className={`font-semibold whitespace-nowrap ${bIn(v) ? 'text-success' : 'text-danger'}`}>
-                        {bIn(v) ? '+' : '−'}
-                        {formatRp(v.Amount)}
-                      </span>
-                    </div>
-                    {v.CanEdit && (
-                      <div className="mt-1 flex justify-end gap-3 text-sm">
-                        <button type="button" onClick={() => setEditing(v)} className="text-accent hover:underline">
-                          Edit
-                        </button>
-                        <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={load} />
-                      </div>
-                    )}
-                  </li>
-                ),
-              )}
-            </ul>
-          </div>
-        ))}
-      </section>
+      <TransactionSection
+        vData={vData}
+        vOptions={vOptions}
+        vEditing={vEditing}
+        setEditing={setEditing}
+        onSaved={onSaved}
+        onChanged={load}
+      />
     </div>
   )
 }

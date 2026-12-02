@@ -94,6 +94,9 @@ aSCHEMA = [
     ("TXNSPLITS", "ISPLITID", "XFASPLIT_PK", True, [
         _ix("IX_TXNSPLITS_FAFIN_1", ["IPARTNERID", "VPRTSTAT"]),
     ]),
+    ("TXNRECONS", "IRECONID", "XFARECON_PK", True, [   # cocokkan saldo saat Period Closing
+        _ix("XFARECON_UK_1", ["VPERIODCD", "IWALLETID"], unique=True),
+    ]),
 ]
 
 # =========================

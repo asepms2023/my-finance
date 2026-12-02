@@ -9,6 +9,7 @@ import { Notice } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
 const vTYPE = {
@@ -245,23 +246,23 @@ export default function WalletsPage() {
         {vData.Partner.Name && <SummaryCard sTitle={`${vData.Partner.Name}'s money`} vSummary={vData.Partner.Summary} />}
       </div>
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-base font-semibold text-primary">My Wallets</h3>
-          <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={bArchived} onChange={(e) => setArchived(e.target.checked)} />
-            Show archived
-          </label>
-          {vData.GoLive && vEditing === null && (
-            <button
-              type="button"
-              onClick={() => setEditing('new')}
-              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-            >
+      <Collapsible
+        sTitle="My Wallets"
+        sSub={`${vData.Mine.length} wallet(s)`}
+        bForceOpen={vEditing !== null}
+        aside={
+          vData.GoLive &&
+          vEditing === null && (
+            <button type="button" onClick={() => setEditing('new')} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
               + Add wallet
             </button>
-          )}
-        </div>
+          )
+        }
+      >
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" checked={bArchived} onChange={(e) => setArchived(e.target.checked)} />
+          Show archived
+        </label>
 
         {vEditing === 'new' && (
           <div className="mt-3">
@@ -278,8 +279,11 @@ export default function WalletsPage() {
         {vData.Mine.length === 0 && vEditing !== 'new' && (
           <p className="mt-3 text-sm text-slate-500">No wallets yet. Add your bank accounts, e-wallets, cash and credit cards.</p>
         )}
-        <ul className="mt-2 divide-y divide-slate-100">
-          {vData.Mine.map((vW) =>
+        <PagedList
+          aItems={vData.Mine}
+          sTag="ul"
+          className="mt-2 divide-y divide-slate-100"
+          renderItem={(vW) =>
             vEditing?.WalletId === vW.WalletId ? (
               <li key={vW.WalletId} className="py-3">
                 <WalletForm
@@ -306,25 +310,21 @@ export default function WalletsPage() {
                 onArchive={() => changeStatus(vW, 'archive')}
                 onRestore={() => changeStatus(vW, 'restore')}
               />
-            ),
-          )}
-        </ul>
-      </section>
+            )
+          }
+        />
+      </Collapsible>
 
       {vData.Partner.Name && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h3 className="text-base font-semibold text-primary">{vData.Partner.Name}&apos;s Wallets</h3>
-          <p className="text-xs text-slate-500">View only</p>
-          {vData.Partner.Wallets.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-500">No wallets yet.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-slate-100">
-              {vData.Partner.Wallets.map((vW) => (
-                <WalletRow key={vW.WalletId} vW={vW} />
-              ))}
-            </ul>
-          )}
-        </section>
+        <Collapsible sTitle={`${vData.Partner.Name}'s Wallets`} sSub={`View only · ${vData.Partner.Wallets.length} wallet(s)`}>
+          <PagedList
+            aItems={vData.Partner.Wallets}
+            sTag="ul"
+            sEmpty="No wallets yet."
+            className="divide-y divide-slate-100"
+            renderItem={(vW) => <WalletRow key={vW.WalletId} vW={vW} />}
+          />
+        </Collapsible>
       )}
     </div>
   )

@@ -6,6 +6,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { useWalletCover } from '../../shared/WalletCover.jsx'
 
 const sSELECT = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5'
 
@@ -39,6 +40,10 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
   const nMine = Number(vF.myShare || 0)
   const nPartner = nTotal - nMine
   const bBad = vF.myShare !== '' && (nMine < 0 || nMine > nTotal)
+  // uang yang keluar dari dompet saya harus cukup (split tidak bisa dibagi ke beberapa dompet)
+  const nOut = vF.mode === 'ONEPAYS' ? nTotal : nMine
+  const nOld = vItem && String(vItem.WalletId) === vF.walletId ? Number(vItem.Mode === 'ONEPAYS' ? vItem.Total : vItem.CreatorShare) : 0
+  const vCover = useWalletCover({ aWallets: vOptions.Wallets, sMainId: vF.walletId, nTotal: nOut, nRelease: nOld, bAllowParts: false })
 
   function setTotal(v) {
     setF((o) => ({ ...o, total: v, myShare: bAutoHalf ? String(Math.round(Number(v || 0) / 2)) : o.myShare }))
@@ -127,10 +132,13 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
             : `Your expense ${formatRp(nMine)} now. ${sPartner} gets a request for ${formatRp(nPartner)}.`}
         </p>
       )}
+      {vCover.node}
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy || bBad} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          {bBusy ? 'Saving…' : 'Save'}
-        </button>
+        {vCover.bOk && (
+          <button type="submit" disabled={bBusy || bBad} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {bBusy ? 'Saving…' : 'Save'}
+          </button>
+        )}
         <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
           Cancel
         </button>

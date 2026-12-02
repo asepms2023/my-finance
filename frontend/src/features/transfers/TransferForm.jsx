@@ -6,13 +6,15 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { useWalletCover } from '../../shared/WalletCover.jsx'
 
 export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onSaved, onCancel }) {
   const toast = useToast()
   const aSources = vData.MyWallets.filter((w) => w.Type !== 'CREDIT')
   const [vForm, setForm] = useState({
     type: vInit?.type || 'SELF',
-    fromWalletId: aSources[0] ? String(aSources[0].WalletId) : '',
+    // default: dompet pertama yang ada saldonya
+    fromWalletId: (aSources.find((w) => Number(w.Balance) > 0) || aSources[0]) ? String((aSources.find((w) => Number(w.Balance) > 0) || aSources[0]).WalletId) : '',
     toWalletId: vInit?.type === 'SETTLE' && vData.PartnerWallets.length === 1 ? String(vData.PartnerWallets[0].WalletId) : '',
     amount: vInit?.amount ? String(vInit.amount) : '',
     fee: '',
@@ -27,6 +29,13 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
       ? vData.MyWallets.filter((w) => String(w.WalletId) !== vForm.fromWalletId)
       : vData.PartnerWallets
   const vTarget = aTargets.find((w) => String(w.WalletId) === vForm.toWalletId)
+
+  // Saldo asal harus cukup (nominal + biaya); sisanya boleh dari dompet lain (bukan dompet tujuan)
+  const vCover = useWalletCover({
+    aWallets: aSources.filter((w) => String(w.WalletId) !== vForm.toWalletId),
+    sMainId: vForm.fromWalletId,
+    nTotal: Number(vForm.amount || 0) + Number(vForm.fee || 0),
+  })
 
   const bSending = useRef(false) // cegah klik ganda menyimpan 2 transfer
 
@@ -46,6 +55,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           fee: vForm.fee || '0',
           date: vForm.date,
           note: vForm.note,
+          parts: vCover.aPayload,
         },
       })
       toast.success('Transfer saved')
@@ -153,14 +163,18 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
         <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
 
+      {vCover.node}
+
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={bBusy}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          {bBusy ? 'Saving…' : 'Save'}
-        </button>
+        {vCover.bOk && (
+          <button
+            type="submit"
+            disabled={bBusy}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            {bBusy ? 'Saving…' : 'Save'}
+          </button>
+        )}
         <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
           Cancel
         </button>

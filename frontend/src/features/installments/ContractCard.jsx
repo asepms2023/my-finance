@@ -1,6 +1,7 @@
 // Satu kontrak: ringkasan, bunga (Formula G), jadwal lengkap, aksi
 import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
+import { Chevron, PagedList } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
@@ -150,8 +151,9 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
       {vI.LowInstallment && <p className="mt-1 text-xs text-danger">Installment is lower than principal per month.</p>}
 
       <div className="mt-2 flex flex-wrap gap-3 text-sm">
-        <button type="button" onClick={toggle} className="text-accent hover:underline">
-          {bOpen ? 'Hide schedule' : 'Show schedule'}
+        <button type="button" onClick={toggle} aria-expanded={bOpen} className="flex items-center gap-1 text-accent hover:underline">
+          <Chevron bOpen={bOpen} />
+          Schedule
         </button>
         {vC.CanEdit && (
           <>
@@ -177,13 +179,18 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
 
       {sMode === 'close' && <CloseEarlyForm vC={vC} onDone={changed} onCancel={() => setMode('')} />}
 
-      {bOpen && (
-        <ul className="mt-2 divide-y divide-slate-100 border-t border-slate-100">
-          {!vDetail && <li className="py-2 text-sm text-slate-500">Loading…</li>}
-          {vDetail?.Schedules.map((s) => (
+      {bOpen && !vDetail && <p className="mt-2 border-t border-slate-100 py-2 text-sm text-slate-500">Loading…</p>}
+      {bOpen && vDetail && (
+        // 3 baris per halaman, dimulai dari tagihan pertama yang belum lunas
+        <PagedList
+          aItems={vDetail.Schedules}
+          sTag="ul"
+          className="mt-2 divide-y divide-slate-100 border-t border-slate-100"
+          nStartAt={Math.max(0, vDetail.Schedules.findIndex((x) => x.PayStatus !== 'PAID'))}
+          renderItem={(s) => (
             <BillRow key={s.ScheduleId} vBill={s} aWallets={vOptions.Wallets} onChanged={changed} bShowProvider={false} />
-          ))}
-        </ul>
+          )}
+        />
       )}
     </div>
   )

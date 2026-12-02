@@ -8,7 +8,8 @@ import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
-import FinishSetup from './FinishSetup.jsx'
+import { usePaged } from '../../shared/Collapsible.jsx'
+import FinishSetup, { FinishInfo } from './FinishSetup.jsx'
 
 function Step({ nNo, sTitle, bDone, children }) {
   return (
@@ -129,74 +130,97 @@ export default function InitialSetup({ GoLiveForm, nVersion }) {
 
   const bHistoryDone = vSetup.History.length > 0 && vSetup.History.every((h) => h.Mine)
 
-  return (
-    <div className="pl-3">
-      <Step nNo={1} sTitle="Go-live date" bDone={!!vSetup.GoLive}>
-        {GoLiveForm}
-      </Step>
-
-      <Step nNo={2} sTitle="Wallets & opening balances" bDone={vSetup.Wallets.Mine > 0}>
-        {!vSetup.GoLive ? (
-          <p className="text-sm text-slate-500">Set the go-live date first.</p>
-        ) : (
-          <p className="text-sm text-slate-600">
-            You have <b>{vSetup.Wallets.Mine}</b> wallet(s)
-            {vSetup.PartnerName && (
-              <>
-                , {vSetup.PartnerName} has <b>{vSetup.Wallets.Partner}</b>
-              </>
-            )}
-            . Enter the real balance of every bank account, e-wallet, cash and credit card on {vSetup.GoLive}.{' '}
-            <Link to="/wallets" className="font-semibold text-accent hover:underline">
-              Open Wallets →
-            </Link>
-          </p>
-        )}
-      </Step>
-
-      <Step nNo={3} sTitle="Summary of the 3 periods before go-live" bDone={bHistoryDone}>
-        {!vSetup.GoLive ? (
-          <p className="text-sm text-slate-500">Set the go-live date first.</p>
-        ) : (
-          <HistoryForm
-            key={`${vSetup.GoLive}-${nLocal}`}
-            aHistory={vSetup.History}
-            onSaved={(vData) => {
-              setSetup(vData)
-              setLocal((n) => n + 1)
-            }}
-          />
-        )}
-      </Step>
-
-      <Step nNo={4} sTitle="Installments already running" bDone={vSetup.Installments?.Mine > 0}>
-        {!vSetup.GoLive ? (
-          <p className="text-sm text-slate-500">Set the go-live date first.</p>
-        ) : (
-          <p className="text-sm text-slate-600">
-            You have <b>{vSetup.Installments?.Mine ?? 0}</b> installment(s). Add every PayLater / loan / card installment
-            that is still running, with its original first due month; bills before go-live are marked as paid
-            automatically.{' '}
-            <Link to="/installments" className="font-semibold text-accent hover:underline">
-              Open Installments →
-            </Link>
-          </p>
-        )}
-      </Step>
-
-      <Step nNo={5} sTitle="Savings goals already running (optional)" bDone={vSetup.Goals?.Mine > 0}>
+  // 6 langkah ditampilkan 3-3 (Show more = semua); tombol Finish Setup selalu terlihat di bawah
+  const aSteps = [
+    { n: 1, t: 'Go-live date', d: !!vSetup.GoLive, c: GoLiveForm },
+    {
+      n: 2,
+      t: 'Wallets & opening balances',
+      d: vSetup.Wallets.Mine > 0,
+      c: !vSetup.GoLive ? (
+        <p className="text-sm text-slate-500">Set the go-live date first.</p>
+      ) : (
         <p className="text-sm text-slate-600">
-          You have <b>{vSetup.Goals?.Mine ?? 0}</b> goal(s) (personal + joint). When creating a goal before Finish Setup, fill
-          “Balance already saved before go-live”; it is recorded as history and does not reduce any wallet.{' '}
+          You have <b>{vSetup.Wallets.Mine}</b> wallet(s)
+          {vSetup.PartnerName && (
+            <>
+              , {vSetup.PartnerName} has <b>{vSetup.Wallets.Partner}</b>
+            </>
+          )}
+          . Enter the real balance of every bank account, e-wallet, cash and credit card on {vSetup.GoLive}.{' '}
+          <Link to="/wallets" className="font-semibold text-accent hover:underline">
+            Open Wallets →
+          </Link>
+        </p>
+      ),
+    },
+    {
+      n: 3,
+      t: 'Summary of the 3 periods before go-live',
+      d: bHistoryDone,
+      c: !vSetup.GoLive ? (
+        <p className="text-sm text-slate-500">Set the go-live date first.</p>
+      ) : (
+        <HistoryForm
+          key={`${vSetup.GoLive}-${nLocal}`}
+          aHistory={vSetup.History}
+          onSaved={(vData) => {
+            setSetup(vData)
+            setLocal((n) => n + 1)
+          }}
+        />
+      ),
+    },
+    {
+      n: 4,
+      t: 'Installments already running',
+      d: vSetup.Installments?.Mine > 0,
+      c: !vSetup.GoLive ? (
+        <p className="text-sm text-slate-500">Set the go-live date first.</p>
+      ) : (
+        <p className="text-sm text-slate-600">
+          You have <b>{vSetup.Installments?.Mine ?? 0}</b> installment(s). Add every PayLater / loan / card installment that
+          is still running, with its original first due month; bills before go-live are marked as paid automatically.{' '}
+          <Link to="/installments" className="font-semibold text-accent hover:underline">
+            Open Installments →
+          </Link>
+        </p>
+      ),
+    },
+    {
+      n: 5,
+      t: 'Savings goals already running (optional)',
+      d: vSetup.Goals?.Mine > 0,
+      c: (
+        <p className="text-sm text-slate-600">
+          You have <b>{vSetup.Goals?.Mine ?? 0}</b> goal(s) (personal + joint). When creating a goal before Finish Setup,
+          fill “Balance already saved before go-live”; it is recorded as history and does not reduce any wallet.{' '}
           <Link to="/savings" className="font-semibold text-accent hover:underline">
             Open Savings Goals →
           </Link>
         </p>
-      </Step>
+      ),
+    },
+    { n: 6, t: 'Finish Setup', d: vSetup.SetupDone, c: <FinishInfo vSetup={vSetup} /> },
+  ]
+  return <StepList aSteps={aSteps} vSetup={vSetup} onDone={(vData) => (setSetup(vData), setLocal((n) => n + 1))} />
+}
 
-      <Step nNo={6} sTitle="Finish Setup" bDone={vSetup.SetupDone}>
-        <FinishSetup vSetup={vSetup} onDone={(vData) => (setSetup(vData), setLocal((n) => n + 1))} />
-      </Step>
+function StepList({ aSteps, vSetup, onDone }) {
+  const { aPage, footer } = usePaged(aSteps, 3)
+  return (
+    <div>
+      <div className="pl-3">
+        {aPage.map((x) => (
+          <Step key={x.n} nNo={x.n} sTitle={x.t} bDone={x.d}>
+            {x.c}
+          </Step>
+        ))}
+      </div>
+      {footer}
+      <div className="mt-4 rounded-xl bg-surface p-3">
+        <FinishSetup vSetup={vSetup} onDone={onDone} />
+      </div>
     </div>
   )
 }

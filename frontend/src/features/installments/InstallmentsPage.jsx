@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
@@ -50,6 +51,7 @@ export default function InstallmentsPage() {
   if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
 
   const bMine = vBills.Owner === 'me'
+  const bFocus = Boolean(vParams.get('focus')) // dibuka dari link Overview -> tampilkan semua agar tagihannya terlihat
   const vS = vBills.Summary
 
   return (
@@ -121,40 +123,43 @@ export default function InstallmentsPage() {
       </div>
 
       {sTab === 'bills' && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h3 className="text-base font-semibold text-primary">
-            {bMine ? 'My bills' : `${vBills.PartnerName}'s bills (view only)`}
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">
+        <Collapsible
+          sTitle={bMine ? 'My bills' : `${vBills.PartnerName}'s bills (view only)`}
+          sSub={`${vBills.Bills.length} bill(s)`}
+          bForceOpen={bFocus}
+        >
+          <p className="text-xs text-slate-500">
             Confirm sets this month&apos;s amount (counted as expense). Pay takes money from your wallet. Unpaid bills from
             earlier periods stay here until paid.
           </p>
-          {vBills.Bills.length === 0 && <p className="mt-4 text-sm text-slate-500">No bills in this period.</p>}
-          <ul className="mt-2 divide-y divide-slate-100">
-            {vBills.Bills.map((b) => (
-              <BillRow key={b.ScheduleId} vBill={b} aWallets={vOptions.Wallets} onChanged={load} />
-            ))}
-          </ul>
-        </section>
+          <PagedList
+            aItems={vBills.Bills}
+            sTag="ul"
+            sEmpty="No bills in this period."
+            sResetKey={`${sOwner}-${vBills.Period}`}
+            bStartAll={bFocus}
+            className="mt-2 divide-y divide-slate-100"
+            renderItem={(b) => <BillRow key={b.ScheduleId} vBill={b} aWallets={vOptions.Wallets} onChanged={load} />}
+          />
+        </Collapsible>
       )}
 
       {sTab === 'contracts' && (
-        <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <h3 className="text-base font-semibold text-primary">
-              {bMine ? 'My installments' : `${vContracts.PartnerName}'s installments (view only)`}
-            </h3>
-            {bMine && vOptions.GoLive && !bAdding && (
-              <button
-                type="button"
-                onClick={() => setAdding(true)}
-                className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-              >
+        <Collapsible
+          sTitle={bMine ? 'My installments' : `${vContracts.PartnerName}'s installments (view only)`}
+          sSub={`${vContracts.Contracts.length} installment(s)`}
+          bForceOpen={bAdding}
+          aside={
+            bMine &&
+            vOptions.GoLive &&
+            !bAdding && (
+              <button type="button" onClick={() => setAdding(true)} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
                 + Add installment
               </button>
-            )}
-          </div>
-          <p className="text-xs text-slate-500">
+            )
+          }
+        >
+          <p className="mb-3 text-xs text-slate-500">
             PayLater, loans and card installments. Normal credit card spending is recorded as expenses from the credit card
             wallet, not here.
           </p>
@@ -162,10 +167,13 @@ export default function InstallmentsPage() {
             <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />
           )}
           {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-slate-500">No installments.</p>}
-          {vContracts.Contracts.map((c) => (
-            <ContractCard key={c.InstallmentId} vC={c} vOptions={vOptions} onChanged={load} />
-          ))}
-        </section>
+          <PagedList
+            aItems={vContracts.Contracts}
+            sResetKey={sOwner}
+            className="mt-3 space-y-3"
+            renderItem={(c) => <ContractCard key={c.InstallmentId} vC={c} vOptions={vOptions} onChanged={load} />}
+          />
+        </Collapsible>
       )}
     </div>
   )

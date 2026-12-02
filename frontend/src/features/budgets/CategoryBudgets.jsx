@@ -2,6 +2,7 @@
 // Ringkas: hanya kategori yang punya budget atau sudah ada belanja; kategori lain lewat "Add a category".
 import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
@@ -42,6 +43,8 @@ export default function CategoryBudgets({ vData, onSaved }) {
   const aShown = aCats.filter((r) => r.Budget != null || r.Spent > 0 || aExtra.includes(r.CategoryId))
   const aHidden = aCats.filter((r) => !aShown.includes(r))
   const nWithBudget = aCats.filter((r) => r.Budget != null).length
+  // kategori yang baru ditambahkan langsung terlihat (halaman yang memuatnya dibuka)
+  const nLastAdded = aExtra.length ? Math.max(0, aShown.findIndex((r) => r.CategoryId === aExtra[aExtra.length - 1])) : 0
 
   async function submit(e) {
     e.preventDefault()
@@ -61,14 +64,11 @@ export default function CategoryBudgets({ vData, onSaved }) {
   }
 
   return (
-    <details className="rounded-2xl bg-white shadow-sm" open={nWithBudget > 0}>
-      <summary className="cursor-pointer px-5 py-3 text-sm">
-        <span className="font-semibold text-primary">Category budgets</span>
-        <span className="ml-2 text-xs text-slate-500">
-          optional · {nWithBudget ? `${nWithBudget} set · ${formatRp(nTotal)} of ${formatRp(nCap)}` : 'split the Expense Cap by category'}
-        </span>
-      </summary>
-      <form onSubmit={submit} noValidate className="space-y-2 px-5 pb-5">
+    <Collapsible
+      sTitle="Category budgets"
+      sSub={`optional · ${nWithBudget ? `${nWithBudget} set · ${formatRp(nTotal)} of ${formatRp(nCap)}` : 'split the Expense Cap by category'}`}
+    >
+      <form onSubmit={submit} noValidate className="space-y-2">
         <p className="text-xs text-slate-500">
           Only for watching where money goes; nothing is blocked. Total must stay within the cap
           {nGap < 0 ? (
@@ -79,11 +79,13 @@ export default function CategoryBudgets({ vData, onSaved }) {
           .
         </p>
         {aShown.length === 0 && <p className="text-sm text-slate-500">No spending yet this period.</p>}
-        <div className="divide-y divide-slate-100">
-          {aShown.map((r) => (
+        <PagedList
+          aItems={aShown}
+          nStartAt={nLastAdded}
+          renderItem={(r) => (
             <CategoryRow key={r.CategoryId} r={r} sValue={vVal[r.CategoryId]} bEdit={bEdit} onChange={(v) => setVal((o) => ({ ...o, [r.CategoryId]: v }))} />
-          ))}
-        </div>
+          )}
+        />
         {bEdit && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {aHidden.length > 0 && (
@@ -106,6 +108,6 @@ export default function CategoryBudgets({ vData, onSaved }) {
           </div>
         )}
       </form>
-    </details>
+    </Collapsible>
   )
 }

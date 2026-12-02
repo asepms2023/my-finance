@@ -1,6 +1,7 @@
 // What-If Simulator (Formula G): bunga dari selisih, PASS/OVER per bulan, Cash Coverage
 import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
+import { Collapsible, usePaged } from '../../shared/Collapsible.jsx'
 import { fmtDate } from '../../shared/dates.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
@@ -21,10 +22,10 @@ function periodLabel(sCode) {
 
 const sSELECT = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5'
 
+// Hasil dibuat ringkas: kesimpulan selalu terlihat, rincian (bunga, per bulan, cek kas) bisa dibuka-tutup
 function Result({ r }) {
-  const [bAll, setAll] = useState(false)
   const i = r.Interest
-  const aShow = bAll ? r.Months : r.Months.slice(0, 6)
+  const { aPage, footer } = usePaged(r.Months, 3)
   return (
     <div className="space-y-3">
       <div className={`rounded-xl p-3 text-sm ${r.Safe ? 'bg-green-50 text-success' : 'bg-red-50 text-danger'}`}>
@@ -60,6 +61,7 @@ function Result({ r }) {
       )}
       <EmergencyNote vEF={r.Emergency} />
 
+      <Collapsible bPlain sTitle="Interest details" sSub={`total interest ${fmt(i.InterestTotal)} · total to pay ${fmt(i.TotalToPay)}`}>
       <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         {[
           ['Principal / month', i.PrincipalPerMonth],
@@ -76,7 +78,9 @@ function Result({ r }) {
       </div>
       {i.LowInstallment && <p className="text-xs text-warning">Installment is lower than the principal per month. Check the numbers.</p>}
       {r.Mode === 'ADJUSTMENT' && <p className="text-xs text-slate-500">Counted as {fmt(r.PlanPerMonth)}/month (+ buffer, amount may change).</p>}
+      </Collapsible>
 
+      <Collapsible bPlain sTitle="Month by month" sSub={`${r.Months.length} month(s) · ${r.OverMonths || 0} over the limit`}>
       <table className="w-full text-sm">
         <thead className="text-xs text-slate-500">
           <tr>
@@ -88,7 +92,7 @@ function Result({ r }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {aShow.map((m) => (
+          {aPage.map((m) => (
             <tr key={m.No}>
               <td className="py-1.5 text-slate-500">{m.No}</td>
               <td>{m.Label}</td>
@@ -101,15 +105,12 @@ function Result({ r }) {
           ))}
         </tbody>
       </table>
-      {r.Months.length > 6 && (
-        <button type="button" onClick={() => setAll(!bAll)} className="text-sm text-accent hover:underline">
-          {bAll ? 'Show first 6 months' : `Show all ${r.Months.length} months`}
-        </button>
-      )}
+      {footer}
+      </Collapsible>
 
       {r.Cover && (
+        <Collapsible bPlain sTitle={`Cash check until payday (${fmtDate(r.Cover.NextPayday)})`} sSub={r.Cover.Ok ? 'enough cash' : 'not enough cash'}>
         <div className={`rounded-xl p-3 text-sm ${r.Cover.Ok ? 'bg-surface text-slate-700' : 'bg-red-50 text-danger'}`}>
-          <p className="font-semibold">Cash check until payday ({fmtDate(r.Cover.NextPayday)})</p>
           <p className="text-xs text-slate-600">
             Bank / e-wallet {fmt(r.Cover.Cashless)} − bills due before payday {fmt(r.Cover.BillsBeforePayday)} − this new
             installment {fmt(r.Cover.NewInstallment)}
@@ -118,6 +119,7 @@ function Result({ r }) {
           </p>
           <p className="text-xs">{r.Cover.Ok ? 'Enough cash until payday.' : 'Not enough cash before payday.'}</p>
         </div>
+        </Collapsible>
       )}
     </div>
   )
@@ -153,11 +155,7 @@ export default function WhatIf({ vAdvisor }) {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
-      <div>
-        <h3 className="text-base font-semibold text-primary">What-if: can I take this installment?</h3>
-        <p className="text-xs text-slate-500">Enter the numbers shown in the PayLater / loan app. Interest is calculated for you.</p>
-      </div>
+    <Collapsible sTitle="What-if: can I take this installment?" sSub="Enter the numbers shown in the PayLater / loan app. Interest is calculated for you.">
       <form onSubmit={submit} noValidate className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <MoneyInput sLabel="Loan / item price" sValue={vF.principal} onChange={set('principal')} />
@@ -203,7 +201,11 @@ export default function WhatIf({ vAdvisor }) {
           {bBusy ? 'Checking…' : 'Check'}
         </button>
       </form>
-      {vRes && <Result r={vRes} />}
-    </section>
+      {vRes && (
+        <div className="mt-4">
+          <Result key={JSON.stringify(vF)} r={vRes} />
+        </div>
+      )}
+    </Collapsible>
   )
 }

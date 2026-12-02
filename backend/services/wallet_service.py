@@ -32,18 +32,20 @@ class WalletError(Exception):
 aWALLET_EXPENSE = ("MANUAL", "TRFFEE", "RECUR", "SPLIT", "GOALSPEND")
 
 
-def wallet_balances(vDb, aWallets: list[dict]) -> dict:
-    """Formula A. Dalam satu request GET, dompet yang sama tidak dihitung dua kali (cache per request)."""
-    aKey = ("wb", tuple(sorted(v["IWALLETID"] for v in aWallets)))
-    return dict(cached(aKey, lambda: _wallet_balances(vDb, aWallets)))
+def wallet_balances(vDb, aWallets: list[dict], pUntil: str | None = None) -> dict:
+    """Formula A. Dalam satu request GET, dompet yang sama tidak dihitung dua kali (cache per request).
+    pUntil = kode periode: saldo per akhir periode itu (dipakai snapshot Period Closing)."""
+    aKey = ("wb", tuple(sorted(v["IWALLETID"] for v in aWallets)), pUntil)
+    return dict(cached(aKey, lambda: _wallet_balances(vDb, aWallets, pUntil)))
 
 
-def _wallet_balances(vDb, aWallets: list[dict]) -> dict:
+def _wallet_balances(vDb, aWallets: list[dict], pUntil: str | None = None) -> dict:
     """Formula A dalam 4 query (sebelumnya 8): transaksi, transfer, pembayaran cicilan, goal."""
     aIds = [v["IWALLETID"] for v in aWallets]
     vBal = {v["IWALLETID"]: to_dec(v.get("MINITBAL")) for v in aWallets}
     if not aIds:
         return vBal
+    vUntil = {"VPERIODCD": {"$lte": pUntil}} if pUntil else {}
 
     def add(iId, dAmt):
         if iId in vBal:
@@ -51,7 +53,7 @@ def _wallet_balances(vDb, aWallets: list[dict]) -> dict:
 
     # 1. Income +, Expense − (sumber yang memakai dompet), Advance −
     for v in vDb["MYFFAFIN_TXNTRANS"].aggregate([
-        {"$match": {"IWALLETID": {"$in": aIds}, "VSTATUS": "ACTIVE"}},
+        {"$match": dict(vUntil, IWALLETID={"$in": aIds}, VSTATUS="ACTIVE")},
         {"$group": {"_id": {"w": "$IWALLETID", "t": "$VTRANSTYPE", "s": "$VSOURCE"}, "n": {"$sum": "$MAMOUNT"}}},
     ]):
         k, dAmt = v["_id"], to_dec(v["n"])
@@ -63,21 +65,21 @@ def _wallet_balances(vDb, aWallets: list[dict]) -> dict:
             add(k["w"], -dAmt)
     # 2. Transfer: tujuan +, asal −
     for v in vDb["MYFFAFIN_TXNTRANSFRS"].find(
-            {"VSTATUS": "ACTIVE", "$or": [{"ITOWLT": {"$in": aIds}}, {"IFROMWLT": {"$in": aIds}}]},
+            dict(vUntil, VSTATUS="ACTIVE", **{"$or": [{"ITOWLT": {"$in": aIds}}, {"IFROMWLT": {"$in": aIds}}]}),
             {"ITOWLT": 1, "IFROMWLT": 1, "MAMOUNT": 1}):
         dAmt = to_dec(v["MAMOUNT"])
         add(v.get("ITOWLT"), dAmt)
         add(v.get("IFROMWLT"), -dAmt)
     # 3. Pembayaran cicilan −
     for v in vDb["MYFFAFIN_TXNPAYMENTS"].aggregate([
-        {"$match": {"IWALLETID": {"$in": aIds}, "VSTATUS": "VALID"}},
+        {"$match": dict(vUntil, IWALLETID={"$in": aIds}, VSTATUS="VALID")},
         {"$group": {"_id": "$IWALLETID", "n": {"$sum": "$MPAYAMT"}}},
     ]):
         add(v["_id"], -to_dec(v["n"]))
     # 4. Goal = transfer ke dompet tabungan (IHOLDWLT). Setoran historis tidak menggeser dompet.
     #    Tarik MOVE: dompet tabungan -> IWALLETID; SPENT dicatat lewat expense GOALSPEND; KEEP tanpa efek.
     for v in vDb["MYFFAFIN_TXNGOALTRXS"].find(
-            {"VSTATUS": "ACTIVE", "$or": [{"IWALLETID": {"$in": aIds}}, {"IHOLDWLT": {"$in": aIds}}]},
+            dict(vUntil, VSTATUS="ACTIVE", **{"$or": [{"IWALLETID": {"$in": aIds}}, {"IHOLDWLT": {"$in": aIds}}]}),
             {"IWALLETID": 1, "IHOLDWLT": 1, "VDIRECTION": 1, "MAMOUNT": 1, "BHISTORIC": 1, "VOUTMODE": 1}):
         dAmt = to_dec(v["MAMOUNT"])
         bHist = v.get("BHISTORIC") == "Y"
@@ -93,10 +95,13 @@ def _wallet_balances(vDb, aWallets: list[dict]) -> dict:
     return vBal
 
 
-def reserved_by_wallet(pDb, pWalletIds: list[int], pGoalId: int | None = None) -> dict:
-    """Uang goal yang disimpan di tiap dompet (Σ setor ke dompet itu − Σ tarik dari dompet itu)."""
+def reserved_by_wallet(pDb, pWalletIds: list[int], pGoalId: int | None = None, pUntil: str | None = None) -> dict:
+    """Uang goal yang disimpan di tiap dompet (Σ setor ke dompet itu − Σ tarik dari dompet itu).
+    pUntil = kode periode: posisi per akhir periode itu."""
     vOut = {i: dZERO for i in pWalletIds}
     vMatch = {"IHOLDWLT": {"$in": pWalletIds}, "VSTATUS": "ACTIVE"}
+    if pUntil:
+        vMatch["VPERIODCD"] = {"$lte": pUntil}
     if pGoalId is not None:
         vMatch["IGOALID"] = pGoalId
     for v in pDb["MYFFAFIN_TXNGOALTRXS"].find(vMatch, {"IHOLDWLT": 1, "VDIRECTION": 1, "MAMOUNT": 1}):

@@ -5,6 +5,7 @@ from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.timeutil import now_utc, wib_date
 from services import period_service as prd
+from services import wallet_source as ws
 from services.split_service import _creator_side, _txn, _void_txns, rp, sCOL_S, sCOL_T, sCOL_W
 from services.txn_common import TxnError, check_date, clean_reason, partner_of, period_options
 
@@ -29,6 +30,7 @@ def confirm(pDb, pUser: dict, pSplitId: int, pWalletId, fnTxn) -> dict:
     if vW["VSTATUS"] != "ACTIVE":
         raise TxnError(409, f"Wallet {vW['VWALLETNM']} is archived")
     check_date(pDb, wib_date(vS["DSPLITDT"]), [vW])
+    ws.assert_enough(pDb, vW, to_dec(vS["MPRTSHARE"]))
 
     def work(pSession):
         pDb[sCOL_T].insert_one(_txn(pDb, vS, pUser["IUSERID"], "EXPENSE", vW["IWALLETID"], to_dec(vS["MPRTSHARE"]),
@@ -175,6 +177,8 @@ def _row(pDb, v: dict, pMeId: int, pNames: dict, pCats: dict, pWallets: dict, pU
         sState = "REJECTED"
     elif v["VPRTSTAT"] == "PENDING":
         sState = "WAITING"
+    elif v["VPRTSTAT"] == "SKIPPED":
+        sState = "SKIPPED"  # belum dikonfirmasi sampai periodenya di-Close
     elif v["VPAYMODE"] == "ONEPAYS" and dUnpaid > 0:
         sState = "UNPAID"
     else:
@@ -196,7 +200,8 @@ def _row(pDb, v: dict, pMeId: int, pNames: dict, pCats: dict, pWallets: dict, pU
     }
 
 
-vSTATE_FILTER = {"ACTION": ("WAITING", "UNPAID"), "DONE": ("DONE",), "REJECTED": ("REJECTED",), "VOID": ("VOID",)}
+vSTATE_FILTER = {"ACTION": ("WAITING", "UNPAID"), "DONE": ("DONE",), "REJECTED": ("REJECTED", "SKIPPED"),
+                 "VOID": ("VOID",)}
 
 
 def list_view(pDb, pUser: dict, pPeriod: str | None, pIncludeVoid: bool, pState: str | None = None) -> dict:

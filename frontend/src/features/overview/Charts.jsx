@@ -108,3 +108,24 @@ export function DebtChart({ aRows }) {
     </div>
   )
 }
+
+// Tren uang: Total & Net per akhir periode (snapshot Period Closing) + titik "Now"
+export function WealthChart({ aRows, bFull }) {
+  if (!aRows.length)
+    return <p className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">Shows after your first Period Closing.</p>
+  const aData = aRows.map((r) => ({ ...r, X: r.Running ? 'Now' : shortLabel(r.Label) }))
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={aData} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={vCOLOR.grid} />
+        <XAxis dataKey="X" tick={vAXIS} tickLine={false} axisLine={{ stroke: vCOLOR.grid }} interval="preserveStartEnd" />
+        <YAxis tickFormatter={short} tick={vAXIS} tickLine={false} axisLine={false} width={52} domain={['auto', 'auto']} />
+        <Tooltip content={<Tip sTitle={(l, p) => (p[0]?.payload?.Running ? 'Now (not closed yet)' : `End of ${p[0]?.payload?.Label || l}`)} />} />
+        <Legend iconType="plainline" formatter={legendText} />
+        <Line dataKey="Total" name="Total money" stroke={vCOLOR.series1} strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+        <Line dataKey="Net" name="Net (after debt)" stroke={vCOLOR.series2} strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+        {bFull && aData.length > 8 && <Brush dataKey="X" height={28} stroke={vCOLOR.series1} travellerWidth={12} />}
+      </LineChart>
+    </ResponsiveContainer>
+  )
+}

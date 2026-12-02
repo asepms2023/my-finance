@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { fmtDate } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitBalanceBanner from './SplitBalanceBanner.jsx'
@@ -17,13 +18,14 @@ const vSTATE_CLS = {
   UNPAID: 'bg-amber-50 text-warning',
   DONE: 'bg-green-50 text-success',
   REJECTED: 'bg-red-50 text-danger',
+  SKIPPED: 'bg-slate-100 text-slate-500',
   VOID: 'bg-slate-100 text-slate-500',
 }
 const aFILTERS = [
   ['ALL', 'All'],
   ['ACTION', 'Needs action'],
   ['DONE', 'Settled'],
-  ['REJECTED', 'Rejected'],
+  ['REJECTED', 'Rejected / skipped'],
   ['VOID', 'Void'],
 ]
 
@@ -32,6 +34,7 @@ function stateLabel(v) {
   if (v.State === 'WAITING') return v.IsMine ? `waiting for ${v.Partner} to confirm` : 'waiting for you to confirm'
   if (v.State === 'UNPAID') return v.IsMine ? `${v.Partner} hasn't paid back ${formatRp(v.Unpaid)}` : `you haven't paid back ${formatRp(v.Unpaid)}`
   if (v.State === 'REJECTED') return v.IsMine ? `rejected by ${v.Partner}` : 'rejected by you'
+  if (v.State === 'SKIPPED') return v.IsMine ? `not confirmed by ${v.Partner} before closing` : 'not confirmed before closing'
   if (v.State === 'VOID') return 'void'
   return v.Mode === 'ONEPAYS' ? 'paid back' : `confirmed by ${v.IsMine ? sOther : 'you'}`
 }
@@ -81,8 +84,11 @@ function ReminderButton({ vRem, sPartner, onDone }) {
 
 function InboxRow({ v, aWallets, onDone }) {
   const toast = useToast()
-  const [sWallet, setWallet] = useState(aWallets[0] ? String(aWallets[0].WalletId) : '')
+  const vFirst = aWallets.find((w) => w.Type === 'CREDIT' || Number(w.Balance) >= Number(v.MyShare)) || aWallets[0]
+  const [sWallet, setWallet] = useState(vFirst ? String(vFirst.WalletId) : '')
   const [bBusy, setBusy] = useState(false)
+  const vW = aWallets.find((w) => String(w.WalletId) === sWallet)
+  const bEnough = !vW || vW.Type === 'CREDIT' || Number(vW.Balance) >= Number(v.MyShare)
   async function confirm() {
     setBusy(true)
     try {
@@ -113,9 +119,13 @@ function InboxRow({ v, aWallets, onDone }) {
           ))}
         </select>
         <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel="Reject" sConfirm="Confirm reject" sSuccess="Share rejected" onDone={onDone} />
-        <button type="button" disabled={bBusy} onClick={confirm} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-50">
-          Confirm
-        </button>
+        {bEnough ? (
+          <button type="button" disabled={bBusy} onClick={confirm} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+            Confirm
+          </button>
+        ) : (
+          <span className="text-xs text-danger">Not enough in {vW.Name}. Choose another wallet.</span>
+        )}
       </div>
     </li>
   )
@@ -159,78 +169,64 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
   const [vParams] = useSearchParams()
   const [vData, setData] = useState(null)
   const [nLocal, setLocal] = useState(0)
-  const [sOwnPeriod, setOwnPeriod] = useState('') // '' = ikuti periode halaman
   const [sState, setState] = useState('ALL')
-  const sUse = sOwnPeriod || sPeriod
+  // Periode mengikuti filter periode di halaman Income & Expense
   useEffect(() => {
-    if (!sUse) return
-    apiFetch(`/splits?period=${sUse}&state=${sState}`).then(setData).catch(() => setData(null))
-  }, [sUse, sState, nVersion, nLocal])
+    if (!sPeriod) return
+    apiFetch(`/splits?period=${sPeriod}&state=${sState}`).then(setData).catch(() => setData(null))
+  }, [sPeriod, sState, nVersion, nLocal])
   if (!vData) return null
-  const bAnySplit = vData.Items.length > 0 || sState !== 'ALL' || sOwnPeriod !== '' || vData.Balance.Direction !== 'SETTLED'
+  const bAnySplit = vData.Items.length > 0 || sState !== 'ALL' || vData.Balance.Direction !== 'SETTLED'
   const done = () => (setLocal((n) => n + 1), onChanged())
   const aWallets = vOptions?.Wallets || []
+  const sFocus = vParams.get('focus') || ''
+  const bFocus = vParams.get('splits') === '1' && sFocus.startsWith('split-')
 
   return (
     <>
       {vData.Inbox.length > 0 && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h3 className="text-base font-semibold text-primary">
-            Split bills to confirm <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.Inbox.length}</span>
-          </h3>
-          <p className="text-xs text-slate-500">Your share of bills your partner recorded. Your wallet changes only after you confirm.</p>
-          <ul className="divide-y divide-slate-100">
-            {vData.Inbox.map((v) => (
-              <InboxRow key={v.SplitId} v={v} aWallets={aWallets} onDone={done} />
-            ))}
-          </ul>
-        </section>
+        <Collapsible
+          sTitle={
+            <>
+              Split bills to confirm <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.Inbox.length}</span>
+            </>
+          }
+          sSub="Your share of bills your partner recorded. Your wallet changes only after you confirm."
+        >
+          <PagedList
+            aItems={vData.Inbox}
+            sTag="ul"
+            renderItem={(v) => <InboxRow key={v.SplitId} v={v} aWallets={aWallets} onDone={done} />}
+          />
+        </Collapsible>
       )}
       <SplitBalanceBanner vBalance={vData.Balance} onChanged={done} />
       {bAnySplit && (
-        <details className="rounded-2xl bg-white shadow-sm" open={vParams.get('splits') === '1' || vData.Reminder?.Pending > 0}>
-          <summary className="cursor-pointer px-5 py-3 text-sm">
-            <span className="font-semibold text-primary">Split bills</span>
-            <span className="ml-2 text-xs text-slate-500">{vData.Items.length}</span>
-          </summary>
-          <div className="space-y-2 px-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={sOwnPeriod || sPeriod}
-                onChange={(e) => setOwnPeriod(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
-                aria-label="Split bill period"
-              >
-                <option value="ALL">All periods</option>
-                {vData.Periods.map((p) => (
-                  <option key={p.Code} value={p.Code}>
-                    {p.Label}
-                    {p.IsCurrent ? ' (current)' : ''}
-                  </option>
-                ))}
-              </select>
-              <div className="flex flex-wrap gap-1">
-                {aFILTERS.map(([k, s]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setState(k)}
-                    className={`rounded-full px-3 py-1 text-xs ${sState === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'}`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
+        <Collapsible sTitle="Split bills" sSub={`${vData.Items.length} in this period`} bForceOpen={bFocus}>
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-1">
+              {aFILTERS.map(([k, s]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setState(k)}
+                  className={`rounded-full px-3 py-1 text-xs ${sState === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'}`}
+                >
+                  {s}
+                </button>
+              ))}
             </div>
             <ReminderButton vRem={vData.Reminder} sPartner={vData.Balance.PartnerName} onDone={done} />
             {vData.Items.length === 0 && <p className="py-2 text-sm text-slate-500">No split bills match this filter.</p>}
           </div>
-          <ul className="divide-y divide-slate-100 px-5 pb-3">
-            {vData.Items.map((v) => (
-              <SplitRow key={v.SplitId} v={v} vOptions={vOptions} onDone={done} />
-            ))}
-          </ul>
-        </details>
+          <PagedList
+            aItems={vData.Items}
+            sTag="ul"
+            sResetKey={`${sPeriod}-${sState}`}
+            bStartAll={bFocus}
+            renderItem={(v) => <SplitRow key={v.SplitId} v={v} vOptions={vOptions} onDone={done} />}
+          />
+        </Collapsible>
       )}
     </>
   )

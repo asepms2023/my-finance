@@ -16,6 +16,11 @@ router = APIRouter(prefix="/api", tags=["transactions"])
 tAmount = str | float | int | None
 
 
+class PartIn(BaseModel):
+    walletId: int | None = None
+    amount: tAmount = None
+
+
 class TransIn(BaseModel):
     type: str = Field(default="", max_length=10)
     date: str = Field(default="", max_length=10)
@@ -23,6 +28,7 @@ class TransIn(BaseModel):
     categoryId: int | None = None
     amount: tAmount = None
     note: str | None = Field(default=None, max_length=300)
+    parts: list[PartIn] = Field(default_factory=list, max_length=4)  # bayar sisanya dari dompet lain
 
 
 class TransferIn(BaseModel):
@@ -33,6 +39,7 @@ class TransferIn(BaseModel):
     amount: tAmount = None
     fee: tAmount = None
     note: str | None = Field(default=None, max_length=300)
+    parts: list[PartIn] = Field(default_factory=list, max_length=4)  # sisanya dari dompet asal lain
 
 
 class VoidIn(BaseModel):
@@ -61,7 +68,7 @@ def transaction_options(vUser: dict = Depends(get_current_user)):
 
 @router.post("/transactions")
 def create_transaction(vBody: TransIn, vUser: dict = Depends(get_current_user)):
-    return _run(lambda: trx.create(get_db(), vUser, vBody.model_dump()), "Transaction saved")
+    return _run(lambda: trx.create(get_db(), vUser, vBody.model_dump(), run_txn), "Transaction saved")
 
 
 @router.put("/transactions/{iTransId}")

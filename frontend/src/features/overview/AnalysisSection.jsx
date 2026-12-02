@@ -1,7 +1,7 @@
-// ④ Analisa: 4 kartu grafik. Ketuk kartu -> layar penuh (zoom & geser dengan Brush, rentang periode, tabel).
+// ④ Analisa: 5 kartu grafik. Ketuk kartu -> layar penuh (zoom & geser dengan Brush, rentang periode, tabel).
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
-import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart } from './Charts.jsx'
+import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart, WealthChart } from './Charts.jsx'
 import { rp } from './chartFormat.js'
 
 const aCHARTS = [
@@ -9,6 +9,7 @@ const aCHARTS = [
   ['pace', 'Spending pace', 'this period vs last, day by day'],
   ['cat', 'By category', 'this period vs last'],
   ['debt', 'Installments ahead', 'next 6 periods'],
+  ['wealth', 'Money over time', 'end of each closed period'],
 ]
 const aRANGE = [
   [6, '6 periods'],
@@ -32,6 +33,7 @@ function DataTable({ sKey, d, sCompare }) {
       ['Category', 'This period', sCompare === 'full' ? 'Last (full)' : 'Last, same days', 'Change'],
       d.Categories.map((c) => [c.Category, rp(c.This), rp(sCompare === 'full' ? c.LastFull : c.LastSameDay), c.ChangePct == null ? '–' : `${c.ChangePct > 0 ? '+' : ''}${c.ChangePct}%`]),
     ],
+    wealth: [['Period', 'Total money', 'Net'], (d.Wealth || []).map((r) => [r.Running ? 'Now (not closed)' : r.Label, rp(r.Total), rp(r.Net)])],
     debt: [['Period', 'Installments', 'Debt ceiling', 'Paid off'], d.Debt.Rows.map((r) => [r.Label, rp(r.Debt), r.Ceiling == null ? '–' : rp(r.Ceiling), r.Ending.join(', ') || '–'])],
   }
   const [aHead, aRows] = vTables[sKey]
@@ -67,6 +69,7 @@ function ChartBody({ sKey, d, nRange, sCompare, bFull }) {
   if (sKey === 'ie') return <IncomeExpenseChart aRows={d.IncomeExpense.slice(-nRange)} bFull={bFull} />
   if (sKey === 'pace') return <PaceChart vPace={d.Pace} bFull={bFull} />
   if (sKey === 'cat') return <CategoryChart aCats={d.Categories} sCompare={sCompare} bFull={bFull} />
+  if (sKey === 'wealth') return <WealthChart aRows={d.Wealth || []} bFull={bFull} />
   return <DebtChart aRows={d.Debt.Rows} />
 }
 
@@ -81,12 +84,38 @@ function summary(sKey, d) {
     const n = Number(p.LastToDate) > 0 ? Math.round(((p.ThisToDate - p.LastToDate) / p.LastToDate) * 100) : null
     return `Day ${p.Today}: ${rp(p.ThisToDate)} vs ${rp(p.LastToDate)}${n != null ? ` (${n > 0 ? '+' : ''}${n}%)` : ''}`
   }
+  if (sKey === 'wealth') {
+    const a = d.Wealth || []
+    if (a.length < 2) return 'No closed period yet'
+    const n = a[a.length - 1].Total - a[a.length - 2].Total
+    return `Now ${rp(a[a.length - 1].Total)} · ${n >= 0 ? '▲' : '▼'} ${rp(Math.abs(n))} since ${a[a.length - 2].Label}`
+  }
   if (sKey === 'cat') return d.Categories[0] ? `Top: ${d.Categories[0].Category} ${rp(d.Categories[0].This)}` : 'No spending yet'
   const a = d.Debt.Rows
   return a.length ? `${rp(a[0].Debt)} now → ${rp(a[a.length - 1].Debt)} in 6 periods` : ''
 }
 
-export default function AnalysisSection({ sScope, nVersion }) {
+// toggle Me/Kita hanya berlaku untuk grafik Analysis; pilihan diingat per browser
+const sSCOPE_KEY = 'myf_analysis_scope'
+function savedScope() {
+  try {
+    return localStorage.getItem(sSCOPE_KEY) === 'kita' ? 'kita' : 'me'
+  } catch {
+    return 'me'
+  }
+}
+
+export default function AnalysisSection({ sMe, sPartner, nVersion }) {
+  const [sScope, setScopeState] = useState(() => (sPartner ? savedScope() : 'me'))
+  const [bBusy, setBusy] = useState(false)
+  const setScope = (k) => {
+    setScopeState(k)
+    try {
+      localStorage.setItem(sSCOPE_KEY, k)
+    } catch {
+      /* storage tidak tersedia */
+    }
+  }
   const [d, setD] = useState(null)
   const [sError, setError] = useState('')
   const [sOpen, setOpen] = useState('') // grafik layar penuh
@@ -95,7 +124,11 @@ export default function AnalysisSection({ sScope, nVersion }) {
   const [bTable, setTable] = useState(false)
 
   useEffect(() => {
-    apiFetch(`/overview/analysis?scope=${sScope}&periods=24`).then(setD).catch((e) => setError(e.message))
+    setBusy(true)
+    apiFetch(`/overview/analysis?scope=${sScope}&periods=24`)
+      .then((r) => (setD(r), setError('')))
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false))
   }, [sScope, nVersion])
   useEffect(() => {
     if (!sOpen) return undefined
@@ -112,14 +145,33 @@ export default function AnalysisSection({ sScope, nVersion }) {
 
   return (
     <section className="space-y-3">
-      <p className="px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">④ Analysis {d.Scope === 'kita' ? '· both of us' : ''}</p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex flex-wrap items-center gap-3 px-1">
+        <div className="flex-1">
+          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">④ Analysis</p>
+          <p className="text-xs text-slate-500">
+            {d.Scope === 'kita' ? `${sMe} + ${sPartner} combined · transfers between you are not counted` : 'Only my income & spending'}
+          </p>
+        </div>
+        {sPartner && (
+          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm" role="group" aria-label="Analysis scope">
+            {[
+              ['me', 'Me'],
+              ['kita', 'Kita'],
+            ].map(([k, s]) => (
+              <button key={k} type="button" onClick={() => setScope(k)} aria-pressed={sScope === k} className={`px-4 py-1.5 ${sScope === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className={`grid gap-4 transition-opacity md:grid-cols-2 ${bBusy ? 'opacity-50' : ''}`}>
         {aCHARTS.map(([k, sTitle, sSub]) => (
           <button
             key={k}
             type="button"
             onClick={() => (setOpen(k), setTable(false))}
-            className="group rounded-2xl bg-white p-4 text-left shadow-sm transition hover:shadow-md focus:ring-2 focus:ring-accent/40 focus:outline-none"
+            className={`group rounded-2xl bg-white p-4 text-left shadow-sm transition hover:shadow-md focus:ring-2 focus:ring-accent/40 focus:outline-none ${k === 'wealth' ? 'md:col-span-2' : ''}`}
             aria-label={`Open ${sTitle} full screen`}
           >
             <div className="flex items-start gap-2">

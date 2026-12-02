@@ -166,7 +166,8 @@ def form_options(pDb, pUser: dict) -> dict:
     vBal = wallet_balances(pDb, aW)
     dGoLive = _golive(pDb)
     return {
-        "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Balance": out(vBal[v["IWALLETID"]])}
+        "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
+                     "Balance": out(vBal[v["IWALLETID"]])}
                     for v in aW],
         "Categories": [{"CategoryId": v["ICATID"], "Name": v["VCATNM"]}
                        for v in pDb["MYFFAFIN_MSTCATEGRS"].find({"VCATTYPE": "DEBT", "BACTIVE": "Y"})],

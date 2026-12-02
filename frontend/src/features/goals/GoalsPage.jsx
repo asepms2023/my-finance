@@ -3,9 +3,10 @@
 // Smart Savings Analyzer (opsi target 50/60/80%) menyusul di modul Budgets & Expense Cap.
 // =========================
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { formatRp } from '../../shared/money.js'
 import useFocusTarget from '../../shared/useFocusTarget.js'
 import GoalCard from './GoalCard.jsx'
@@ -32,12 +33,19 @@ export default function GoalsPage() {
   }, [bClosed])
   useEffect(load, [load])
   useFocusTarget(Boolean(vData))
+  const [vParams] = useSearchParams()
+  const sFocus = vParams.get('focus')
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
   const s = vData.Summary
-  const aMine = vData.Goals.filter((g) => g.Scope === 'JOINT' || g.IsMine)
+  // Kartu terpisah: personal saya, joint, personal pasangan (hanya lihat)
+  const aGroups = [
+    ['mine', 'My personal goals', '', vData.Goals.filter((g) => g.Scope === 'PERSONAL' && g.IsMine)],
+    ['joint', 'Joint goals', '', vData.Goals.filter((g) => g.Scope === 'JOINT')],
+  ]
   const aPartner = vData.Goals.filter((g) => g.Scope === 'PERSONAL' && !g.IsMine)
+  if (aPartner.length) aGroups.push(['partner', `${vData.PartnerName}'s personal goals`, 'View only · ', aPartner])
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -58,19 +66,18 @@ export default function GoalsPage() {
         <b>{formatRp(s.MyEmergencyFund)}</b>.
       </p>
 
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-base font-semibold text-primary">My & joint goals</h3>
-          <label className="ml-auto flex items-center gap-1 text-sm text-slate-600">
-            <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> Show cancelled
-          </label>
-          {vData.GoLive && !bAdding && (
-            <button type="button" onClick={() => setAdding(true)} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
-              + New goal
-            </button>
-          )}
-        </div>
-        {bAdding && (
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-1 text-sm text-slate-600">
+          <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> Show cancelled
+        </label>
+        {vData.GoLive && !bAdding && (
+          <button type="button" onClick={() => setAdding(true)} className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
+            + New goal
+          </button>
+        )}
+      </div>
+      {bAdding && (
+        <section className="rounded-2xl bg-white p-5 shadow-sm">
           <GoalForm
             sPartnerName={vData.PartnerName}
             bSetupDone={vData.SetupDone}
@@ -79,22 +86,23 @@ export default function GoalsPage() {
             onSaved={() => (setAdding(false), load())}
             onCancel={() => setAdding(false)}
           />
-        )}
-        {aMine.length === 0 && !bAdding && <p className="text-sm text-slate-500">No goals yet.</p>}
-        {aMine.map((g) => (
-          <GoalCard key={g.GoalId} vGoal={g} vData={vData} onChanged={load} />
-        ))}
-      </section>
-
-      {aPartner.length > 0 && (
-        <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
-          <h3 className="text-base font-semibold text-primary">{vData.PartnerName}&apos;s personal goals</h3>
-          <p className="text-xs text-slate-500">View only</p>
-          {aPartner.map((g) => (
-            <GoalCard key={g.GoalId} vGoal={g} vData={vData} onChanged={load} />
-          ))}
         </section>
       )}
+
+      {aGroups.map(([k, sTitle, sSub, aGoals]) => {
+        const bHasFocus = aGoals.some((g) => `goal-${g.GoalId}` === sFocus)
+        return (
+          <Collapsible key={k} sTitle={sTitle} sSub={`${sSub}${aGoals.length} goal(s)`} bForceOpen={bHasFocus}>
+            <PagedList
+              aItems={aGoals}
+              sEmpty="No goals yet."
+              bStartAll={bHasFocus}
+              className="space-y-3"
+              renderItem={(g) => <GoalCard key={g.GoalId} vGoal={g} vData={vData} onChanged={load} />}
+            />
+          </Collapsible>
+        )
+      })}
     </div>
   )
 }

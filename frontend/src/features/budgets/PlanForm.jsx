@@ -10,6 +10,7 @@ const vINCOME_FROM = {
   plan: 'Saved plan',
   'recurring income': 'Suggested from your recurring income',
   'last period': 'Suggested from last period’s income',
+  'previous plan': 'Carried over from last period’s plan',
   none: 'No data yet; enter what you expect to receive',
 }
 

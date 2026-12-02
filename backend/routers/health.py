@@ -11,7 +11,7 @@ from fastapi import APIRouter
 from core.database import get_db
 from core.response import res
 from core.settings import get_settings
-from core.timeutil import now_wib
+from core.timeutil import now_wib, test_today
 
 router = APIRouter(prefix="/api", tags=["health"])
 vLog = logging.getLogger("myffafin")
@@ -38,4 +38,5 @@ def health():
         "Db": vCfg.MONGODB_DB,
         "DbStatus": "connected",
         "ServerTimeWib": now_wib().isoformat(),
+        "TestToday": test_today().isoformat() if test_today() else None,
     })

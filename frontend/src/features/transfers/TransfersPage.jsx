@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
+import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
@@ -25,6 +26,7 @@ export default function TransfersPage() {
   const [vParams] = useSearchParams()
   const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
   const [bVoid, setVoid] = useState(false)
+  const [sType, setType] = useState('') // '' | SELF | PARTNER | SETTLE
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
@@ -61,6 +63,8 @@ export default function TransfersPage() {
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
 
+  const aItems = sType ? vData.Items.filter((v) => v.Type === sType) : vData.Items
+  const bFocus = (vParams.get('focus') || '').startsWith('trf-')
   const sDefaultDate = vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()
 
   return (
@@ -76,6 +80,12 @@ export default function TransfersPage() {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
+        <select value={sType} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" aria-label="Transfer type">
+          <option value="">All types</option>
+          <option value="SELF">Between my wallets</option>
+          {vData.PartnerName && <option value="PARTNER">With {vData.PartnerName}</option>}
+          {vData.PartnerName && <option value="SETTLE">Split bill payback</option>}
+        </select>
         <label className="flex items-center gap-1 text-sm text-slate-600">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
         </label>
@@ -99,23 +109,24 @@ export default function TransfersPage() {
         </div>
       )}
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <h3 className="text-base font-semibold text-primary">Transfers</h3>
-          {vData.CanAdd && vData.MyWallets.some((w) => w.Type !== 'CREDIT') && !bAdding && (
-            <button
-              type="button"
-              onClick={() => (setInit(null), setAdding(true))}
-              className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-            >
+      <Collapsible
+        sTitle="Transfers"
+        sSub={`${aItems.length} in this period`}
+        bForceOpen={bAdding || bFocus}
+        aside={
+          vData.CanAdd &&
+          vData.MyWallets.some((w) => w.Type !== 'CREDIT') &&
+          !bAdding && (
+            <button type="button" onClick={() => (setInit(null), setAdding(true))} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
               + New transfer
             </button>
-          )}
-        </div>
+          )
+        }
+      >
         {vData.StartsOn && (
           <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
         )}
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="text-xs text-slate-500">
           Pay a credit card = transfer from your bank to the card. Transfers cannot be edited: void and create again.
         </p>
 
@@ -133,9 +144,14 @@ export default function TransfersPage() {
           </div>
         )}
 
-        {vData.Items.length === 0 && <p className="mt-4 text-sm text-slate-500">No transfers in this period.</p>}
-        <ul className="mt-2 divide-y divide-slate-100">
-          {vData.Items.map((v) => (
+        {aItems.length === 0 && <p className="mt-4 text-sm text-slate-500">No transfers {sType ? 'of this type ' : ''}in this period.</p>}
+        <PagedList
+          aItems={aItems}
+          sTag="ul"
+          className="mt-2 divide-y divide-slate-100"
+          sResetKey={`${vData.Period}-${sType}`}
+          bStartAll={bFocus}
+          renderItem={(v) => (
             <li key={v.TransferId} id={`trf-${v.TransferId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -170,9 +186,9 @@ export default function TransfersPage() {
                 </div>
               )}
             </li>
-          ))}
-        </ul>
-      </section>
+          )}
+        />
+      </Collapsible>
     </div>
   )
 }

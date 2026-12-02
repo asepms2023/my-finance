@@ -2,6 +2,7 @@
 # OVERVIEW - data grafik Analisa (dimuat terpisah, hanya saat bagian Analisa dibuka)
 #   a. Income vs expense per periode     b. Pengeluaran per kategori (periode ini vs lalu)
 #   c. Laju belanja harian (kumulatif)    e. Cicilan 6 periode ke depan
+#   f. Tren uang (Total & Net) dari snapshot Period Closing + posisi sekarang
 # scope "me" = user login; "kita" = berdua (transfer antar pasangan saling meniadakan)
 # =========================
 from decimal import Decimal
@@ -120,6 +121,29 @@ def debt_ahead(pDb, pUser: dict, aUsers: list, sCur: str) -> dict:
     return {"Rows": aRows}
 
 
+def wealth(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
+    """Total & Net per akhir periode (snapshot Close, bukan historis) + titik 'sekarang' (belum di-Close)."""
+    from services.overview_service import person_totals  # hindari import melingkar
+    sFrom = prd.add_months(sCur, -nPeriods)
+    vSum = {}
+    for v in pDb["MYFFAFIN_HISSNAPS"].find({"IUSERID": {"$in": [u["IUSERID"] for u in aUsers]},
+                                            "BHISTORIC": {"$ne": "Y"},
+                                            "VPERIODCD": {"$gte": sFrom, "$lt": sCur}}):
+        r = vSum.setdefault(v["VPERIODCD"], {"Total": dZERO, "Net": dZERO, "n": 0})
+        r["Total"] += to_dec(v.get("MTOTAL"))
+        r["Net"] += to_dec(v.get("MNET"))
+        r["n"] += 1
+    aCodes = sorted(c for c, r in vSum.items() if r["n"] == len(aUsers))
+    vLabels = label_map(pDb, aCodes)
+    aRows = [{"Period": c, "Label": vLabels[c], "Total": out(vSum[c]["Total"]), "Net": out(vSum[c]["Net"]),
+              "Running": False} for c in aCodes]
+    if aRows:
+        aNow = [person_totals(pDb, u) for u in aUsers]
+        aRows.append({"Period": sCur, "Label": "Now", "Total": out(sum((p["Total"] for p in aNow), dZERO)),
+                      "Net": out(sum((p["Net"] for p in aNow), dZERO)), "Running": True})
+    return aRows
+
+
 def analysis(pDb, pUser: dict, pScope: str, pPeriods: int) -> dict:
     if not prd.get_global_config(pDb).get("DGOLIVE"):
         return {"GoLive": None}
@@ -129,4 +153,4 @@ def analysis(pDb, pUser: dict, pScope: str, pPeriods: int) -> dict:
     vPace, aCats = pace_and_category(pDb, aUsers, sCur)
     return {"Scope": "kita" if len(aUsers) > 1 else "me", "Period": sCur,
             "IncomeExpense": income_expense(pDb, aUsers, sCur, nPeriods), "Pace": vPace, "Categories": aCats,
-            "Debt": debt_ahead(pDb, pUser, aUsers, sCur)}
+            "Debt": debt_ahead(pDb, pUser, aUsers, sCur), "Wealth": wealth(pDb, aUsers, sCur, nPeriods)}

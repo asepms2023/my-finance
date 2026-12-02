@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     JOB_KEY: str = ""
     FRONTEND_ORIGIN: str = "http://localhost:5173"
     APP_TIMEZONE: str = "Asia/Jakarta"
+    # Khusus tes lokal: anggap "hari ini" = tanggal ini (YYYY-MM-DD). Hanya berlaku bila MONGODB_DB=DVMYFIN
+    # dan APP_ENV=development; di production selalu diabaikan. Kosongkan setelah selesai tes.
+    TEST_TODAY: str = ""
 
     # =========================
     # VALIDASI
