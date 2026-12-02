@@ -1,0 +1,105 @@
+# =========================
+# KATEGORI (MYFFAFIN_MSTCATEGRS) - dipakai berdua, dikelola dari Users & Settings → Categories
+# - Tambah kategori INCOME / EXPENSE, ganti nama, nonaktifkan / aktifkan lagi
+# - Tidak ada hapus: kategori yang sudah dipakai tetap ada agar laporan lama utuh; yang nonaktif hilang dari pilihan
+# - Kategori sistem dikunci: "Installment" (DEBT, dipakai Installments & Bills) dan "Bank Fee" (biaya transfer)
+# - Kategori yang dipakai recurring aktif tidak bisa dinonaktifkan (konfirmasi recurring akan gagal)
+# =========================
+import re
+
+from core.audit import write_audit
+from core.sequence import next_seq
+from core.timeutil import now_utc
+from services.transaction.txn_common import TxnError
+
+sCOL = "MYFFAFIN_MSTCATEGRS"
+aTYPES = ("EXPENSE", "INCOME")
+aSYSTEM = {("Bank Fee", "EXPENSE")}
+
+
+def _locked(pCat: dict) -> bool:
+    return pCat["VCATTYPE"] == "DEBT" or (pCat["VCATNM"], pCat["VCATTYPE"]) in aSYSTEM
+
+
+def _clean_name(pName) -> str:
+    sName = " ".join(str(pName or "").split())
+    if not 2 <= len(sName) <= 40:
+        raise TxnError(422, "Category name must be 2-40 characters")
+    if re.search(r"[%*/\\<>;'\"]", sName):
+        raise TxnError(422, "Category name cannot contain % * / \\ < > ; ' \"")
+    return sName
+
+
+def _assert_unique(pDb, pName: str, pType: str, pExceptId: int | None = None) -> None:
+    vRx = {"$regex": f"^{re.escape(pName)}$", "$options": "i"}
+    vSame = pDb[sCOL].find_one({"VCATNM": vRx, "VCATTYPE": pType, "ICATID": {"$ne": pExceptId}})
+    if vSame:
+        raise TxnError(409, f"Category '{vSame['VCATNM']}' already exists")
+
+
+def _usage(pDb) -> dict:
+    vOut = {}
+    for v in pDb["MYFFAFIN_TXNTRANS"].aggregate([{"$match": {"VSTATUS": "ACTIVE"}},
+                                                 {"$group": {"_id": "$ICATID", "n": {"$sum": 1}}}]):
+        vOut[v["_id"]] = v["n"]
+    return vOut
+
+
+def list_view(pDb) -> dict:
+    vUse = _usage(pDb)
+    vRecur = {}
+    for r in pDb["MYFFAFIN_MSTRECURS"].find({"BACTIVE": "Y"}, {"ICATID": 1}):
+        vRecur[r.get("ICATID")] = vRecur.get(r.get("ICATID"), 0) + 1
+    aRows = [{"CategoryId": c["ICATID"], "Name": c["VCATNM"], "Type": c["VCATTYPE"],
+              "Active": c.get("BACTIVE") == "Y", "Used": vUse.get(c["ICATID"], 0),
+              "Recurring": vRecur.get(c["ICATID"], 0), "Locked": _locked(c)}
+             for c in pDb[sCOL].find({"VCATTYPE": {"$in": list(aTYPES)}}).sort([("VCATNM", 1)])]
+    return {"Expense": [r for r in aRows if r["Type"] == "EXPENSE"],
+            "Income": [r for r in aRows if r["Type"] == "INCOME"]}
+
+
+def create(pDb, pUser: dict, pName, pType) -> dict:
+    sType = str(pType or "").upper()
+    if sType not in aTYPES:
+        raise TxnError(422, "Type must be EXPENSE or INCOME")
+    sName = _clean_name(pName)
+    _assert_unique(pDb, sName, sType)
+    dNow = now_utc()
+    iId = next_seq(pDb, "SE_MSTCATEGRS")
+    pDb[sCOL].insert_one({"ICATID": iId, "VCATNM": sName, "VCATTYPE": sType, "BACTIVE": "Y",
+                          "DCREATED": dNow, "DUPDATED": dNow})
+    write_audit(pDb, pUser["IUSERID"], "CATEGORY_CREATED", "CATEGORY", iId, {"Name": sName, "Type": sType})
+    return {"CategoryId": iId}
+
+
+def _get(pDb, pId: int) -> dict:
+    vC = pDb[sCOL].find_one({"ICATID": pId})
+    if not vC:
+        raise TxnError(404, "Category not found")
+    if _locked(vC):
+        raise TxnError(409, f"'{vC['VCATNM']}' is used by the system and cannot be changed")
+    return vC
+
+
+def rename(pDb, pUser: dict, pId: int, pName) -> None:
+    vC = _get(pDb, pId)
+    sName = _clean_name(pName)
+    if sName == vC["VCATNM"]:
+        return
+    _assert_unique(pDb, sName, vC["VCATTYPE"], pId)
+    pDb[sCOL].update_one({"ICATID": pId}, {"$set": {"VCATNM": sName, "DUPDATED": now_utc()}})
+    write_audit(pDb, pUser["IUSERID"], "CATEGORY_RENAMED", "CATEGORY", pId, {"From": vC["VCATNM"], "To": sName})
+
+
+def set_active(pDb, pUser: dict, pId: int, pActive: bool) -> None:
+    vC = _get(pDb, pId)
+    if not pActive:
+        nRecur = pDb["MYFFAFIN_MSTRECURS"].count_documents({"ICATID": pId, "BACTIVE": "Y"})
+        if nRecur:
+            raise TxnError(409, f"'{vC['VCATNM']}' is used by {nRecur} active recurring item(s). Change them first.")
+        nLeft = pDb[sCOL].count_documents({"VCATTYPE": vC["VCATTYPE"], "BACTIVE": "Y", "ICATID": {"$ne": pId}})
+        if nLeft == 0:
+            raise TxnError(409, "Keep at least one active category of this type")
+    pDb[sCOL].update_one({"ICATID": pId}, {"$set": {"BACTIVE": "Y" if pActive else "N", "DUPDATED": now_utc()}})
+    write_audit(pDb, pUser["IUSERID"], "CATEGORY_ACTIVATED" if pActive else "CATEGORY_DEACTIVATED", "CATEGORY", pId,
+                {"Name": vC["VCATNM"]})

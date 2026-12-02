@@ -109,6 +109,7 @@ aDEFAULT_CATEGORIES = [
     ("Salary", "INCOME"), ("Bonus / THR", "INCOME"), ("Other Income", "INCOME"),
     ("Food & Dining", "EXPENSE"), ("Groceries", "EXPENSE"), ("Transportation", "EXPENSE"),
     ("Bills & Utilities", "EXPENSE"), ("Shopping", "EXPENSE"), ("Health", "EXPENSE"),
+    ("Personal Care", "EXPENSE"), ("Subscriptions", "EXPENSE"),
     ("Entertainment", "EXPENSE"), ("Household", "EXPENSE"), ("Bank Fee", "EXPENSE"),
     ("Other Expense", "EXPENSE"),
     ("Installment", "DEBT"),

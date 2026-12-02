@@ -6,6 +6,8 @@ import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import CategoryManager from './CategoryManager.jsx'
+import ExportExcel from './ExportExcel.jsx'
 import InitialSetup from './InitialSetup.jsx'
 import ReminderPreview from './ReminderPreview.jsx'
 
@@ -256,8 +258,14 @@ export default function AppSettings({ Section }) {
       <Section sTitle="Shared Settings (both of you)">
         <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} />
       </Section>
+      <Section sTitle="Categories">
+        <CategoryManager />
+      </Section>
       <Section sTitle="Email reminders: today">
         <ReminderPreview nVersion={nVersion} />
+      </Section>
+      <Section sTitle="Export to Excel">
+        <ExportExcel />
       </Section>
     </>
   )

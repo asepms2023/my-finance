@@ -53,3 +53,36 @@ export async function apiFetch(sPath, { sMethod = 'GET', vBody, bSkipAuthRedirec
   vHooks.onSuccess?.()
   return vJson.Data
 }
+
+// Unduh file (mis. Excel). Error dari server tetap berupa JSON {Status, Message}.
+export async function apiDownload(sPath, sFallbackName = 'download') {
+  let vResponse
+  try {
+    vResponse = await fetch(`/api${sPath}`, { headers: { 'X-MYF-Client': 'web' }, credentials: 'include' })
+  } catch {
+    throw new ApiError('Cannot reach server. Check your connection.', 0, null)
+  }
+  const sType = vResponse.headers.get('Content-Type') || ''
+  if (!vResponse.ok || sType.includes('application/json')) {
+    let vJson = null
+    try {
+      vJson = await vResponse.json()
+    } catch {
+      /* bukan JSON */
+    }
+    if (vResponse.status === 401) vHooks.onUnauthorized?.(vJson?.Message)
+    throw new ApiError(vJson?.Message || `Download failed (${vResponse.status})`, vResponse.status, null)
+  }
+  const sDisp = vResponse.headers.get('Content-Disposition') || ''
+  const sName = /filename="?([^";]+)"?/.exec(sDisp)?.[1] || sFallbackName
+  const vUrl = URL.createObjectURL(await vResponse.blob())
+  const vLink = document.createElement('a')
+  vLink.href = vUrl
+  vLink.download = sName
+  document.body.appendChild(vLink)
+  vLink.click()
+  vLink.remove()
+  setTimeout(() => URL.revokeObjectURL(vUrl), 1000)
+  vHooks.onSuccess?.()
+  return sName
+}
