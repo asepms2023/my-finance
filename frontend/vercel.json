@@ -6,7 +6,7 @@
       "destination": "https://my-finance-api-beta.vercel.app/api/:path*"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ]

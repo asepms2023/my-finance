@@ -34,6 +34,10 @@ export default defineConfig({
       workbox: {
         // Data keuangan TIDAK di-cache: request /api selalu langsung ke server
         navigateFallbackDenylist: [/^\/api/],
+        // Versi baru langsung aktif & cache versi lama dibersihkan (mencegah campuran file lama/baru)
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
       },
     }),
   ],
