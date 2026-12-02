@@ -48,7 +48,14 @@ def generate_items(pDb, pUserId: int | None = None) -> int:
     if pUserId:
         vFilter["IUSERID"] = pUserId
     nNew = 0
-    for vR in pDb[sCOL_R].find(vFilter):
+    aTemplates = list(pDb[sCOL_R].find(vFilter))
+    if not aTemplates or not aPeriods:
+        return 0
+    # Item yang sudah ada dibaca sekali (sebelumnya 1 query per template per periode)
+    vHave = {(v["IRECURID"], v["VPERIODCD"]) for v in pDb[sCOL_I].find(
+        {"IRECURID": {"$in": [r["IRECURID"] for r in aTemplates]},
+         "VPERIODCD": {"$in": [p["VPERIODCD"] for p in aPeriods]}}, {"IRECURID": 1, "VPERIODCD": 1})}
+    for vR in aTemplates:
         for vP in aPeriods:
             dStart, dEnd = wib_date(vP["DSTART"]), wib_date(vP["DEND"])
             dDue = _date_in_period(dStart, dEnd, vR["IDAYOFMO"])
@@ -56,7 +63,7 @@ def generate_items(pDb, pUserId: int | None = None) -> int:
                 continue
             if vR.get("DEND") and dDue > wib_date(vR["DEND"]):
                 continue
-            if pDb[sCOL_I].find_one({"IRECURID": vR["IRECURID"], "VPERIODCD": vP["VPERIODCD"]}, {"_id": 1}):
+            if (vR["IRECURID"], vP["VPERIODCD"]) in vHave:
                 continue
             try:
                 pDb[sCOL_I].insert_one({

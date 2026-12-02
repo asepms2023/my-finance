@@ -23,7 +23,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
   }
 
   return (
-    <li className={`py-3 ${v.Status === 'CANCELLED' ? 'opacity-50' : ''}`}>
+    <li id={`sched-${v.ScheduleId}`} className={`py-3 ${v.Status === 'CANCELLED' ? 'opacity-50' : ''}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">

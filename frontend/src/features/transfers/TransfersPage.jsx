@@ -4,7 +4,7 @@
 // Transfer tidak diedit: Void lalu buat ulang. Penerima transfer PARTNER juga bisa Void.
 // =========================
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
@@ -12,6 +12,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
+import useFocusTarget from '../../shared/useFocusTarget.js'
 import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 
@@ -159,7 +160,8 @@ const vTYPE = {
 }
 
 export default function TransfersPage() {
-  const [sPeriod, setPeriod] = useState('')
+  const [vParams] = useSearchParams()
+  const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
   const [bVoid, setVoid] = useState(false)
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
@@ -177,6 +179,7 @@ export default function TransfersPage() {
   }, [sPeriod, bVoid])
 
   useEffect(load, [load])
+  useFocusTarget(Boolean(vData))
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
@@ -252,7 +255,7 @@ export default function TransfersPage() {
         {vData.Items.length === 0 && <p className="mt-4 text-sm text-slate-500">No transfers in this period.</p>}
         <ul className="mt-2 divide-y divide-slate-100">
           {vData.Items.map((v) => (
-            <li key={v.TransferId} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
+            <li key={v.TransferId} id={`trf-${v.TransferId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

@@ -2,7 +2,7 @@
 // MYFFAFIN000 - LOGIN
 // =========================
 import { useState } from 'react'
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import AuthCard, { Notice, PrimaryButton } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
@@ -16,7 +16,6 @@ const vREASON = {
 
 export default function LoginPage() {
   const { vUser, login } = useAuth()
-  const vLocation = useLocation()
   const [vParams] = useSearchParams()
   const [sIdentity, setIdentity] = useState('')
   const [sPassword, setPassword] = useState('')
@@ -25,7 +24,7 @@ export default function LoginPage() {
   const [nLock, setLock] = useCountdown()
 
   if (vUser) {
-    const sTo = vUser.MustChangePassword ? '/change-password' : vLocation.state?.sFrom || '/overview'
+    const sTo = vUser.MustChangePassword ? '/change-password' : '/overview' // selalu mulai dari Overview
     return <Navigate to={sTo} replace />
   }
 

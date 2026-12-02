@@ -64,7 +64,7 @@ export default function RecurringPanel({ onChanged }) {
               <RecurringForm vOptions={vData.Options} vTpl={t} onSaved={saved} onCancel={() => setEdit(null)} />
             </li>
           ) : (
-            <li key={t.RecurringId} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${t.Active ? '' : 'opacity-50'}`}>
+            <li key={t.RecurringId} id={`recur-${t.RecurringId}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${t.Active ? '' : 'opacity-50'}`}>
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-slate-800">
                   {t.Name}

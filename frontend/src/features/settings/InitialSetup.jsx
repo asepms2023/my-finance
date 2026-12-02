@@ -1,6 +1,6 @@
 // =========================
-// INITIAL SETUP (BRD 6.10): 1 go-live, 2 dompet & saldo awal, 3 ringkasan 3 periode, 4 cicilan berjalan
-// Langkah 5 (goal & Finish Setup) menyusul bersama modul Savings Goals.
+// INITIAL SETUP (BRD 6.10): 1 go-live, 2 dompet & saldo awal, 3 ringkasan 3 periode, 4 cicilan berjalan,
+// 5 goal yang sudah berjalan, 6 Finish Setup
 // =========================
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,6 +8,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import FinishSetup from './FinishSetup.jsx'
 
 function Step({ nNo, sTitle, bDone, children }) {
   return (
@@ -183,8 +184,18 @@ export default function InitialSetup({ GoLiveForm, nVersion }) {
         )}
       </Step>
 
-      <Step nNo={5} sTitle="Savings goals & Finish Setup" bDone={false}>
-        <p className="text-sm text-slate-500">Available after the Savings Goals module is built.</p>
+      <Step nNo={5} sTitle="Savings goals already running (optional)" bDone={vSetup.Goals?.Mine > 0}>
+        <p className="text-sm text-slate-600">
+          You have <b>{vSetup.Goals?.Mine ?? 0}</b> goal(s) (personal + joint). When creating a goal before Finish Setup, fill
+          “Balance already saved before go-live”; it is recorded as history and does not reduce any wallet.{' '}
+          <Link to="/savings" className="font-semibold text-accent hover:underline">
+            Open Savings Goals →
+          </Link>
+        </p>
+      </Step>
+
+      <Step nNo={6} sTitle="Finish Setup" bDone={vSetup.SetupDone}>
+        <FinishSetup vSetup={vSetup} onDone={(vData) => (setSetup(vData), setLocal((n) => n + 1))} />
       </Step>
     </div>
   )

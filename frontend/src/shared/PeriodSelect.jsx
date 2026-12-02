@@ -1,5 +1,5 @@
 // Pilihan periode (dari go-live s.d. periode berjalan)
-export default function PeriodSelect({ aPeriods, sValue, onChange }) {
+export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel = 'upcoming · view only' }) {
   return (
     <select
       value={sValue || ''}
@@ -11,8 +11,8 @@ export default function PeriodSelect({ aPeriods, sValue, onChange }) {
         <option key={v.Code} value={v.Code}>
           {v.Label}
           {v.IsCurrent ? ' (current)' : ''}
-          {v.IsFuture ? ' (upcoming · view only)' : ''}
-          {v.Status !== 'OPEN' ? ` · ${v.Status}` : ''}
+          {v.IsFuture ? ` (${sFutureLabel})` : ''}
+          {v.Status && v.Status !== 'OPEN' ? ` · ${v.Status}` : ''}
         </option>
       ))}
     </select>

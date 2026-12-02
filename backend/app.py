@@ -12,9 +12,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.settings import get_settings
+from core import reqcache
 from core.response import res
 from core.security import cookie_params, sCOOKIE_NAME
-from routers import auth, health, installments, jobs, recurring, settings, transactions, users, wallets
+from routers import auth, budgets, goals, health, installments, jobs, recurring, settings, transactions, users, wallets
 
 # Log ke console (stdout) -> terlihat di Vercel Runtime Logs
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
@@ -83,11 +84,15 @@ def create_app() -> FastAPI:
         ):
             return res(0, "Forbidden", None, 403)
 
+        oCache = reqcache.start() if vRequest.method == "GET" else None
         try:
             vResponse = await call_next(vRequest)
         except Exception as vError:
             vLog.error(f"Unhandled | {vRequest.method} {vRequest.url.path} | {vError!r}\n{traceback.format_exc()}")
             return res(0, "Internal server error", None, 500)
+        finally:
+            if oCache is not None:
+                reqcache.stop(oCache)
 
         # Sliding session: pasang cookie baru / hapus cookie yang tidak valid
         sNewToken = getattr(vRequest.state, "sNewToken", None)
@@ -109,6 +114,8 @@ def create_app() -> FastAPI:
     vApp.include_router(transactions.router)
     vApp.include_router(installments.router)
     vApp.include_router(recurring.router)
+    vApp.include_router(goals.router)
+    vApp.include_router(budgets.router)
 
     return vApp
 

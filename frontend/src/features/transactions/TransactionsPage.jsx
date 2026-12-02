@@ -4,12 +4,13 @@
 // (Transaksi berulang & Split Bill menyusul)
 // =========================
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
+import useFocusTarget from '../../shared/useFocusTarget.js'
 import VoidAction from '../../shared/VoidAction.jsx'
 import RecurringPanel from '../recurring/RecurringPanel.jsx'
 import ToConfirmList from '../recurring/ToConfirmList.jsx'
@@ -21,13 +22,32 @@ const vSOURCE = {
   TRFFEE: 'Transfer fee',
   RECUR: 'Recurring',
   SPLIT: 'Split bill',
+  GOALSPEND: 'From savings',
+  PARTNERTRF: 'Partner transfer',
 }
+const bIn = (v) => v.Type === 'INCOME' || v.Type === 'TRANSFER_IN'
 
-function Card({ sLabel, nValue, sCls }) {
+function Card({ sLabel, nValue, sCls, children }) {
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm">
       <p className="text-xs text-slate-500">{sLabel}</p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{formatRp(nValue)}</p>
+      {children}
+    </div>
+  )
+}
+
+function Breakdown({ aRows }) {
+  const aShow = aRows.filter(([, n], i) => i === 0 || n > 0)
+  if (aShow.length < 2) return null
+  return (
+    <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+      {aShow.map(([sLabel, n]) => (
+        <p key={sLabel} className="flex justify-between gap-2">
+          <span>{sLabel}</span>
+          <span>{formatRp(n)}</span>
+        </p>
+      ))}
     </div>
   )
 }
@@ -41,7 +61,12 @@ export default function TransactionsPage() {
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [vEditing, setEditing] = useState(null) // null | 'new' | item
-  const [bRecurring, setRecurring] = useState(false)
+  const [vParams] = useSearchParams()
+  const [bRecurring, setRecurring] = useState(vParams.get('recurring') === '1')
+  const sRecurParam = vParams.get('recurring')
+  useEffect(() => {
+    if (sRecurParam === '1') setRecurring(true)
+  }, [sRecurParam])
   const [nRecurVer, setRecurVer] = useState(0)
 
   const load = useCallback(() => {
@@ -58,6 +83,7 @@ export default function TransactionsPage() {
   }, [sOwner, sPeriod, sType, bVoid])
 
   useEffect(load, [load])
+  useFocusTarget(Boolean(vData) && bRecurring)
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
@@ -115,6 +141,7 @@ export default function TransactionsPage() {
           <option value="">All types</option>
           <option value="INCOME">Income</option>
           <option value="EXPENSE">Expense</option>
+          <option value="TRANSFER">Transfers with {vData.PartnerName || 'partner'}</option>
         </select>
         <label className="flex items-center gap-1 text-sm text-slate-600">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
@@ -137,14 +164,29 @@ export default function TransactionsPage() {
         <ToConfirmList sPeriod={vData.Period} nVersion={nRecurVer} onChanged={load} />
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card sLabel="Income" nValue={vData.Summary.Income} sCls="text-success" />
-        <Card sLabel="Routine expense" nValue={vData.Summary.RoutineExpense} sCls="text-danger" />
-        <Card sLabel="Installment bills" nValue={vData.Summary.DebtExpense} sCls="text-warning" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card sLabel="Money in" nValue={vData.Summary.MoneyIn} sCls="text-success">
+          <Breakdown
+            aRows={[
+              ['Income', vData.Summary.Income],
+              [`From ${vData.PartnerName || 'partner'}`, vData.Summary.ReceivedFromPartner],
+            ]}
+          />
+        </Card>
+        <Card sLabel="Money out" nValue={vData.Summary.MoneyOut} sCls="text-danger">
+          <Breakdown
+            aRows={[
+              ['Routine expense', vData.Summary.RoutineExpense],
+              ['Installments', vData.Summary.DebtExpense],
+              ['From savings', vData.Summary.FromSavings],
+              [`To ${vData.PartnerName || 'partner'}`, vData.Summary.SentToPartner],
+            ]}
+          />
+        </Card>
         <Card
-          sLabel="Left over (income − expenses)"
-          nValue={vData.Summary.Net}
-          sCls={vData.Summary.Net < 0 ? 'text-danger' : 'text-primary'}
+          sLabel="Left over (in − out)"
+          nValue={vData.Summary.AfterTransfers}
+          sCls={vData.Summary.AfterTransfers < 0 ? 'text-danger' : 'text-primary'}
         />
       </div>
 
@@ -211,12 +253,21 @@ export default function TransactionsPage() {
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-slate-800">{v.Category || '-'}</span>
-                          {v.Source !== 'MANUAL' && (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                              🔒 {vSOURCE[v.Source] || v.Source}
-                            </span>
-                          )}
+                          <span className={`font-medium ${bIn(v) ? 'text-success' : 'text-danger'}`}>{v.Category || '-'}</span>
+                          {v.Source !== 'MANUAL' &&
+                            (v.Link ? (
+                              <Link
+                                to={v.Link.Path}
+                                title={v.Link.Label}
+                                className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-accent hover:underline"
+                              >
+                                {v.Source === 'PARTNERTRF' ? '⇄' : '🔒'} {vSOURCE[v.Source] || v.Source} ↗
+                              </Link>
+                            ) : (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                                🔒 {vSOURCE[v.Source] || v.Source}
+                              </span>
+                            ))}
                           {v.Status === 'VOID' && (
                             <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
                               VOID
@@ -229,8 +280,8 @@ export default function TransactionsPage() {
                           {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
                         </p>
                       </div>
-                      <span className={`font-semibold whitespace-nowrap ${v.Type === 'INCOME' ? 'text-success' : 'text-slate-800'}`}>
-                        {v.Type === 'INCOME' ? '+' : '−'}
+                      <span className={`font-semibold whitespace-nowrap ${bIn(v) ? 'text-success' : 'text-danger'}`}>
+                        {bIn(v) ? '+' : '−'}
                         {formatRp(v.Amount)}
                       </span>
                     </div>

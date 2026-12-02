@@ -1,0 +1,96 @@
+// =========================
+// BUDGETS & EXPENSE CAP (MYFFAFIN007) — rencana bulanan personal, Formula E + Savings Analyzer
+// =========================
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { apiFetch } from '../../shared/api.service.js'
+import { fmtDate } from '../../shared/dates.js'
+import PeriodSelect from '../../shared/PeriodSelect.jsx'
+import AllocationTable from './AllocationTable.jsx'
+import CapBreakdown from './CapBreakdown.jsx'
+import CategoryBudgets from './CategoryBudgets.jsx'
+import PlanForm from './PlanForm.jsx'
+
+export default function BudgetsPage() {
+  const [sOwner, setOwner] = useState('me')
+  const [sPeriod, setPeriod] = useState('')
+  const [vData, setData] = useState(null)
+  const [sError, setError] = useState('')
+
+  const load = useCallback(() => {
+    const sQ = new URLSearchParams({ owner: sOwner })
+    if (sPeriod) sQ.set('period', sPeriod)
+    apiFetch(`/budgets?${sQ}`)
+      .then((d) => {
+        setData(d)
+        setError('')
+      })
+      .catch((e) => setError(e.message))
+  }, [sOwner, sPeriod])
+  useEffect(load, [load])
+
+  if (sError) return <p className="rounded-xl bg-red-50 p-4 text-sm text-danger">{sError}</p>
+  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vData.GoLive)
+    return (
+      <p className="rounded-xl bg-amber-50 p-4 text-sm text-warning">
+        Set the go-live date first (<Link to="/settings" className="underline">Initial Setup</Link>).
+      </p>
+    )
+
+  const c = vData.Cap
+  const bMine = vData.Owner === 'me'
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} sFutureLabel="plan ahead" />
+        {vData.PartnerName && (
+          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
+            {[
+              ['me', 'Me'],
+              ['partner', vData.PartnerName],
+            ].map(([k, s]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setOwner(k)}
+                className={`px-3 py-2 ${sOwner === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="text-xs text-slate-500">
+          {fmtDate(vData.PeriodInfo.Start)} – {fmtDate(vData.PeriodInfo.End)}
+        </span>
+      </div>
+
+      {!bMine && <p className="text-sm text-slate-500">{vData.OwnerName}&apos;s plan (view only).</p>}
+      {bMine && !vData.Plan.Saved && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
+          This period&apos;s plan is not saved yet.{' '}
+          {vData.Plan.CopiedFrom
+            ? 'Savings target, partner transfer and category budgets are carried over from last period. Check them and press Save plan.'
+            : 'The numbers below use suggestions; check them and press Save plan.'}
+        </p>
+      )}
+      {vData.Plan.SavingsTarget === null && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
+          No savings target yet, so the Expense Cap assumes you save nothing. Pick one in the plan below.
+        </p>
+      )}
+
+      <AllocationTable vData={vData} />
+      <details className="rounded-2xl bg-white shadow-sm">
+        <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-primary">How the Expense Cap is calculated</summary>
+        <div className="px-0 pb-1">
+          <CapBreakdown c={c} vPlan={vData.Plan} bPenaltyOn={vData.PenaltyOn} />
+        </div>
+      </details>
+      <PlanForm key={`${vData.Period}-${vData.Owner}`} vData={vData} onSaved={load} />
+      <CategoryBudgets key={`cat-${vData.Period}-${vData.Owner}`} vData={vData} onSaved={load} />
+    </div>
+  )
+}

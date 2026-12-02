@@ -11,7 +11,8 @@ from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services.txn_common import (TxnError, check_date, clean_note, clean_reason, parse_date, partner_of,
                                  period_options, recording_starts)
 from services import period_service as prd
-from services.wallet_service import wallet_balances
+from services import transfer_service as trf
+from services.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL = "MYFFAFIN_TXNTRANS"
 sCOL_W = "MYFFAFIN_MSTWALLETS"
@@ -72,6 +73,12 @@ def _warnings(vDb, vW: dict) -> list[str]:
             aOut.append(f"{vW['VWALLETNM']} is over its credit limit")
     elif dBal < 0:
         aOut.append(f"{vW['VWALLETNM']} balance is now negative. Check the amount or record missing income.")
+    else:
+        dRes = reserved_by_wallet(vDb, [vW["IWALLETID"]])[vW["IWALLETID"]]
+        if dRes > 0 and dBal < dRes:
+            sRes = f"{out(dRes):,}".replace(",", ".")
+            aOut.append(f"{vW['VWALLETNM']} now holds less than the Rp {sRes} kept for savings goals. "
+                        "Withdraw from the goal (Spent) if this was paid from savings.")
     return aOut
 
 
@@ -85,7 +92,8 @@ def _own_manual(vDb, vUser: dict, iTransId: int) -> dict:
         raise TxnError(409, "Transaction is already void")
     if vT.get("VSOURCE") != "MANUAL":
         sWhere = {"INSTALLMENT": "Installments & Bills", "INSTALLPAY": "Installments & Bills", "TRFFEE": "Transfers (void the transfer)",
-                  "RECUR": "the recurring item", "SPLIT": "Split Bill"}.get(vT.get("VSOURCE"), "its module")
+                  "RECUR": "the recurring item", "SPLIT": "Split Bill",
+                  "GOALSPEND": "Savings Goals (void the withdrawal)"}.get(vT.get("VSOURCE"), "its module")
         raise TxnError(409, f"This transaction is locked. Change it from {sWhere}.")
     return vT
 
@@ -150,14 +158,15 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
 
     vWallets = {v["IWALLETID"]: v for v in vDb[sCOL_W].find({"IUSERID": iOwner})}
     vCats = {v["ICATID"]: v for v in vDb[sCOL_C].find()}
-    aDocs = list(vDb[sCOL].find(vFilter).sort([("DTRANSDT", -1), ("ITRANSID", -1)]))
+    aDocs = [] if sType == "TRANSFER" else list(vDb[sCOL].find(vFilter).sort([("DTRANSDT", -1), ("ITRANSID", -1)]))
 
     # Expense cicilan tidak memakai dompet (BRD 4.3); tampilkan status pembayarannya
     aSchedIds = [v["ISCHEDID"] for v in aDocs if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY") and v.get("ISCHEDID")]
-    vPaid = {}
-    for p in vDb["MYFFAFIN_TXNPAYMENTS"].find({"ISCHEDID": {"$in": aSchedIds}, "VSTATUS": "VALID"}):
-        vPaid.setdefault(p["ISCHEDID"], []).append(p)
-    vScheds = {v["ISCHEDID"]: v for v in vDb["MYFFAFIN_TXNSCHEDS"].find({"ISCHEDID": {"$in": aSchedIds}})}
+    vPaid, vScheds = {}, {}
+    if aSchedIds:
+        for p in vDb["MYFFAFIN_TXNPAYMENTS"].find({"ISCHEDID": {"$in": aSchedIds}, "VSTATUS": "VALID"}):
+            vPaid.setdefault(p["ISCHEDID"], []).append(p)
+        vScheds = {v["ISCHEDID"]: v for v in vDb["MYFFAFIN_TXNSCHEDS"].find({"ISCHEDID": {"$in": aSchedIds}})}
 
     def pay_label(v: dict) -> str:
         if v.get("VSOURCE") == "INSTALLPAY":  # bagian yang dibayar lebih awal: 1 pembayaran
@@ -171,7 +180,32 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         if vS.get("VPAYSTAT") == "PAID":
             return f"Paid from {sW}"
         dSum = sum((to_dec(p["MPAYAMT"]) for p in aP), dZERO)
-        return f"Partly paid (Rp {out(dSum):,} from {sW})".replace(",", ".")
+        sRp = f"{out(dSum):,}".replace(",", ".")
+        return f"Partly paid (Rp {sRp} from {sW})"
+
+    # Tautan ke modul asal transaksi yang terkunci
+    def lookup(sColl: str, sKey: str, sVal: str) -> dict:
+        aIds = [v[sKey] for v in aDocs if v.get(sKey)]
+        if not aIds:  # tidak ada transaksi dari modul itu: lewati query
+            return {}
+        return {x[sKey]: x[sVal] for x in vDb[sColl].find({sKey: {"$in": aIds}}, {sKey: 1, sVal: 1})}
+
+    vTrf = lookup("MYFFAFIN_TXNTRANSFRS", "ITRFID", "VPERIODCD")
+    vGoalOf = lookup("MYFFAFIN_TXNGOALTRXS", "IGLTRXID", "IGOALID")
+    vRecOf = lookup("MYFFAFIN_TXNRECURS", "IRECITID", "IRECURID")
+
+    def link(v: dict) -> dict | None:
+        sSrc = v.get("VSOURCE")
+        if sSrc in ("INSTALLMENT", "INSTALLPAY") and v.get("ISCHEDID") in vScheds:
+            vS = vScheds[v["ISCHEDID"]]
+            return {"Path": f"/installments?period={vS['VPERIODCD']}&focus=sched-{vS['ISCHEDID']}", "Label": "Open bill"}
+        if sSrc == "TRFFEE" and v.get("ITRFID") in vTrf:
+            return {"Path": f"/transfers?period={vTrf[v['ITRFID']]}&focus=trf-{v['ITRFID']}", "Label": "Open transfer"}
+        if sSrc == "GOALSPEND" and v.get("IGLTRXID") in vGoalOf:
+            return {"Path": f"/savings?focus=goal-{vGoalOf[v['IGLTRXID']]}", "Label": "Open goal"}
+        if sSrc == "RECUR" and v.get("IRECITID") in vRecOf:
+            return {"Path": f"/transactions?recurring=1&focus=recur-{vRecOf[v['IRECITID']]}", "Label": "Open recurring"}
+        return None
 
     aItems = []
     for v in aDocs:
@@ -185,10 +219,18 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
             "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
             "VoidReason": v.get("VVOIDRSN"),
             "CanEdit": bMine and v.get("VSOURCE") == "MANUAL" and v["VSTATUS"] == "ACTIVE",
+            "Link": link(v),
         })
 
+    # Transfer dengan pasangan: tampil di daftar, tidak dihitung sebagai income/expense
+    aTrf, dSent, dRecv = trf.partner_rows(vDb, iOwner, sPeriod, bIncludeVoid, vWallets,
+                                                 {u["IUSERID"]: u.get("VDISPNAME") or u["VUSERNAME"]
+                                                  for u in (vUser, vPartner) if u}) if sPeriod else ([], dZERO, dZERO)
+    if sType in (None, "", "TRANSFER"):
+        aItems = sorted(aItems + aTrf, key=lambda x: x["Date"], reverse=True)
+
     # Ringkasan periode (aktif saja): Income, Routine Expense, Debt Expense
-    dIncome = dRoutine = dDebt = dZERO
+    dIncome = dRoutine = dDebt = dSavings = dZERO
     for v in vDb[sCOL].find({"IUSERID": iOwner, "VPERIODCD": sPeriod, "VSTATUS": "ACTIVE"}):
         dAmt = to_dec(v["MAMOUNT"])
         if v["VTRANSTYPE"] == "INCOME":
@@ -196,6 +238,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         elif v["VTRANSTYPE"] == "EXPENSE":
             if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY"):
                 dDebt += dAmt
+            elif v.get("VSOURCE") == "GOALSPEND":
+                dSavings += dAmt  # dibelanjakan dari tabungan: tidak memotong Expense Cap
             else:
                 dRoutine += dAmt
 
@@ -216,7 +260,11 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                        "Status": vPeriodDoc["VSTATUS"], "Label": vPeriodDoc["VLABEL"]} if vPeriodDoc else None,
         "Periods": aPeriods,
         "Summary": {"Income": out(dIncome), "RoutineExpense": out(dRoutine), "DebtExpense": out(dDebt),
-                    "Net": out(dIncome - dRoutine - dDebt)},
+                    "FromSavings": out(dSavings), "TotalExpense": out(dRoutine + dDebt + dSavings), "Net": out(dIncome - dRoutine - dDebt - dSavings),
+                    # Tampilan personal: kiriman ke pasangan = uang keluar, terimaan = uang masuk
+                    "SentToPartner": out(dSent), "ReceivedFromPartner": out(dRecv),
+                    "MoneyIn": out(dIncome + dRecv), "MoneyOut": out(dRoutine + dDebt + dSavings + dSent),
+                    "AfterTransfers": out(dIncome + dRecv - dRoutine - dDebt - dSavings - dSent)},
         "Items": aItems,
         "StartsOn": recording_starts(vDb),
         "CanAdd": bWritable and not recording_starts(vDb)

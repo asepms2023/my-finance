@@ -16,6 +16,8 @@ import WalletsPage from './features/wallets/WalletsPage.jsx'
 import TransactionsPage from './features/transactions/TransactionsPage.jsx'
 import TransfersPage from './features/transfers/TransfersPage.jsx'
 import InstallmentsPage from './features/installments/InstallmentsPage.jsx'
+import GoalsPage from './features/goals/GoalsPage.jsx'
+import BudgetsPage from './features/budgets/BudgetsPage.jsx'
 
 const vPAGES = {
   '/overview': <OverviewPage />,
@@ -25,6 +27,8 @@ const vPAGES = {
   '/transactions': <TransactionsPage />,
   '/transfers': <TransfersPage />,
   '/installments': <InstallmentsPage />,
+  '/savings': <GoalsPage />,
+  '/budgets': <BudgetsPage />,
 }
 
 export default function App() {

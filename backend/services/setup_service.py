@@ -68,10 +68,14 @@ def get_setup(vDb, vUser: dict) -> dict:
 
     nMyInstalls = vDb["MYFFAFIN_MSTINSTALLS"].count_documents({"IUSERID": vUser["IUSERID"],
                                                               "VSTATUS": {"$ne": "CANCELLED"}})
+    nGoals = vDb["MYFFAFIN_MSTGOALS"].count_documents({"VSTATUS": {"$ne": "CANCELLED"}, "$or": [
+        {"VSCOPE": "JOINT"}, {"IOWNERID": vUser["IUSERID"]}]})
     return {
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,
         "SetupDone": bDone,
         "Installments": {"Mine": nMyInstalls},
+        "Goals": {"Mine": nGoals},
+        "FinishBlockers": finish_blockers(vDb),
         "PartnerName": (vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]) if vPartner else None,
         "Wallets": {"Mine": nMyWallets, "Partner": nPartnerWallets},
         "History": [{
@@ -147,3 +151,34 @@ def history_values(vDb, iUserId: int, sCode: str) -> dict | None:
         return None
     return {"Income": to_dec(vSnap.get("MINCOME")), "RoutineExpense": to_dec(vSnap.get("MROUTEXP")),
             "PartnerNet": to_dec(vSnap.get("MPARTNERNET"))}
+
+
+# =========================
+# LANGKAH 6 - FINISH SETUP
+# =========================
+def finish_blockers(pDb) -> list[str]:
+    vG = prd.get_global_config(pDb)
+    aOut = []
+    if not vG.get("DGOLIVE"):
+        aOut.append("Go-live date is not set")
+    for vU in pDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"}):
+        if not pDb["MYFFAFIN_MSTWALLETS"].find_one({"IUSERID": vU["IUSERID"], "VSTATUS": "ACTIVE"}):
+            aOut.append(f"{vU.get('VDISPNAME') or vU['VUSERNAME']} has no wallet yet")
+    return aOut
+
+
+def finish_setup(pDb, pUser: dict) -> None:
+    vG = prd.get_global_config(pDb)
+    if vG.get("BSETUPDONE") == "Y":
+        raise SetupError(409, "Initial Setup is already finished")
+    aBlock = finish_blockers(pDb)
+    if aBlock:
+        raise SetupError(409, "Cannot finish yet: " + "; ".join(aBlock))
+    pDb["MYFFAFIN_MSTCONFIGS"].update_one({"IUSERID": 0}, {"$set": {"BSETUPDONE": "Y", "DSETUPDT": now_utc()}})
+    write_audit(pDb, pUser["IUSERID"], "SETUP_FINISHED", "CONFIG", 0, {
+        "GoLive": wib_date(vG["DGOLIVE"]).isoformat(),
+        "Wallets": pDb["MYFFAFIN_MSTWALLETS"].count_documents({"VSTATUS": "ACTIVE"}),
+        "Installments": pDb["MYFFAFIN_MSTINSTALLS"].count_documents({"VSTATUS": {"$ne": "CANCELLED"}}),
+        "Goals": pDb["MYFFAFIN_MSTGOALS"].count_documents({"VSTATUS": {"$ne": "CANCELLED"}}),
+        "HistorySummaries": pDb[sCOL_SNAPS].count_documents({"BHISTORIC": "Y"}),
+    })

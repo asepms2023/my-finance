@@ -1,0 +1,254 @@
+# =========================
+# BUDGETS & EXPENSE CAP (BRD 6.6, Formula E) + SMART SAVINGS ANALYZER (Formula H.7-H.9)
+# Rencana per user per periode di MYFFAFIN_TXNPLANS:
+#   MEXPINCOME (Expected Income), MPLANTRF (Planned Partner Transfer, + terima / − kirim),
+#   MSAVETGT + VSAVEOPT (CONSERV|RECOMM|AGGRESS|CUSTOM), ABUDGETS [{ICATID, MBUDGET}]
+# Selama rencana belum disimpan, angka default dipakai untuk tampilan (tidak ditulis ke database).
+# =========================
+from datetime import timedelta
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+
+from core.audit import write_audit
+from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
+from core.reqcache import cached
+from core.sequence import next_seq
+from core.timeutil import now_utc, today_wib, wib_date
+from services import period_service as prd
+from services.installment_common import debt_plan, outstanding
+from services.plan_metrics import average_surplus, go_live_code, period_metrics, routine_by_category
+from services.txn_common import TxnError
+
+sCOL_PLAN = "MYFFAFIN_TXNPLANS"
+sCOL_R = "MYFFAFIN_MSTRECURS"
+sCOL_W = "MYFFAFIN_MSTWALLETS"
+sCOL_C = "MYFFAFIN_MSTCATEGRS"
+vOPTIONS = {"CONSERV": Decimal("0.5"), "RECOMM": Decimal("0.6"), "AGGRESS": Decimal("0.8")}
+
+
+# =========================
+# DEFAULT RENCANA
+# =========================
+def _recurring_defaults(pDb, pUserId: int, pPeriod: dict) -> tuple[Decimal | None, Decimal]:
+    """Income & partner transfer dari template recurring aktif yang berlaku di periode ini."""
+    dStart, dEnd = wib_date(pPeriod["DSTART"]), wib_date(pPeriod["DEND"])
+    vMyWallets = {w["IWALLETID"] for w in pDb[sCOL_W].find({"IUSERID": pUserId}, {"IWALLETID": 1})}
+    dIncome, bHasIncome, dTrf = dZERO, False, dZERO
+    for vR in pDb[sCOL_R].find({"BACTIVE": "Y"}):
+        if wib_date(vR["DSTART"]) > dEnd or (vR.get("DEND") and wib_date(vR["DEND"]) < dStart):
+            continue
+        dAmt = to_dec(vR["MAMOUNT"])
+        if vR["IUSERID"] == pUserId and vR["VTRANSTYPE"] == "INCOME":
+            dIncome += dAmt
+            bHasIncome = True
+        elif vR["VTRANSTYPE"] == "TRANSFER" and vR.get("VTRFTYPE") == "PARTNER":
+            if vR["IUSERID"] == pUserId:
+                dTrf -= dAmt
+            elif vR.get("ITOWLT") in vMyWallets:
+                dTrf += dAmt
+    return (dIncome if bHasIncome else None), dTrf
+
+
+def _plan_doc(pDb, pUserId: int, pCode: str) -> dict | None:
+    return cached(("plan", pUserId, pCode), lambda: pDb[sCOL_PLAN].find_one({"IUSERID": pUserId, "VPERIODCD": pCode}))
+
+
+def plan_values(pDb, pUserId: int, pCode: str) -> dict:
+    vDoc = _plan_doc(pDb, pUserId, pCode)
+    if vDoc:
+        return {"Saved": True, "ExpectedIncome": to_dec(vDoc.get("MEXPINCOME")),
+                "PlannedPartner": to_dec(vDoc.get("MPLANTRF")),
+                "SaveTarget": to_dec(vDoc["MSAVETGT"]) if vDoc.get("MSAVETGT") is not None else None,
+                "SaveOption": vDoc.get("VSAVEOPT"),
+                "Budgets": {b["ICATID"]: to_dec(b["MBUDGET"]) for b in vDoc.get("ABUDGETS") or []},
+                "IncomeFrom": "plan"}
+    # Belum disimpan: lanjutkan rencana periode sebelumnya (BRD F.4: target tabungan periode t dipakai ke depan)
+    vPrev = _plan_doc(pDb, pUserId, prd.add_months(pCode, -1))
+    vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
+    dRecInc, dRecTrf = _recurring_defaults(pDb, pUserId, vP) if vP else (None, dZERO)
+    if dRecInc is not None:
+        dInc, sFrom = dRecInc, "recurring income"
+    elif vPrev:
+        dInc, sFrom = to_dec(vPrev.get("MEXPINCOME")), "previous plan"
+    else:
+        vAvg = average_surplus(pDb, pUserId, pCode)
+        vLast = vAvg["Periods"][0] if vAvg["Periods"] and vAvg["Periods"][0]["Period"] == prd.add_months(pCode, -1) \
+            else None
+        dInc, sFrom = (vLast["Income"], "last period") if vLast else (dZERO, "none")
+    if vPrev:
+        return {"Saved": False, "ExpectedIncome": dInc,
+                "PlannedPartner": dRecTrf if dRecTrf != 0 else to_dec(vPrev.get("MPLANTRF")),
+                "SaveTarget": to_dec(vPrev["MSAVETGT"]) if vPrev.get("MSAVETGT") is not None else None,
+                "SaveOption": vPrev.get("VSAVEOPT"),
+                "Budgets": {b["ICATID"]: to_dec(b["MBUDGET"]) for b in vPrev.get("ABUDGETS") or []},
+                "IncomeFrom": sFrom, "CopiedFrom": vPrev["VPERIODCD"]}
+    return {"Saved": False, "ExpectedIncome": dInc, "PlannedPartner": dRecTrf, "SaveTarget": None,
+            "SaveOption": None, "Budgets": {}, "IncomeFrom": sFrom}
+
+
+# =========================
+# FORMULA E - EXPENSE CAP & SAFE DAILY SPEND
+# =========================
+def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 1) -> dict:
+    vPlan = plan_values(pDb, pUserId, pCode)
+    vM = period_metrics(pDb, pUserId, pCode)
+    dIncomeBasis = max(vPlan["ExpectedIncome"], vM["Income"])
+    dPartnerBasis = vPlan["PlannedPartner"] if vPlan["PlannedPartner"] != 0 else vM["PartnerNet"]
+    dDebt = debt_plan(pDb, pUserId, pCode)
+    dSave = vPlan["SaveTarget"] or dZERO
+
+    # Penalti: kelebihan belanja periode lalu (hanya jika periode lalu punya rencana tersimpan)
+    dPenalty, dPrevOver = dZERO, dZERO
+    sPrev = prd.add_months(pCode, -1)
+    if pDepth > 0 and prd.get_global_config(pDb).get("BPENALTY") == "Y" \
+            and _plan_doc(pDb, pUserId, sPrev):
+        vPrev = expense_cap(pDb, pUserId, sPrev, pDepth - 1)
+        dPrevOver = max(dZERO, vPrev["RoutineExpense"] - vPrev["Cap"])
+        dPenalty = dPrevOver
+
+    dCap = max(dZERO, dIncomeBasis + dPartnerBasis - dDebt - dSave - dPenalty)
+    dRemain = dCap - vM["RoutineExpense"]
+
+    vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
+    dToday = today_wib()
+    if not vP:
+        iDays = 0
+    elif dToday < wib_date(vP["DSTART"]):
+        iDays = (wib_date(vP["DEND"]) - wib_date(vP["DSTART"])).days + 1
+    else:
+        iDays = max(0, (wib_date(vP["DEND"]) - dToday).days + 1)
+    dDaily = dZERO if iDays <= 0 or dRemain <= 0 else (dRemain / iDays).quantize(Decimal(1), ROUND_FLOOR)
+    dBudgetTotal = sum(vPlan["Budgets"].values(), dZERO)
+    # Realisasi cicilan: dibayar di periode ini & sisa tagihan yang jatuh tempo di periode ini
+    dDebtPaid = dDebtLeft = dZERO
+    if pDepth > 0:  # hanya untuk tampilan; perhitungan penalti periode lalu tidak memerlukannya
+        dDebtPaid = sum((to_dec(x["MPAYAMT"]) for x in pDb["MYFFAFIN_TXNPAYMENTS"].find(
+            {"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "VALID"})), dZERO)
+        dDebtLeft = sum((outstanding(x) for x in pDb["MYFFAFIN_TXNSCHEDS"].find(
+            {"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}})), dZERO)
+    return {
+        "IncomeBasis": dIncomeBasis, "ActualIncome": vM["Income"], "PartnerBasis": dPartnerBasis,
+        "ActualPartner": vM["PartnerNet"], "DebtPlan": dDebt, "SaveTarget": dSave, "Penalty": dPenalty,
+        "Cap": dCap, "RoutineExpense": vM["RoutineExpense"], "Remain": dRemain, "DaysLeft": iDays,
+        "DailySafe": dDaily, "OverBy": -dRemain if dRemain < 0 else dZERO, "BudgetTotal": dBudgetTotal,
+        "BudgetGap": dCap - dBudgetTotal, "FromSavings": vM["FromSavings"], "Saved": vM["Saved"],
+        "DebtPaid": dDebtPaid, "DebtLeft": dDebtLeft,
+        "Plan": vPlan,
+    }
+
+
+# =========================
+# SMART SAVINGS ANALYZER (Formula H.7)
+# =========================
+def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
+    vAvg = average_surplus(pDb, pUserId, pCode)
+    dSurplus = max(dZERO, vAvg["AvgSurplus"] or dZERO)
+    aOpts = []
+    for sKey, dPct in vOPTIONS.items():
+        dVal = (dSurplus * dPct / 1000).quantize(Decimal(1), ROUND_HALF_UP) * 1000
+        aOpts.append({"Key": sKey, "Pct": int(dPct * 100), "Amount": out(dVal), "BelowGoals": dVal < pMinSave})
+    return {
+        "Count": vAvg["Count"], "Limited": vAvg["Limited"],
+        "Periods": [{"Period": r["Period"], "Income": out(r["Income"] + r["PartnerNet"]),
+                     "Routine": out(r["RoutineExpense"]), "Source": r["Source"]} for r in vAvg["Periods"]],
+        "AvgIncome": out(vAvg["AvgIncome"]) if vAvg["AvgIncome"] is not None else None,
+        "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
+        "AvgSurplus": out(vAvg["AvgSurplus"]) if vAvg["AvgSurplus"] is not None else None,
+        "MinSave": out(pMinSave), "Options": aOpts if vAvg["Count"] else [],
+    }
+
+
+# =========================
+# SIMPAN
+# =========================
+def editable_codes(pDb) -> list[str]:
+    """Periode yang rencananya boleh diubah: sejak go-live & dalam jendela koreksi, s.d. periode depan."""
+    vCur = prd.current_period(pDb)
+    sCur = vCur["VPERIODCD"]
+    sNext = prd.ensure_period(pDb, wib_date(vCur["DEND"]) + timedelta(days=1))["VPERIODCD"]
+    sFrom = max(prd.oldest_open_code(pDb), go_live_code(pDb) or sCur)
+    aOut = []
+    for vP in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$gte": sFrom, "$lte": sNext}, "VSTATUS": "OPEN"}):
+        aOut.append(vP["VPERIODCD"])
+    return sorted(aOut)
+
+
+def _assert_editable(pDb, pCode: str) -> None:
+    if not go_live_code(pDb):
+        raise TxnError(409, "Set the go-live date first (Users & Settings → Initial Setup)")
+    aCodes = editable_codes(pDb)
+    if pCode not in aCodes:
+        if aCodes and pCode > aCodes[-1]:
+            raise TxnError(409, "You can plan up to the next period only")
+        raise TxnError(409, f"The plan for {pCode} can no longer be changed")
+
+
+def _amount(pValue, pLabel: str, pAllowNeg: bool = False) -> Decimal:
+    try:
+        return parse_amount(pValue if pValue not in (None, "") else 0, pLabel, pAllowNeg)
+    except MoneyError as vErr:
+        raise TxnError(422, str(vErr)) from None
+
+
+def _upsert(pDb, pUserId: int, pCode: str, pSet: dict) -> None:
+    dNow = now_utc()
+    vOld = pDb[sCOL_PLAN].find_one({"IUSERID": pUserId, "VPERIODCD": pCode})
+    if vOld:
+        pDb[sCOL_PLAN].update_one({"IPLANID": vOld["IPLANID"]}, {"$set": dict(pSet, DUPDATED=dNow)})
+        return
+    vDef = plan_values(pDb, pUserId, pCode)
+    vDoc = {"IPLANID": next_seq(pDb, "SE_TXNPLANS"), "IUSERID": pUserId, "VPERIODCD": pCode,
+            "MEXPINCOME": to_d128(vDef["ExpectedIncome"]), "MPLANTRF": to_d128(vDef["PlannedPartner"]),
+            "MSAVETGT": to_d128(vDef["SaveTarget"]) if vDef["SaveTarget"] is not None else None,
+            "VSAVEOPT": vDef["SaveOption"],
+            "ABUDGETS": [{"ICATID": k, "MBUDGET": to_d128(v)} for k, v in vDef["Budgets"].items()],
+            "DCREATED": dNow, "DUPDATED": dNow}
+    vDoc.update(pSet)
+    pDb[sCOL_PLAN].insert_one(vDoc)
+
+
+def save_plan(pDb, pUser: dict, pCode: str, pIn: dict) -> None:
+    _assert_editable(pDb, pCode)
+    dInc = _amount(pIn.get("expectedIncome"), "Expected income")
+    dTrf = _amount(pIn.get("plannedPartner"), "Planned partner transfer", True)
+    sOpt = str(pIn.get("saveOption") or "CUSTOM").upper()
+    if sOpt not in (*vOPTIONS, "CUSTOM"):
+        raise TxnError(422, "Savings option is invalid")
+    dSave = _amount(pIn.get("savingsTarget"), "Savings target")
+    _upsert(pDb, pUser["IUSERID"], pCode, {"MEXPINCOME": to_d128(dInc), "MPLANTRF": to_d128(dTrf),
+                                           "MSAVETGT": to_d128(dSave), "VSAVEOPT": sOpt})
+    write_audit(pDb, pUser["IUSERID"], "PLAN_SAVED", "PLAN", None,
+                {"Period": pCode, "Income": str(dInc), "Partner": str(dTrf), "Save": str(dSave), "Option": sOpt})
+
+
+def save_budgets(pDb, pUser: dict, pCode: str, pRows: list[dict]) -> None:
+    _assert_editable(pDb, pCode)
+    vCats = {c["ICATID"]: c for c in pDb[sCOL_C].find({"VCATTYPE": "EXPENSE"})}
+    aClean, dTotal = [], dZERO
+    for vRow in pRows:
+        iCat = int(vRow.get("categoryId") or 0)
+        if iCat not in vCats:
+            raise TxnError(422, "Budgets are for expense categories only")
+        if vRow.get("amount") in (None, "", "0", 0):
+            continue
+        dAmt = _amount(vRow.get("amount"), vCats[iCat]["VCATNM"])
+        aClean.append({"ICATID": iCat, "MBUDGET": to_d128(dAmt)})
+        dTotal += dAmt
+    vCap = expense_cap(pDb, pUser["IUSERID"], pCode)
+    if dTotal > vCap["Cap"]:
+        sOver = f"{out(dTotal - vCap['Cap']):,}".replace(",", ".")
+        raise TxnError(422, f"Category budgets are Rp {sOver} over the Expense Cap. Lower some budgets first.")
+    _upsert(pDb, pUser["IUSERID"], pCode, {"ABUDGETS": aClean})
+    write_audit(pDb, pUser["IUSERID"], "BUDGET_SAVED", "PLAN", None, {"Period": pCode, "Total": str(dTotal)})
+
+
+def category_rows(pDb, pUserId: int, pCode: str, pBudgets: dict) -> list[dict]:
+    vSpent = routine_by_category(pDb, pUserId, pCode)
+    aOut = []
+    for c in pDb[sCOL_C].find({"VCATTYPE": "EXPENSE"}).sort("VCATNM", 1):
+        dB, dS = pBudgets.get(c["ICATID"]), vSpent.get(c["ICATID"], dZERO)
+        if c.get("BACTIVE") != "Y" and dB is None and dS == 0:
+            continue
+        aOut.append({"CategoryId": c["ICATID"], "Name": c["VCATNM"], "Budget": out(dB) if dB is not None else None,
+                     "Spent": out(dS), "Left": out(dB - dS) if dB is not None else None,
+                     "Over": dB is not None and dS > dB})
+    return aOut

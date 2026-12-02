@@ -90,3 +90,11 @@ def save_history(vBody: HistoryIn, vUser: dict = Depends(get_current_user)):
         setup.save_history(get_db(), vUser, [v.model_dump() for v in vBody.rows])
         return setup.get_setup(get_db(), vUser)
     return _run(act, "History saved")
+
+
+@router.post("/setup/finish")
+def finish_setup(vUser: dict = Depends(get_current_user)):
+    def act():
+        setup.finish_setup(get_db(), vUser)
+        return setup.get_setup(get_db(), vUser)
+    return _run(act, "Initial Setup finished")

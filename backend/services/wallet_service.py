@@ -28,37 +28,73 @@ class WalletError(Exception):
 # FORMULA A - SALDO DOMPET
 # Saldo = saldo awal + uang masuk - uang keluar yang benar-benar terjadi
 # =========================
-def _sum_by_wallet(vDb, sColl: str, vMatch: dict, sWalletField: str, aIds: list[int]) -> dict:
-    vMatch = dict(vMatch, **{sWalletField: {"$in": aIds}})
-    aRows = vDb[sColl].aggregate([
-        {"$match": vMatch},
-        {"$group": {"_id": f"${sWalletField}", "s": {"$sum": "$MAMOUNT" if sColl != "MYFFAFIN_TXNPAYMENTS" else "$MPAYAMT"}}},
-    ])
-    return {v["_id"]: to_dec(v["s"]) for v in aRows}
+aWALLET_EXPENSE = ("MANUAL", "TRFFEE", "RECUR", "SPLIT", "GOALSPEND")
 
 
 def wallet_balances(vDb, aWallets: list[dict]) -> dict:
+    """Formula A dalam 4 query (sebelumnya 8): transaksi, transfer, pembayaran cicilan, goal."""
     aIds = [v["IWALLETID"] for v in aWallets]
     vBal = {v["IWALLETID"]: to_dec(v.get("MINITBAL")) for v in aWallets}
     if not aIds:
         return vBal
 
-    aParts = [
-        (+1, "MYFFAFIN_TXNTRANS", {"VTRANSTYPE": "INCOME", "VSTATUS": "ACTIVE"}, "IWALLETID"),
-        (-1, "MYFFAFIN_TXNTRANS", {"VTRANSTYPE": "EXPENSE", "VSOURCE": {"$in": ["MANUAL", "TRFFEE", "RECUR", "SPLIT"]},
-                                   "VSTATUS": "ACTIVE"}, "IWALLETID"),
-        (-1, "MYFFAFIN_TXNTRANS", {"VTRANSTYPE": "ADVANCE", "VSTATUS": "ACTIVE"}, "IWALLETID"),
-        (+1, "MYFFAFIN_TXNTRANSFRS", {"VSTATUS": "ACTIVE"}, "ITOWLT"),
-        (-1, "MYFFAFIN_TXNTRANSFRS", {"VSTATUS": "ACTIVE"}, "IFROMWLT"),
-        (-1, "MYFFAFIN_TXNPAYMENTS", {"VSTATUS": "VALID"}, "IWALLETID"),
-        (-1, "MYFFAFIN_TXNGOALTRXS", {"VDIRECTION": "IN", "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}}, "IWALLETID"),
-        (+1, "MYFFAFIN_TXNGOALTRXS", {"VDIRECTION": "OUT", "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}}, "IWALLETID"),
-    ]
-    for nSign, sColl, vMatch, sField in aParts:
-        for iId, dSum in _sum_by_wallet(vDb, sColl, vMatch, sField, aIds).items():
-            if iId in vBal:
-                vBal[iId] += nSign * dSum
+    def add(iId, dAmt):
+        if iId in vBal:
+            vBal[iId] += dAmt
+
+    # 1. Income +, Expense − (sumber yang memakai dompet), Advance −
+    for v in vDb["MYFFAFIN_TXNTRANS"].aggregate([
+        {"$match": {"IWALLETID": {"$in": aIds}, "VSTATUS": "ACTIVE"}},
+        {"$group": {"_id": {"w": "$IWALLETID", "t": "$VTRANSTYPE", "s": "$VSOURCE"}, "n": {"$sum": "$MAMOUNT"}}},
+    ]):
+        k, dAmt = v["_id"], to_dec(v["n"])
+        if k["t"] == "INCOME":
+            add(k["w"], dAmt)
+        elif k["t"] == "EXPENSE" and k.get("s") in aWALLET_EXPENSE:
+            add(k["w"], -dAmt)
+        elif k["t"] == "ADVANCE":
+            add(k["w"], -dAmt)
+    # 2. Transfer: tujuan +, asal −
+    for v in vDb["MYFFAFIN_TXNTRANSFRS"].find(
+            {"VSTATUS": "ACTIVE", "$or": [{"ITOWLT": {"$in": aIds}}, {"IFROMWLT": {"$in": aIds}}]},
+            {"ITOWLT": 1, "IFROMWLT": 1, "MAMOUNT": 1}):
+        dAmt = to_dec(v["MAMOUNT"])
+        add(v.get("ITOWLT"), dAmt)
+        add(v.get("IFROMWLT"), -dAmt)
+    # 3. Pembayaran cicilan −
+    for v in vDb["MYFFAFIN_TXNPAYMENTS"].aggregate([
+        {"$match": {"IWALLETID": {"$in": aIds}, "VSTATUS": "VALID"}},
+        {"$group": {"_id": "$IWALLETID", "n": {"$sum": "$MPAYAMT"}}},
+    ]):
+        add(v["_id"], -to_dec(v["n"]))
+    # 4. Goal = transfer ke dompet tabungan (IHOLDWLT). Setoran historis tidak menggeser dompet.
+    #    Tarik MOVE: dompet tabungan -> IWALLETID; SPENT dicatat lewat expense GOALSPEND; KEEP tanpa efek.
+    for v in vDb["MYFFAFIN_TXNGOALTRXS"].find(
+            {"VSTATUS": "ACTIVE", "$or": [{"IWALLETID": {"$in": aIds}}, {"IHOLDWLT": {"$in": aIds}}]},
+            {"IWALLETID": 1, "IHOLDWLT": 1, "VDIRECTION": 1, "MAMOUNT": 1, "BHISTORIC": 1, "VOUTMODE": 1}):
+        dAmt = to_dec(v["MAMOUNT"])
+        bHist = v.get("BHISTORIC") == "Y"
+        if v["VDIRECTION"] == "IN":
+            if not bHist:
+                add(v.get("IWALLETID"), -dAmt)
+                add(v.get("IHOLDWLT"), dAmt)
+        else:
+            if v.get("VOUTMODE") == "MOVE":
+                add(v.get("IHOLDWLT"), -dAmt)
+            if not bHist:
+                add(v.get("IWALLETID"), dAmt)
     return vBal
+
+
+def reserved_by_wallet(pDb, pWalletIds: list[int], pGoalId: int | None = None) -> dict:
+    """Uang goal yang disimpan di tiap dompet (Σ setor ke dompet itu − Σ tarik dari dompet itu)."""
+    vOut = {i: dZERO for i in pWalletIds}
+    vMatch = {"IHOLDWLT": {"$in": pWalletIds}, "VSTATUS": "ACTIVE"}
+    if pGoalId is not None:
+        vMatch["IGOALID"] = pGoalId
+    for v in pDb["MYFFAFIN_TXNGOALTRXS"].find(vMatch, {"IHOLDWLT": 1, "VDIRECTION": 1, "MAMOUNT": 1}):
+        vOut[v["IHOLDWLT"]] += to_dec(v["MAMOUNT"]) * (1 if v["VDIRECTION"] == "IN" else -1)
+    return vOut
 
 
 def has_activity(vDb, iWalletId: int) -> bool:
@@ -67,7 +103,7 @@ def has_activity(vDb, iWalletId: int) -> bool:
         ("MYFFAFIN_TXNTRANS", ["IWALLETID"]),
         ("MYFFAFIN_TXNTRANSFRS", ["IFROMWLT", "ITOWLT"]),
         ("MYFFAFIN_TXNPAYMENTS", ["IWALLETID"]),
-        ("MYFFAFIN_TXNGOALTRXS", ["IWALLETID"]),
+        ("MYFFAFIN_TXNGOALTRXS", ["IWALLETID", "IHOLDWLT"]),
         ("MYFFAFIN_MSTRECURS", ["IWALLETID", "ITOWLT"]),
     ]:
         if vDb[sColl].find_one({"$or": [{f: iWalletId} for f in aFields]}, {"_id": 1}):
@@ -78,7 +114,7 @@ def has_activity(vDb, iWalletId: int) -> bool:
 # =========================
 # TAMPILAN
 # =========================
-def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False) -> dict:
+def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False, pReserved=dZERO) -> dict:
     return {
         "WalletId": vW["IWALLETID"],
         "Name": vW["VWALLETNM"],
@@ -89,6 +125,8 @@ def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False) -> dict:
         "DueDay": vW.get("IDUEDAY"),
         "Status": vW["VSTATUS"],
         "Balance": out(dBal),
+        "Reserved": out(pReserved),
+        "Free": out(dBal - pReserved),
         "OverLimit": bool(vW["VWALLETTYP"] == "CREDIT" and vW.get("MCREDITLIM") is not None
                           and -dBal > to_dec(vW["MCREDITLIM"])),
         "CanEdit": bMine,
@@ -100,19 +138,21 @@ def _summary(aRows: list[dict]) -> dict:
     aActive = [v for v in aRows if v["Status"] == "ACTIVE"]
     dLiquid = sum((to_dec(v["Balance"]) for v in aActive if v["Type"] != "CREDIT"), dZERO)
     dCredit = sum((-min(dZERO, to_dec(v["Balance"])) for v in aActive if v["Type"] == "CREDIT"), dZERO)
-    return {"Liquid": out(dLiquid), "CreditDebt": out(dCredit)}
+    dRes = sum((to_dec(v["Reserved"]) for v in aActive), dZERO)
+    return {"Liquid": out(dLiquid), "CreditDebt": out(dCredit), "Reserved": out(dRes)}
 
 
 def list_wallets(vDb, vUser: dict, bIncludeArchived: bool) -> dict:
     vFilter = {} if bIncludeArchived else {"VSTATUS": "ACTIVE"}
     aAll = list(vDb[sCOL].find(vFilter).sort([("IUSERID", 1), ("VWALLETTYP", 1), ("VWALLETNM", 1)]))
     vBal = wallet_balances(vDb, aAll)
+    vRes = reserved_by_wallet(vDb, [v["IWALLETID"] for v in aAll])
     vUsers = {v["IUSERID"]: v for v in vDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"})}
 
-    aMine = [_public(v, vBal[v["IWALLETID"]], True, has_activity(vDb, v["IWALLETID"]))
+    aMine = [_public(v, vBal[v["IWALLETID"]], True, has_activity(vDb, v["IWALLETID"]), vRes[v["IWALLETID"]])
              for v in aAll if v["IUSERID"] == vUser["IUSERID"]]
     vPartnerUser = next((v for k, v in vUsers.items() if k != vUser["IUSERID"]), None)
-    aPartner = [_public(v, vBal[v["IWALLETID"]], False) for v in aAll
+    aPartner = [_public(v, vBal[v["IWALLETID"]], False, False, vRes[v["IWALLETID"]]) for v in aAll
                 if vPartnerUser and v["IUSERID"] == vPartnerUser["IUSERID"]]
 
     vG = prd.get_global_config(vDb)
@@ -252,6 +292,10 @@ def set_archived(vDb, vUser: dict, iWalletId: int, bArchive: bool) -> None:
     if bArchive:
         if vW["VSTATUS"] == "ARCHIVED":
             return
+        dRes = reserved_by_wallet(vDb, [iWalletId])[iWalletId]
+        if dRes != 0:
+            sRp = f"Rp {out(dRes):,}".replace(",", ".")
+            raise WalletError(409, f"{sRp} of savings goals is kept here. Withdraw it to another wallet first.")
         dBal = wallet_balances(vDb, [vW])[iWalletId]
         if dBal != 0:
             sRp = f"Rp {abs(out(dBal)):,}".replace(",", ".")

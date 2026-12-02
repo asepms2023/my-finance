@@ -5,9 +5,38 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext.jsx'
-import { aMENU } from './menu.js'
+import { aMENU, aMENU_GROUPS } from './menu.js'
 
 const sKEY = 'myf_sidebar_hidden'
+const sKEY_GROUPS = 'myf_menu_collapsed'
+
+function readCollapsed() {
+  try {
+    return JSON.parse(window.localStorage.getItem(sKEY_GROUPS) || '[]')
+  } catch {
+    return []
+  }
+}
+
+function MenuItem({ vItem, onPick }) {
+  return (
+    <NavLink
+      to={vItem.sPath}
+      onClick={onPick}
+      title={vItem.sHint}
+      className={({ isActive }) =>
+        `mb-1 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm ${
+          isActive ? 'bg-accent font-semibold text-white' : 'text-slate-200 hover:bg-white/10'
+        }`
+      }
+    >
+      {vItem.nNo && (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs">{vItem.nNo}</span>
+      )}
+      <span className="min-w-0 flex-1 truncate">{vItem.sLabel}</span>
+    </NavLink>
+  )
+}
 
 function readHidden() {
   try {
@@ -20,6 +49,19 @@ function readHidden() {
 export default function AppLayout() {
   const [bMenuOpen, setMenuOpen] = useState(false)
   const [bHidden, setHidden] = useState(readHidden) // desktop saja
+  const [aCollapsed, setCollapsed] = useState(readCollapsed)
+
+  function toggleGroup(sKey) {
+    setCollapsed((a) => {
+      const aNext = a.includes(sKey) ? a.filter((k) => k !== sKey) : [...a, sKey]
+      try {
+        window.localStorage.setItem(sKEY_GROUPS, JSON.stringify(aNext))
+      } catch {
+        /* penyimpanan browser tidak tersedia */
+      }
+      return aNext
+    })
+  }
 
   function toggleMenu() {
     if (window.matchMedia('(min-width: 1024px)').matches) {
@@ -54,20 +96,25 @@ export default function AppLayout() {
       >
         <div className="flex h-16 items-center px-5 text-lg font-bold tracking-wide">MY FINANCE</div>
         <nav className="px-3 pb-6">
-          {aMENU.map((vItem) => (
-            <NavLink
-              key={vItem.sPath}
-              to={vItem.sPath}
-              onClick={() => setMenuOpen(false)}
-              className={({ isActive }) =>
-                `mb-1 block rounded-lg px-3 py-2.5 text-sm ${
-                  isActive ? 'bg-accent font-semibold text-white' : 'text-slate-200 hover:bg-white/10'
-                }`
-              }
-            >
-              {vItem.sLabel}
-            </NavLink>
-          ))}
+          {aMENU_GROUPS.map((vGroup) => {
+            const bHasActive = vGroup.aItems.some((v) => vLocation.pathname.startsWith(v.sPath))
+            const bOpen = !vGroup.sTitle || bHasActive || !aCollapsed.includes(vGroup.sKey)
+            return (
+              <div key={vGroup.sKey} className="mb-2">
+                {vGroup.sTitle && (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(vGroup.sKey)}
+                    className="flex w-full items-center gap-1 px-3 pt-3 pb-1 text-left text-xs font-semibold tracking-wider text-slate-400 uppercase hover:text-slate-200"
+                  >
+                    <span className="flex-1">{vGroup.sTitle}</span>
+                    <span className={`transition-transform ${bOpen ? 'rotate-90' : ''}`}>›</span>
+                  </button>
+                )}
+                {bOpen && vGroup.aItems.map((vItem) => <MenuItem key={vItem.sPath} vItem={vItem} onPick={() => setMenuOpen(false)} />)}
+              </div>
+            )
+          })}
         </nav>
       </aside>
 

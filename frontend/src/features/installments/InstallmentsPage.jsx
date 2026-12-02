@@ -3,11 +3,12 @@
 // Tab Bills: tagihan per periode (Confirm FLAT/ADJUSTMENT, Pay). Tab Contracts: kontrak cicilan.
 // =========================
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
+import useFocusTarget from '../../shared/useFocusTarget.js'
 import BillRow from './BillRow.jsx'
 import ContractCard from './ContractCard.jsx'
 import ContractForm from './ContractForm.jsx'
@@ -25,7 +26,8 @@ function Card({ sLabel, sValue, sCls = 'text-primary', sHint }) {
 export default function InstallmentsPage() {
   const [sTab, setTab] = useState('bills')
   const [sOwner, setOwner] = useState('me')
-  const [sPeriod, setPeriod] = useState('')
+  const [vParams] = useSearchParams()
+  const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
   const [bClosed, setClosed] = useState(false)
   const [vBills, setBills] = useState(null)
   const [vContracts, setContracts] = useState(null)
@@ -42,6 +44,7 @@ export default function InstallmentsPage() {
   }, [sOwner, sPeriod, bClosed])
 
   useEffect(load, [load])
+  useFocusTarget(Boolean(vBills && vContracts && vOptions))
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>

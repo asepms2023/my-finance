@@ -9,6 +9,7 @@ import calendar
 from datetime import date, timedelta
 
 from core.audit import write_audit
+from core.reqcache import cached
 from core.timeutil import today_wib, wib_date, wib_start
 
 sCOL_PERIODS = "MYFFAFIN_MSTPERIODS"
@@ -84,7 +85,7 @@ def make_label(pStart: date, pEnd: date) -> str:
 
 
 def get_global_config(pDb) -> dict:
-    vCfg = pDb[sCOL_CONFIGS].find_one({"IUSERID": 0})
+    vCfg = cached("cfg", lambda: pDb[sCOL_CONFIGS].find_one({"IUSERID": 0}))
     if not vCfg:
         raise PeriodError(500, "Global configuration not found. Run init_db.")
     return vCfg
@@ -134,7 +135,8 @@ def _bounds(pPeriod: dict) -> tuple[date, date]:
 def ensure_period(pDb, pDate: date) -> dict:
     """Kembalikan periode yang memuat dDate; buat periode yang belum ada (maju/mundur) tanpa celah."""
     vCol = pDb[sCOL_PERIODS]
-    vFound = vCol.find_one({"DSTART": {"$lte": wib_start(pDate)}, "DEND": {"$gte": wib_start(pDate)}})
+    vFound = cached(("prd", pDate), lambda: vCol.find_one({"DSTART": {"$lte": wib_start(pDate)},
+                                                            "DEND": {"$gte": wib_start(pDate)}}))
     if vFound:
         return vFound
 

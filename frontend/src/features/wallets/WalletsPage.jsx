@@ -128,6 +128,11 @@ function SummaryCard({ sTitle, vSummary }) {
       <p className="text-sm text-slate-500">{sTitle}</p>
       <p className="mt-1 text-xl font-bold text-primary">{formatRp(vSummary.Liquid)}</p>
       <p className="text-xs text-slate-500">Cash + bank / e-wallet</p>
+      {vSummary.Reserved > 0 && (
+        <p className="mt-1 text-xs text-slate-600">
+          incl. {formatRp(vSummary.Reserved)} kept for savings goals · free {formatRp(vSummary.Liquid - vSummary.Reserved)}
+        </p>
+      )}
       {vSummary.CreditDebt > 0 && (
         <p className="mt-2 text-sm text-danger">Credit card debt: {formatRp(vSummary.CreditDebt)}</p>
       )}
@@ -162,7 +167,14 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           {vW.Type === 'CREDIT' && vW.DueDay && ` · due day ${vW.DueDay}`}
         </p>
       </div>
-      <span className={`font-semibold ${vW.Balance < 0 ? 'text-danger' : 'text-slate-800'}`}>{formatRp(vW.Balance)}</span>
+      <span className="text-right">
+        <span className={`block font-semibold ${vW.Balance < 0 ? 'text-danger' : 'text-slate-800'}`}>{formatRp(vW.Balance)}</span>
+        {vW.Reserved !== 0 && (
+          <span className={`block text-xs ${vW.Free < 0 ? 'text-danger' : 'text-slate-500'}`}>
+            {formatRp(vW.Reserved)} for goals · free {formatRp(vW.Free)}
+          </span>
+        )}
+      </span>
       {vW.CanEdit && (
         <div className="flex w-full justify-end gap-3 text-sm sm:w-auto">
           {vW.Status === 'ACTIVE' ? (

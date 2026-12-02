@@ -203,3 +203,41 @@ def list_view(vDb, vUser: dict, sPeriod: str | None, bIncludeVoid: bool) -> dict
         "PartnerWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"]}
                            for v in aPartnerW],
     }
+
+
+# =========================
+# BARIS TRANSFER PASANGAN UNTUK HALAMAN INCOME & EXPENSE
+# Ditampilkan agar uang keluar/masuk antar pasangan terlihat, tetapi BUKAN income/expense
+# (Partner Net, Bab 4.2) supaya pengeluaran berdua tidak terhitung dua kali.
+# =========================
+def partner_rows(pDb, pOwnerId: int, pPeriod: str, pIncludeVoid: bool, pOwnerWallets: dict | None = None,
+                 pNames: dict | None = None) -> tuple[list[dict], object, object]:
+    vFilter = {"VPERIODCD": pPeriod, "VTRFTYPE": "PARTNER", "$or": [{"IUSERID": pOwnerId}, {"ITOUSERID": pOwnerId}]}
+    if not pIncludeVoid:
+        vFilter["VSTATUS"] = "ACTIVE"
+    aDocs = list(pDb[sCOL].find(vFilter))
+    if not aDocs:
+        return [], dZERO, dZERO
+    # Nama & dompet pemilik bisa dikirim dari pemanggil (sudah dibaca) agar tidak query ulang
+    vNames = pNames or {v["IUSERID"]: v.get("VDISPNAME") or v["VUSERNAME"] for v in pDb["MYFFAFIN_MSTUSERS"].find()}
+    vWallets = ({k: v["VWALLETNM"] for k, v in pOwnerWallets.items()} if pOwnerWallets is not None
+                else {v["IWALLETID"]: v["VWALLETNM"] for v in pDb["MYFFAFIN_MSTWALLETS"].find()})
+    aOut, dSent, dRecv = [], dZERO, dZERO
+    for v in aDocs:
+        bOut = v["IUSERID"] == pOwnerId
+        dAmt = to_dec(v["MAMOUNT"])
+        if v["VSTATUS"] == "ACTIVE":
+            if bOut:
+                dSent += dAmt
+            else:
+                dRecv += dAmt
+        aOut.append({
+            "TransId": f"TRF-{v['ITRFID']}", "Date": wib_date(v["DTRFDT"]).isoformat(),
+            "Type": "TRANSFER_OUT" if bOut else "TRANSFER_IN", "Amount": out(dAmt),
+            "Wallet": vWallets.get(v["IFROMWLT"] if bOut else v["ITOWLT"]),
+            "Category": f"Transfer to {vNames.get(v['ITOUSERID'])}" if bOut else f"Transfer from {vNames.get(v['IUSERID'])}",
+            "Note": v.get("VNOTE"), "Source": "PARTNERTRF", "Status": v["VSTATUS"], "VoidReason": v.get("VVOIDRSN"),
+            "CanEdit": False,
+            "Link": {"Path": f"/transfers?period={pPeriod}&focus=trf-{v['ITRFID']}", "Label": "Open transfer"},
+        })
+    return aOut, dSent, dRecv
