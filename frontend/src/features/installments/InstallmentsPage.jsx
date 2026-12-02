@@ -80,7 +80,7 @@ export default function InstallmentsPage() {
         {vBills.PartnerName && (
           <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
             {[
-              ['me', 'Mine'],
+              ['me', 'Me'],
               ['partner', vBills.PartnerName],
             ].map(([k, s]) => (
               <button

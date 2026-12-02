@@ -11,6 +11,8 @@ import { fmtDate, todayWib } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
+import RecurringPanel from '../recurring/RecurringPanel.jsx'
+import ToConfirmList from '../recurring/ToConfirmList.jsx'
 import TransactionForm from './TransactionForm.jsx'
 
 const vSOURCE = {
@@ -39,6 +41,8 @@ export default function TransactionsPage() {
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [vEditing, setEditing] = useState(null) // null | 'new' | item
+  const [bRecurring, setRecurring] = useState(false)
+  const [nRecurVer, setRecurVer] = useState(0)
 
   const load = useCallback(() => {
     const sQ = new URLSearchParams({ owner: sOwner, includeVoid: bVoid })
@@ -89,7 +93,7 @@ export default function TransactionsPage() {
         {vData.PartnerName && (
           <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
             {[
-              ['me', 'Mine'],
+              ['me', 'Me'],
               ['partner', vData.PartnerName],
             ].map(([k, s]) => (
               <button
@@ -115,7 +119,23 @@ export default function TransactionsPage() {
         <label className="flex items-center gap-1 text-sm text-slate-600">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
         </label>
+        {sOwner === 'me' && (
+          <button
+            type="button"
+            onClick={() => setRecurring(!bRecurring)}
+            className={`ml-auto rounded-lg border px-3 py-2 text-sm ${
+              bRecurring ? 'border-primary bg-primary text-white' : 'border-slate-300 bg-white text-slate-600'
+            }`}
+          >
+            ↻ Recurring
+          </button>
+        )}
       </div>
+
+      {sOwner === 'me' && bRecurring && <RecurringPanel onChanged={() => setRecurVer((n) => n + 1)} />}
+      {sOwner === 'me' && (
+        <ToConfirmList sPeriod={vData.Period} nVersion={nRecurVer} onChanged={load} />
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card sLabel="Income" nValue={vData.Summary.Income} sCls="text-success" />

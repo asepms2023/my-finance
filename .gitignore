@@ -1,15 +1,9 @@
-# =========================
-# RAHASIA (JANGAN PERNAH DI-COMMIT)
-# =========================
 .env
 .env.*
 !.env.example
 rahasia*.txt
 
-# =========================
-# DOKUMEN PRIBADI / INTERNAL
-# Repo ini PUBLIC: BRD, dokumen standar, dan file data tidak boleh ikut ter-upload
-# =========================
+
 *.docx
 *.pdf
 *.xlsx

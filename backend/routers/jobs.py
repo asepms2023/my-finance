@@ -10,6 +10,7 @@ from core.database import get_db
 from core.response import res
 from core.settings import get_settings
 from services import period_service as prd
+from services.recurring_service import generate_items
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -25,5 +26,6 @@ def daily(x_myf_job_key: str | None = Header(default=None)):
     vDb = get_db()
     vCur = prd.current_period(vDb)          # buat periode baru bila sudah berganti
     aLocked = prd.lock_old_periods(vDb)     # PROCMYFFAFINLOCKPRD
+    nRecur = generate_items(vDb)            # PROCMYFFAFINGENRECUR
     # Notifikasi jatuh tempo (PROCMYFFAFINSENDNOTIF) ditambahkan di modul Installments
-    return res(1, "Daily job done", {"CurrentPeriod": vCur["VPERIODCD"], "Locked": aLocked})
+    return res(1, "Daily job done", {"CurrentPeriod": vCur["VPERIODCD"], "Locked": aLocked, "RecurringItems": nRecur})
