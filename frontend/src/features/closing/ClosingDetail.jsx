@@ -131,9 +131,12 @@ function CloseBox({ s, onDone }) {
   if (s.CloseBlock) return <p className="rounded-xl bg-surface p-3 text-sm text-slate-600">{s.CloseBlock}.</p>
   if (!bAsk)
     return (
-      <button type="button" onClick={() => setAsk(true)} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white">
-        Close {s.Label}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setAsk(true)} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white">
+          Close {s.Label}
+        </button>
+        {s.AutoCloseOn && <span className="text-xs text-slate-500">If nobody closes it, it closes automatically on {fmtDate(s.AutoCloseOn)}.</span>}
+      </div>
     )
   return (
     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
@@ -207,7 +210,7 @@ export default function ClosingDetail({ s, onChanged }) {
       <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
         <div>
           <p className="text-sm font-medium text-slate-600">
-            {s.Status === 'LOCKED' ? 'Locked permanently' : 'Closed'}
+            {s.Status === 'LOCKED' ? 'Locked permanently' : s.AutoClosed ? 'Closed automatically (balances not checked)' : 'Closed'}
             {s.ClosedBy && ` by ${s.ClosedBy}`}
             {s.Closed && ` on ${fmtDate(s.Closed.slice(0, 10))}`}
           </p>

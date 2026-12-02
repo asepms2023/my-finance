@@ -128,7 +128,9 @@ def _undo_auto_skip(pDb, pCodes: list[str], pSession=None) -> None:
 # =========================
 # CLOSE / REOPEN
 # =========================
-def close(pDb, pUser: dict, pCode: str, pTxn) -> dict:
+def close(pDb, pUser: dict | None, pCode: str, pTxn, pAuto: bool = False) -> dict:
+    """pUser None + pAuto True = ditutup otomatis oleh job harian (closing_auto.py)."""
+    iActor = pUser["IUSERID"] if pUser else None
     vP = _period(pDb, pCode)
     sWhy = close_block(pDb, vP, go_live_code(pDb), prd.oldest_open_code(pDb))
     if sWhy:
@@ -140,10 +142,12 @@ def close(pDb, pUser: dict, pCode: str, pTxn) -> dict:
         snap.save(pDb, aDocs, pSession)
         vSkipped.update(_auto_skip(pDb, pCode, pSession))
         pDb[prd.sCOL_PERIODS].update_one({"VPERIODCD": pCode}, {"$set": {
-            "VSTATUS": "CLOSED", "ICLOSEDBY": pUser["IUSERID"], "DCLOSED": now_utc()}}, session=pSession)
+            "VSTATUS": "CLOSED", "ICLOSEDBY": iActor, "DCLOSED": now_utc(),
+            "BAUTOCLOSE": "Y" if pAuto else "N", "BAUTOACK": "N"}}, session=pSession)
 
     pTxn(work)
-    write_audit(pDb, pUser["IUSERID"], "PERIOD_CLOSED", "PERIOD", None, {"Period": pCode, "Skipped": vSkipped})
+    write_audit(pDb, iActor, "PERIOD_AUTOCLOSED" if pAuto else "PERIOD_CLOSED", "PERIOD", None,
+                {"Period": pCode, "Skipped": vSkipped})
     return {"Period": pCode, "Skipped": vSkipped}
 
 
@@ -163,7 +167,8 @@ def reopen(pDb, pUser: dict, pCode: str, pReason: str, pTxn) -> dict:
         pDb[snap.sCOL_SNAPS].delete_many({"VPERIODCD": {"$in": aCodes}, "BHISTORIC": {"$ne": "Y"}}, session=pSession)
         _undo_auto_skip(pDb, aCodes, pSession)
         pDb[prd.sCOL_PERIODS].update_many({"VPERIODCD": {"$in": aCodes}}, {"$set": {
-            "VSTATUS": "OPEN", "VREOPENRSN": sReason, "IREOPENBY": pUser["IUSERID"], "DREOPENED": now_utc()}},
+            "VSTATUS": "OPEN", "VREOPENRSN": sReason, "IREOPENBY": pUser["IUSERID"], "DREOPENED": now_utc(),
+            "BAUTOCLOSE": "N"}},
             session=pSession)
 
     pTxn(work)
@@ -207,7 +212,8 @@ def _snap_row(pDoc: dict | None) -> dict | None:
 
 
 def view(pDb, pUser: dict, pCode: str | None) -> dict:
-    from services.closing.closing_recon import recon_rows  # hindari import melingkar
+    from services.closing.closing_auto import auto_close_on, grace_days  # hindari import melingkar
+    from services.closing.closing_recon import recon_rows
     auto_close_old(pDb)
     sGo = go_live_code(pDb)
     if not sGo:
@@ -216,6 +222,7 @@ def view(pDb, pUser: dict, pCode: str | None) -> dict:
     sOldest = prd.oldest_open_code(pDb)
     aUsers = _users(pDb)
     vNames = {u["IUSERID"]: _name(u) for u in aUsers}
+    nGrace = grace_days(pDb)
     aP = list(pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$gte": sGo, "$lte": vCur["VPERIODCD"]}}).sort("VPERIODCD", -1))
     aRows = []
     for v in aP:
@@ -226,7 +233,9 @@ def view(pDb, pUser: dict, pCode: str | None) -> dict:
                       "CloseBlock": close_block(pDb, v, sGo, sOldest), "ReopenBlock": reopen_block(pDb, v, sOldest),
                       "ClosedBy": vNames.get(v.get("ICLOSEDBY")),
                       "Closed": v["DCLOSED"].isoformat() if v.get("DCLOSED") else None,
-                      "ReopenReason": v.get("VREOPENRSN"), "ReopenedBy": vNames.get(v.get("IREOPENBY"))})
+                      "ReopenReason": v.get("VREOPENRSN"), "ReopenedBy": vNames.get(v.get("IREOPENBY")),
+                      "AutoClosed": v.get("BAUTOCLOSE") == "Y",
+                      "AutoCloseOn": auto_close_on(v, nGrace).isoformat() if sStatus == "OPEN" else None})
     # Periode yang dibuka: yang diminta, atau yang berikutnya perlu di-Close, atau periode berjalan
     sSel = pCode if any(r["Code"] == pCode for r in aRows) else next(
         (r["Code"] for r in reversed(aRows) if r["Status"] == "OPEN" and not r["IsCurrent"]), vCur["VPERIODCD"])

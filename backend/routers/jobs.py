@@ -6,10 +6,12 @@ import hmac
 
 from fastapi import APIRouter, Header
 
-from core.database import get_db
+from core.database import get_db, run_txn
 from core.response import res
 from core.settings import get_settings
+from services.closing import closing_auto as ca
 from services.closing import closing_service as cs
+from services.notify import notify_service as ns
 from services.period import period_service as prd
 from services.recurring.recurring_service import generate_items
 
@@ -27,8 +29,15 @@ def daily(x_myf_job_key: str | None = Header(default=None)):
     vDb = get_db()
     vCur = prd.current_period(vDb)          # buat periode baru bila sudah berganti
     aAuto = cs.auto_close_old(vDb)          # snapshot periode lama yang tidak pernah di-Close
+    aGrace = ca.auto_close_due(vDb, run_txn)  # Period Closing otomatis setelah masa tenggang (3 / 7 hari)
     aLocked = prd.lock_old_periods(vDb)     # PROCMYFFAFINLOCKPRD
     nRecur = generate_items(vDb)            # PROCMYFFAFINGENRECUR
-    # Notifikasi jatuh tempo (PROCMYFFAFINSENDNOTIF) ditambahkan di modul Installments
-    return res(1, "Daily job done", {"CurrentPeriod": vCur["VPERIODCD"], "AutoClosed": aAuto, "Locked": aLocked,
-                                     "RecurringItems": nRecur})
+    vNotif = ns.daily_notify(vDb)           # PROCMYFFAFINSENDNOTIF: 1 email per user, hanya bila ada isi
+    return res(1, "Daily job done", {"CurrentPeriod": vCur["VPERIODCD"], "AutoClosed": aAuto + aGrace,
+                                     "Locked": aLocked, "RecurringItems": nRecur, "Emails": vNotif})
+
+
+@router.post("/daily-notify")
+def daily_notify(x_myf_job_key: str | None = Header(default=None)):
+    """Nama lama di BRD; isinya sama dengan /daily."""
+    return daily(x_myf_job_key)

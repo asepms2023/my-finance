@@ -4,7 +4,7 @@
 // (cek item -> cocokkan saldo -> tutup), atau angka tersimpan & Reopen untuk periode yang sudah ditutup.
 // =========================
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
@@ -22,7 +22,8 @@ const vBADGE = {
 export default function ClosingPage() {
   const [vData, setData] = useState(null)
   const [vPeriods, setPeriods] = useState(null) // /periods: tanggal, geser batas
-  const [sSel, setSel] = useState('')
+  const [vParams] = useSearchParams()
+  const [sSel, setSel] = useState(vParams.get('period') || '') // dari link email / Overview
   const [sError, setError] = useState('')
   const [sShift, setShift] = useState('')
   const [bBusy, setBusy] = useState(false)

@@ -9,6 +9,7 @@ import { Notice } from '../../shared/AuthCard.jsx'
 import { fmtDate } from '../../shared/dates.js'
 import TransactionForm from '../transactions/TransactionForm.jsx'
 import { rp } from './chartFormat.js'
+import ClosingBanner from './ClosingBanner.jsx'
 import MoneyCard from './MoneyCard.jsx'
 
 const AnalysisSection = lazy(() => import('./AnalysisSection.jsx')) // grafik (Recharts) dimuat belakangan
@@ -23,7 +24,7 @@ function Section({ sTitle, children, sCls = 'bg-white' }) {
 }
 
 function Today({ t, aRecent, vOptions, onAdded }) {
-  const [sAdd, setAdd] = useState('') // '' | 'EXPENSE' | 'INCOME'
+  const [sAdd, setAdd] = useState('') // '' | 'EXPENSE'
   const bOver = t.OverBy > 0
   const nSpent = Math.min(100, t.SpentPct ?? 0)
   return (
@@ -50,11 +51,9 @@ function Today({ t, aRecent, vOptions, onAdded }) {
         )}
         {vOptions?.Wallets?.length > 0 && (
           <div className="flex gap-2">
-            <button type="button" onClick={() => setAdd('INCOME')} className="rounded-lg border border-accent px-4 py-2.5 text-sm font-semibold text-accent">
-              + Income
-            </button>
-            <button type="button" onClick={() => setAdd('EXPENSE')} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white">
-              + Expense
+            {/* satu tombol: jenis (Expense / Income) dipilih di dalam form, default Expense */}
+            <button type="button" onClick={() => setAdd('EXPENSE')} className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white">
+              + Add
             </button>
           </div>
         )}
@@ -174,6 +173,7 @@ export default function OverviewPage() {
         </p>
       </div>
       <Today t={vData.Today} aRecent={vData.Recent} vOptions={vOptions} onAdded={refresh} />
+      <ClosingBanner c={vData.Attention.Closing} onChanged={refresh} />
       <Attention a={vData.Attention} />
       <MoneyCard m={vData.Money} vEF={vData.Emergency} vEFKita={vData.EmergencyKita} />
       <Suspense fallback={<Section sTitle="④ Analysis"><p className="text-sm text-slate-500">Loading charts…</p></Section>}>

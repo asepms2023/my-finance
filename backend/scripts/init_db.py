@@ -97,6 +97,9 @@ aSCHEMA = [
     ("TXNRECONS", "IRECONID", "XFARECON_PK", True, [   # cocokkan saldo saat Period Closing
         _ix("XFARECON_UK_1", ["VPERIODCD", "IWALLETID"], unique=True),
     ]),
+    ("LOGNOTIFS", "INOTIFID", "LFANOTIF_PK", True, [   # pengingat email yang sudah terkirim (anti-dobel)
+        _ix("LFANOTIF_UK_1", ["VNOTIFKEY"], unique=True),
+    ]),
 ]
 
 # =========================
@@ -171,6 +174,7 @@ def setup_global_config(vDb) -> None:
         "BPENALTY": "Y",
         "IIDLEMIN": 30,
         "ANOTIFDAYS": [3, 1, 0],
+        "IAUTOCLOSE": 3,
         "DCREATED": dNow,
         "DUPDATED": dNow,
     })

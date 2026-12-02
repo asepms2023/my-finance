@@ -7,6 +7,7 @@ import { Notice } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import InitialSetup from './InitialSetup.jsx'
+import ReminderPreview from './ReminderPreview.jsx'
 
 const aDAY_CHOICES = [7, 5, 3, 2, 1, 0]
 
@@ -46,6 +47,7 @@ function GlobalForm({ vGlobal, onSaved }) {
   const [nBuffer, setBuffer] = useState(vGlobal.BufferPct)
   const [bPenalty, setPenalty] = useState(vGlobal.Penalty)
   const [aDays, setDays] = useState(vGlobal.NotifDays)
+  const [nAutoClose, setAutoClose] = useState(vGlobal.AutoCloseDays || 3)
   const vSaver = useSaver(onSaved, 'Shared settings saved')
 
   const toggleDay = (n) => setDays((a) => (a.includes(n) ? a.filter((x) => x !== n) : [...a, n]))
@@ -59,6 +61,7 @@ function GlobalForm({ vGlobal, onSaved }) {
           bufferPct: Number(nBuffer),
           penalty: bPenalty,
           notifDays: aDays,
+          autoCloseDays: nAutoClose,
         })
       }}
       noValidate
@@ -104,6 +107,31 @@ function GlobalForm({ vGlobal, onSaved }) {
             </button>
           ))}
         </div>
+        <p className="mt-1 text-xs text-slate-500">
+          Each bill is emailed once per chosen day (choose only H-3 = one email per bill). All reminders of a day come in one
+          email at 07:00.
+        </p>
+      </div>
+      <div>
+        <span className="text-sm font-medium text-slate-700">Close the period automatically</span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[3, 7].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setAutoClose(n)}
+              className={`rounded-full border px-3 py-1 text-sm ${
+                nAutoClose === n ? 'border-accent bg-accent text-white' : 'border-slate-300 text-slate-600'
+              }`}
+            >
+              {n} days after it ends
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-slate-500">
+          If nobody closes a period, it is closed on day {nAutoClose + 1} after it ends (e.g. a period ending on 23 Dec closes on{' '}
+          {23 + nAutoClose + 1} Dec at 07:00). You can reopen it with one click to correct.
+        </p>
       </div>
       <SaveBar {...vSaver} />
     </form>
@@ -227,6 +255,9 @@ export default function AppSettings({ Section }) {
       </Section>
       <Section sTitle="Shared Settings (both of you)">
         <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} />
+      </Section>
+      <Section sTitle="Email reminders: today">
+        <ReminderPreview nVersion={nVersion} />
       </Section>
     </>
   )

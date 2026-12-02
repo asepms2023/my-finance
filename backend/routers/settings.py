@@ -20,6 +20,7 @@ class GlobalIn(BaseModel):
     bufferPct: int
     penalty: bool
     notifDays: list[int] = Field(max_length=10)
+    autoCloseDays: int = 3
 
 
 class MeIn(BaseModel):
@@ -52,7 +53,8 @@ def get_settings(vUser: dict = Depends(get_current_user)):
 @router.put("/settings/global")
 def put_global(vBody: GlobalIn, vUser: dict = Depends(get_current_user)):
     def act():
-        svc.update_global(get_db(), vUser, vBody.startDay, vBody.bufferPct, vBody.penalty, vBody.notifDays, run_txn)
+        svc.update_global(get_db(), vUser, vBody.startDay, vBody.bufferPct, vBody.penalty, vBody.notifDays, run_txn,
+                          vBody.autoCloseDays)
         return svc.get_settings_view(get_db(), vUser)
     return _run(act, "Settings saved")
 

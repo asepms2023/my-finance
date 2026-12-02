@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db, run_txn
 from core.response import res
+from services.closing import closing_auto as ca
 from services.closing import closing_recon as rc
 from services.closing import closing_service as cs
 from services.transaction.txn_common import TxnError
@@ -53,3 +54,9 @@ def post_close(sCode: str, vUser: dict = Depends(get_current_user)):
 @router.post("/{sCode}/reopen")
 def post_reopen(sCode: str, vBody: ReopenIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: cs.reopen(get_db(), vUser, sCode, vBody.reason, run_txn), "Period reopened")
+
+
+@router.post("/{sCode}/ack")
+def post_ack(sCode: str, vUser: dict = Depends(get_current_user)):
+    """Banner auto-close: angka sudah dicek dan benar."""
+    return _run(lambda: ca.acknowledge(get_db(), vUser, sCode), "Noted")

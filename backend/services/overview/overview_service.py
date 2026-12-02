@@ -13,6 +13,7 @@ from core.timeutil import today_wib, wib_date
 from services.period import period_service as prd
 from services.advisor.advisor_service import emergency_fund, money_now
 from services.budget.budget_service import expense_cap
+from services.closing.closing_auto import banners as closing_banners
 from services.goal.goal_service import goal_balances
 from services.installment.installment_common import debt_outstanding, outstanding
 from services.budget.plan_metrics import average_surplus
@@ -88,7 +89,7 @@ def _attention(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
                                                                "VMODE": "ADJUSTMENT", "VCONFSTAT": {"$ne": "CONFIRMED"},
                                                                "BHISTORIC": {"$ne": "Y"}})
     return {"Bills": aDue, "Recurring": nRecur, "SplitInbox": nSplit, "BillsToConfirm": nConfirmBills,
-            "Split": balance_view(pDb, pUser)}
+            "Split": balance_view(pDb, pUser), "Closing": closing_banners(pDb)}
 
 
 def _couple_ef(pDb, pUser: dict, vPartner: dict, sCur: str) -> dict:
