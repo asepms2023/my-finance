@@ -27,9 +27,15 @@ export default function MoneyNow({ m, nPlanLeft }) {
       <Row sLabel="All your wallets" sHint={<Link to="/wallets" className="text-accent hover:underline">cash + bank / e-wallet (Wallets)</Link>} nValue={m.Wallets} />
       <Row sLabel="Kept for savings goals" sHint="money labelled for goals" nValue={m.Goals} sSign="− " />
       <Row sLabel="Free in your wallets" nValue={m.FreeInWallets} bTotal />
-      <Row sLabel="Installment bills not paid yet" sHint="all remaining months" nValue={m.Bills} sSign="− " />
+      <Row sLabel="Installment bills due this period" sHint="not paid yet, including overdue" nValue={m.Bills} sSign="− " />
       {m.CardDebt > 0 && <Row sLabel="Credit card bills" nValue={m.CardDebt} sSign="− " />}
       <Row sLabel="Free cash" sHint="what the what-if uses when monthly income is not enough" nValue={m.FreeCash} bTotal />
+      {m.LaterBills > 0 && (
+        <p className="mt-2 rounded-lg bg-surface p-2 text-xs text-slate-600">
+          Installments in later periods: <b>{fmt(m.LaterBills)}</b>. Not deducted here: they are paid from future income and are
+          already counted in the safe limit (and in Net on the Overview).
+        </p>
+      )}
       {nPlanLeft != null && (
         <p className="mt-2 rounded-lg bg-surface p-2 text-xs text-slate-600">
           Different number, different question: this period&apos;s plan in{' '}

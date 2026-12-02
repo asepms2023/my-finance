@@ -41,20 +41,26 @@ function Result({ r }) {
       </div>
       {r.Fallback && (
         <div className={`rounded-xl p-3 text-sm ${r.Fallback.Ok ? 'bg-amber-50 text-slate-700' : 'bg-red-50 text-danger'}`}>
-          {r.Fallback.Ok ? (
-            <>
-              <p className="font-semibold text-warning">Possible, but paid from your cash, not from monthly income</p>
-              <p>
-                Over the monthly limit by {fmt(r.Fallback.Shortfall)} in total, and your free cash is {fmt(r.Fallback.FreeCash)} (wallets − goal
-                money − unpaid bills). So you can afford it, but it slowly eats your savings.
-                {Number(i.InterestTotal) > 0 &&
-                  ` Since the cash is there, paying ${fmt(Number(i.TotalToPay) - Number(i.InterestTotal))} in full avoids ${fmt(i.InterestTotal)} interest.`}
-              </p>
-            </>
-          ) : (
+          <p className={`font-semibold ${r.Fallback.Ok ? 'text-warning' : ''}`}>
+            {r.Fallback.Ok ? 'Possible, but paid from your cash, not from monthly income' : 'Your cash cannot cover the gap either'}
+          </p>
+          <div className="mt-1 space-y-0.5 text-slate-700">
             <p>
-              Free cash {fmt(r.Fallback.FreeCash)} (wallets − goal money − unpaid bills) does not cover the total shortfall of{' '}
-              {fmt(r.Fallback.Shortfall)} either.
+              New installment above the safe limit: <b>{fmt(r.Fallback.Shortfall)}</b> in total
+            </p>
+            {Number(r.Fallback.Existing) > 0 && (
+              <p>
+                + existing installments already above your debt ceiling in the same months: <b>{fmt(r.Fallback.Existing)}</b>
+              </p>
+            )}
+            <p>
+              = to be paid from cash: <b>{fmt(r.Fallback.Need)}</b> · your free cash now: <b>{fmt(r.Fallback.FreeCash)}</b> (wallets − goal money
+              − bills due this period)
+            </p>
+          </div>
+          {r.Fallback.Ok && Number(i.InterestTotal) > 0 && (
+            <p className="mt-1 text-slate-700">
+              Since the cash is there, paying {fmt(Number(i.TotalToPay) - Number(i.InterestTotal))} in full avoids {fmt(i.InterestTotal)} interest.
             </p>
           )}
         </div>

@@ -83,26 +83,33 @@ class SafeLimitCalc:
 
 # =========================
 # UANG SAYA SEKARANG (rincian bertahap, untuk dipahami)
-# Semua dompet tunai/bank − uang goal = bebas di dompet − tagihan cicilan belum lunas − tagihan kartu kredit = uang bebas
+# Prinsip akuntansi: uang bebas = aset lancar − kewajiban lancar.
+#   Kewajiban lancar  = tagihan cicilan yang jatuh tempo s.d. periode berjalan (termasuk yang telat) + tagihan kartu kredit
+#   Cicilan bulan-bulan berikutnya (LaterBills) TIDAK dikurangkan: dibayar dari gaji bulan-bulan itu dan sudah dihitung
+#   di Safe Limit (Formula F). Mengurangkannya di sini berarti menghitungnya dua kali. Tetap tampil sebagai informasi,
+#   dan tetap masuk Sisa Hutang / Net di Overview (Formula C.7).
+# Semua dompet tunai/bank − uang goal = bebas di dompet − tagihan periode ini − tagihan kartu kredit = uang bebas
 # =========================
 def money_now(pDb, pUser: dict) -> dict:
     iMe = pUser["IUSERID"]
+    sCur = prd.current_period(pDb)["VPERIODCD"]
     aAll = list(pDb["MYFFAFIN_MSTWALLETS"].find({"IUSERID": iMe, "VSTATUS": "ACTIVE"}))
     vBal = wallet_balances(pDb, aAll)
     aCash = [w for w in aAll if w["VWALLETTYP"] != "CREDIT"]
     vRes = reserved_by_wallet(pDb, [w["IWALLETID"] for w in aCash])
     dWallets = sum((vBal[w["IWALLETID"]] for w in aCash), dZERO)
     dGoals = sum(vRes.values(), dZERO)
-    dBills = sum((outstanding(v) for v in pDb[sCOL_S].find(
-        {"IUSERID": iMe, "VSTATUS": "ACTIVE", "VPAYSTAT": {"$ne": "PAID"}})), dZERO)
+    dBills = dLater = dZERO
+    for v in pDb[sCOL_S].find({"IUSERID": iMe, "VSTATUS": "ACTIVE", "VPAYSTAT": {"$ne": "PAID"}}):
+        if v.get("VPERIODCD", "") <= sCur:
+            dBills += outstanding(v)
+        else:
+            dLater += outstanding(v)
     dCards = sum((-min(dZERO, vBal[w["IWALLETID"]]) for w in aAll if w["VWALLETTYP"] == "CREDIT"), dZERO)
     return {"Wallets": dWallets, "Goals": dGoals, "FreeInWallets": dWallets - dGoals, "Bills": dBills,
-            "CardDebt": dCards, "FreeCash": dWallets - dGoals - dBills - dCards}
+            "LaterBills": dLater, "CardDebt": dCards, "FreeCash": dWallets - dGoals - dBills - dCards}
 
 
-# =========================
-# FORMULA J - EMERGENCY FUND
-# =========================
 def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
     iMe = pUser["IUSERID"]
     vPartner = partner_of(pDb, pUser)

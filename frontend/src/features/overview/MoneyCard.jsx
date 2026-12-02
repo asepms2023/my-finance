@@ -72,7 +72,7 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
           <p className="mb-1 text-xs font-semibold text-slate-500">My free cash</p>
           <Line sLabel="My wallets" nValue={m.Mine.Wallets} />
           <Line sLabel="kept for savings goals" nValue={m.Mine.Goals} sSign="− " />
-          <Line sLabel="installment bills not paid yet" nValue={m.Mine.Bills} sSign="− " />
+          <Line sLabel="installment bills due this period" nValue={m.Mine.Bills} sSign="− " />
           {m.Mine.CardDebt > 0 && <Line sLabel="credit card bills" nValue={m.Mine.CardDebt} sSign="− " />}
           <Line sLabel="Free cash" nValue={m.Mine.FreeCash} bTotal />
         </div>

@@ -92,18 +92,23 @@ def what_if(pDb, pUser: dict, pIn: dict) -> dict:
     dBuf = to_dec(prd.get_global_config(pDb).get("NBUFFERPCT"))
     dPlan = (dInstall * (1 + dBuf) if sMode == "ADJUSTMENT" else dInstall).quantize(q)
 
-    aMonths, nOver, dWorst = [], 0, None
+    aMonths, nOver, dWorst, dExisting = [], 0, None, dZERO
     for m in range(nTenor):
         sCode = prd.add_months(sStart, m)
         v = vCalc.at(sCode)
         dDiff = v["SafeLimit"] - dPlan
+        # cicilan lama yang sudah melebihi plafon di bulan itu juga harus ditutup dari uang yang ada
+        dExisting += max(dZERO, v["DebtPlan"] + v["Penalty"] - v["Ceiling"])
         if dDiff < 0:
             nOver += 1
         dWorst = dDiff if dWorst is None or dDiff < dWorst else dWorst
         aMonths.append({"No": m + 1, "Period": sCode, "SafeLimit": out(v["SafeLimit"]), "Plan": out(dPlan),
                         "Diff": out(dDiff), "Status": "PASS" if dDiff >= 0 else "OVER"})
-    # Kekurangan total di bulan-bulan OVER vs uang bebas sekarang (tidak termasuk uang goal & tagihan belum lunas)
+    # Kekurangan selama tenor yang harus ditutup dari uang yang sudah ada (bukan dari gaji bulanan):
+    #   cicilan BARU yang melebihi Safe Limit + cicilan LAMA yang sudah melebihi plafon di bulan-bulan yang sama.
+    # Dibandingkan dengan uang bebas sekarang (dompet − uang goal − tagihan periode ini − kartu kredit).
     dShort = sum((-to_dec(r["Diff"]) for r in aMonths if r["Status"] == "OVER"), dZERO)
+    dNeed = dShort + dExisting
     dFree = money_now(pDb, pUser)["FreeCash"] if dShort > 0 else None
     vLabels = label_map(pDb, [r["Period"] for r in aMonths])
     for r in aMonths:
@@ -126,6 +131,7 @@ def what_if(pDb, pUser: dict, pIn: dict) -> dict:
         "FirstOver": aFirstOver[0]["Label"] if aFirstOver else None,
         "LongTerm": nTenor > 12, "HasData": vCalc.vAvg["Count"] > 0, "Limited": vCalc.vAvg["Limited"],
         "Months": aMonths, "Cover": vCover,
-        "Fallback": {"Shortfall": out(dShort), "FreeCash": out(dFree), "Ok": dFree >= dShort}
+        "Fallback": {"Shortfall": out(dShort), "Existing": out(dExisting), "Need": out(dNeed),
+                     "FreeCash": out(dFree), "Ok": dFree >= dNeed}
         if dFree is not None else None, "Emergency": emergency_fund(pDb, pUser, vCalc.vAvg["AvgRoutine"]),
     }
