@@ -271,4 +271,7 @@ def build(pRep: dict) -> bytes:
 
 
 def file_name(pRep: dict) -> str:
-    return f"MY-FINANCE_{pRep['Code']}{'_DRAFT' if pRep['Draft'] else ''}.xlsx"
+    """Contoh: MY-FINANCE_Nov26Dec26.xlsx (periode sudah ditutup), MY-FINANCE_Nov26Dec26_DRAFT.xlsx (masih OPEN).
+    Akhiran DRAFT dipertahankan agar file sementara tidak tertukar dengan laporan final periode yang sama."""
+    sPeriod = pRep["Start"].strftime("%b%y") + pRep["End"].strftime("%b%y")
+    return f"MY-FINANCE_{sPeriod}{'_DRAFT' if pRep['Draft'] else ''}.xlsx"

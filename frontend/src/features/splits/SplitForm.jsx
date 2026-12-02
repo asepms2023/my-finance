@@ -30,7 +30,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
           total: '',
           myShare: '',
           categoryId: '',
-          walletId: vOptions.Wallets[0] ? String(vOptions.Wallets[0].WalletId) : '',
+          walletId: '', // dipilih sendiri setiap kali
           note: '',
         },
   )
@@ -105,6 +105,9 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
         <label className="block">
           <span className="text-sm font-medium text-slate-700">{vF.mode === 'ONEPAYS' ? 'Paid from' : 'My share paid from'}</span>
           <select value={vF.walletId} onChange={set('walletId')} className={sSELECT}>
+            <option value="" disabled>
+              Choose…
+            </option>
             {vOptions.Wallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
                 {w.Name} ({formatRp(w.Balance)})
