@@ -13,7 +13,7 @@ import EmergencyNote from './EmergencyNote.jsx'
 import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
 
-const vSAVE_FROM = { plan: 'from your plan', 'current plan': "this period's plan", '60% of surplus': '60% of surplus (no plan yet)' }
+const vSAVE_FROM = { plan: 'from your plan', 'current plan': "this period's plan", '60% of what is left after installments': '60% of what is left after installments (no plan yet)' }
 
 function Card({ sLabel, nValue, sHint, sCls = 'text-primary' }) {
   return (

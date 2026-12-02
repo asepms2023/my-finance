@@ -24,8 +24,23 @@ def _users(pDb, pUser: dict, pScope: str) -> list:
     return [pUser, vPartner] if pScope == "kita" and vPartner else [pUser]
 
 
+def _historic_debt(pDb, pUserIds: list, pCodes: list) -> dict:
+    """{periode: Σ cicilan lunas historis} — cicilan yang dibayar sebelum go-live (dari Initial Setup langkah 4).
+    Ringkasan riwayat hanya berisi belanja rutin TANPA cicilan, jadi cicilan ini ditambahkan agar bar
+    "Money out" sebelum go-live sebanding dengan periode sesudahnya (yang sudah termasuk cicilan)."""
+    vOut = {}
+    for v in pDb["MYFFAFIN_TXNSCHEDS"].find({"IUSERID": {"$in": pUserIds}, "VPERIODCD": {"$in": pCodes},
+                                             "BHISTORIC": "Y", "VSTATUS": "ACTIVE"},
+                                            {"VPERIODCD": 1, "MCONFAMT": 1, "MBASEAMT": 1}):
+        dAmt = to_dec(v.get("MCONFAMT") if v.get("MCONFAMT") is not None else v.get("MBASEAMT"))
+        vOut[v["VPERIODCD"]] = vOut.get(v["VPERIODCD"], dZERO) + dAmt
+    return vOut
+
+
 def income_expense(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
     sGoLive = go_live_code(pDb)
+    vHistDebt = _historic_debt(pDb, [u["IUSERID"] for u in aUsers],
+                               [prd.add_months(sCur, -k) for k in range(nPeriods)])
     aRows = []
     for k in range(nPeriods - 1, -1, -1):
         sCode = prd.add_months(sCur, -k)
@@ -39,10 +54,12 @@ def income_expense(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
                 bAny = True
             else:
                 vB = _base_values(pDb, u["IUSERID"], sCode, sGoLive)
-                if vB:  # ringkasan sebelum go-live: hanya income & pengeluaran rutin
+                if vB:  # ringkasan sebelum go-live: income & belanja rutin + cicilan lunas historis
                     dIn += vB["Income"] + vB["PartnerNet"]
                     dExp += vB["RoutineExpense"]
                     sSource, bAny = "history", True
+        if sSource == "history":
+            dExp += vHistDebt.get(sCode, dZERO)
         if bAny:
             aRows.append({"Period": sCode, "In": out(dIn), "Out": out(dExp), "Net": out(dIn - dExp),
                           "Source": sSource, "Running": sCode == sCur})

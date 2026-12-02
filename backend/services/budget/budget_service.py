@@ -140,11 +140,16 @@ def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 1) -> dict:
 # SMART SAVINGS ANALYZER (Formula H.7)
 # =========================
 def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
+    """Formula H.7 (revisi): opsi tabungan = % dari sisa SETELAH cicilan periode ini.
+    Cicilan adalah kewajiban kontrak (harus dibayar), tabungan adalah pilihan; jadi yang bisa ditabung adalah
+    rata-rata surplus (income − belanja rutin) dikurangi cicilan periode ini. Sebelumnya % diambil dari surplus
+    sebelum cicilan sehingga opsi bisa melebihi uang yang benar-benar tersisa."""
     vAvg = average_surplus(pDb, pUserId, pCode)
-    dSurplus = max(dZERO, vAvg["AvgSurplus"] or dZERO)
+    dDebt = debt_plan(pDb, pUserId, pCode)
+    dBase = max(dZERO, (vAvg["AvgSurplus"] or dZERO) - dDebt)
     aOpts = []
     for sKey, dPct in vOPTIONS.items():
-        dVal = (dSurplus * dPct / 1000).quantize(Decimal(1), ROUND_HALF_UP) * 1000
+        dVal = (dBase * dPct / 1000).quantize(Decimal(1), ROUND_HALF_UP) * 1000
         aOpts.append({"Key": sKey, "Pct": int(dPct * 100), "Amount": out(dVal), "BelowGoals": dVal < pMinSave})
     return {
         "Count": vAvg["Count"], "Limited": vAvg["Limited"],
@@ -153,6 +158,7 @@ def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
         "AvgIncome": out(vAvg["AvgIncome"]) if vAvg["AvgIncome"] is not None else None,
         "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
         "AvgSurplus": out(vAvg["AvgSurplus"]) if vAvg["AvgSurplus"] is not None else None,
+        "DebtPlan": out(dDebt), "Base": out(dBase),
         "MinSave": out(pMinSave), "Options": aOpts if vAvg["Count"] else [],
     }
 

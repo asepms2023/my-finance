@@ -26,7 +26,8 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
       <p className="text-xs text-slate-600">
         Average of {a.Count} period{a.Count > 1 ? 's' : ''}
         {a.Limited && <span className="ml-1 rounded bg-amber-50 px-1 text-warning">Limited data</span>}: income{' '}
-        {formatRp(a.AvgIncome)} − routine {formatRp(a.AvgRoutine)} = surplus <b>{formatRp(a.AvgSurplus)}</b>
+        {formatRp(a.AvgIncome)} − routine {formatRp(a.AvgRoutine)} = surplus {formatRp(a.AvgSurplus)} − installments this period{' '}
+        {formatRp(a.DebtPlan)} = <b>{formatRp(a.Base)}</b> you can save
       </p>
       <div className="grid gap-2 sm:grid-cols-3">
         {a.Options.map((o) => (
@@ -40,7 +41,7 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
             }`}
           >
             <span className="block text-xs text-slate-500">
-              {vOPT_LABEL[o.Key]} · {o.Pct}% of surplus
+              {vOPT_LABEL[o.Key]} · {o.Pct}% of what is left
             </span>
             <span className="block font-semibold text-primary">{formatRp(o.Amount)}</span>
             {o.BelowGoals && <span className="block text-xs text-warning">Below what your goals need</span>}

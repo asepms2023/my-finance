@@ -62,12 +62,14 @@ class SafeLimitCalc:
         return sum((d for sDead, d in self.aGoalAhead if sDead >= pCode), dZERO).quantize(Decimal("0.01"))
 
     def save_target(self, pCode: str) -> tuple[Decimal, str]:
-        """F.4: rencana periode itu → rencana periode berjalan → 60% surplus."""
+        """F.4: rencana periode itu → rencana periode berjalan → 60% sisa setelah cicilan."""
         if pCode in self.vSave:
             return self.vSave[pCode], "plan"
         if self.sCur in self.vSave:
             return self.vSave[self.sCur], "current plan"
-        return (max(dZERO, self.dSurplus) * dDEFAULT_SAVE).quantize(Decimal("0.01")), "60% of surplus"
+        # Belum ada rencana: 60% dari sisa SETELAH cicilan periode itu (cicilan = kewajiban, didahulukan)
+        dLeft = max(dZERO, self.dSurplus - self.vDebt.get(pCode, dZERO))
+        return (dLeft * dDEFAULT_SAVE).quantize(Decimal("0.01")), "60% of what is left after installments"
 
     def at(self, pCode: str) -> dict:
         dSave, sFrom = self.save_target(pCode)
