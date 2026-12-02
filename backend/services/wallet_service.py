@@ -9,6 +9,7 @@ from datetime import date
 
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
+from core.reqcache import cached
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services import period_service as prd
@@ -32,6 +33,12 @@ aWALLET_EXPENSE = ("MANUAL", "TRFFEE", "RECUR", "SPLIT", "GOALSPEND")
 
 
 def wallet_balances(vDb, aWallets: list[dict]) -> dict:
+    """Formula A. Dalam satu request GET, dompet yang sama tidak dihitung dua kali (cache per request)."""
+    aKey = ("wb", tuple(sorted(v["IWALLETID"] for v in aWallets)))
+    return dict(cached(aKey, lambda: _wallet_balances(vDb, aWallets)))
+
+
+def _wallet_balances(vDb, aWallets: list[dict]) -> dict:
     """Formula A dalam 4 query (sebelumnya 8): transaksi, transfer, pembayaran cicilan, goal."""
     aIds = [v["IWALLETID"] for v in aWallets]
     vBal = {v["IWALLETID"]: to_dec(v.get("MINITBAL")) for v in aWallets}

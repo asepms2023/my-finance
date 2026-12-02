@@ -1,0 +1,132 @@
+# =========================
+# OVERVIEW - data grafik Analisa (dimuat terpisah, hanya saat bagian Analisa dibuka)
+#   a. Income vs expense per periode     b. Pengeluaran per kategori (periode ini vs lalu)
+#   c. Laju belanja harian (kumulatif)    e. Cicilan 6 periode ke depan
+# scope "me" = user login; "kita" = berdua (transfer antar pasangan saling meniadakan)
+# =========================
+from decimal import Decimal
+
+from core.money import dZERO, out, to_dec
+from core.timeutil import today_wib, wib_date
+from services import period_service as prd
+from services.advisor_service import SafeLimitCalc, _ending_in, debt_plan_map, label_map
+from services.budget_service import expense_cap
+from services.plan_metrics import _base_values, aROUTINE, go_live_code, period_metrics
+from services.txn_common import partner_of
+
+nMAX_PERIODS = 24
+nDEBT_AHEAD = 6
+
+
+def _users(pDb, pUser: dict, pScope: str) -> list:
+    vPartner = partner_of(pDb, pUser)
+    return [pUser, vPartner] if pScope == "kita" and vPartner else [pUser]
+
+
+def income_expense(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
+    sGoLive = go_live_code(pDb)
+    aRows = []
+    for k in range(nPeriods - 1, -1, -1):
+        sCode = prd.add_months(sCur, -k)
+        dIn = dExp = dZERO
+        sSource, bAny = "recorded", False
+        for u in aUsers:
+            if sGoLive and sCode >= sGoLive:
+                vM = period_metrics(pDb, u["IUSERID"], sCode)
+                dIn += vM["Income"] + vM["PartnerNet"]
+                dExp += vM["RoutineExpense"] + vM["DebtExpense"] + vM["FromSavings"]
+                bAny = True
+            else:
+                vB = _base_values(pDb, u["IUSERID"], sCode, sGoLive)
+                if vB:  # ringkasan sebelum go-live: hanya income & pengeluaran rutin
+                    dIn += vB["Income"] + vB["PartnerNet"]
+                    dExp += vB["RoutineExpense"]
+                    sSource, bAny = "history", True
+        if bAny:
+            aRows.append({"Period": sCode, "In": out(dIn), "Out": out(dExp), "Net": out(dIn - dExp),
+                          "Source": sSource, "Running": sCode == sCur})
+    vLabels = label_map(pDb, [r["Period"] for r in aRows])
+    for r in aRows:
+        r["Label"] = vLabels[r["Period"]]
+    return aRows
+
+
+def _daily_routine(pDb, aIds: list, sCode: str, dStart) -> tuple[dict, dict]:
+    vDay, vCat = {}, {}
+    for v in pDb["MYFFAFIN_TXNTRANS"].find({"IUSERID": {"$in": aIds}, "VPERIODCD": sCode, "VSTATUS": "ACTIVE",
+                                           "VTRANSTYPE": "EXPENSE", "VSOURCE": {"$in": list(aROUTINE)}},
+                                          {"DTRANSDT": 1, "MAMOUNT": 1, "ICATID": 1}):
+        nDay = (wib_date(v["DTRANSDT"]) - dStart).days + 1
+        dAmt = to_dec(v["MAMOUNT"])
+        vDay[nDay] = vDay.get(nDay, dZERO) + dAmt
+        vCat.setdefault(v.get("ICATID"), {})
+        vCat[v.get("ICATID")][nDay] = vCat[v.get("ICATID")].get(nDay, dZERO) + dAmt
+    return vDay, vCat
+
+
+def pace_and_category(pDb, aUsers: list, sCur: str) -> tuple[dict, list]:
+    aIds = [u["IUSERID"] for u in aUsers]
+    vCur = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sCur})
+    sPrev = prd.add_months(sCur, -1)
+    vPrev = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPrev})
+    dCurStart = wib_date(vCur["DSTART"])
+    nDays = (wib_date(vCur["DEND"]) - dCurStart).days + 1
+    nToday = min(nDays, (today_wib() - dCurStart).days + 1)
+    vDayNow, vCatNow = _daily_routine(pDb, aIds, sCur, dCurStart)
+    bPrev = bool(vPrev) and (go_live_code(pDb) or sCur) <= sPrev
+    vDayPrev, vCatPrev = _daily_routine(pDb, aIds, sPrev, wib_date(vPrev["DSTART"])) if bPrev else ({}, {})
+    nPrevDays = (wib_date(vPrev["DEND"]) - wib_date(vPrev["DSTART"])).days + 1 if bPrev else 0
+
+    aDays, dNow, dPrev = [], dZERO, dZERO
+    for d in range(1, max(nDays, nPrevDays) + 1):
+        dNow += vDayNow.get(d, dZERO)
+        dPrev += vDayPrev.get(d, dZERO)
+        aDays.append({"Day": d, "This": out(dNow) if d <= nToday else None,
+                      "Last": out(dPrev) if bPrev and d <= nPrevDays else None})
+    dCap = sum((expense_cap(pDb, i, sCur)["Cap"] for i in aIds), dZERO)
+    dPrevSame = sum((v for d, v in vDayPrev.items() if d <= nToday), dZERO)
+    vPace = {"Days": aDays, "Today": nToday, "Cap": out(dCap), "HasLast": bPrev,
+             "ThisToDate": out(dNow if nToday >= nDays else sum((v for d, v in vDayNow.items() if d <= nToday), dZERO)),
+             "LastToDate": out(dPrevSame) if bPrev else None}
+
+    vNames = {c["ICATID"]: c["VCATNM"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find()}
+    aCats = []
+    for iCat in set(vCatNow) | set(vCatPrev):
+        dThis = sum((v for d, v in vCatNow.get(iCat, {}).items() if d <= nToday), dZERO)
+        dSame = sum((v for d, v in vCatPrev.get(iCat, {}).items() if d <= nToday), dZERO)
+        dFull = sum(vCatPrev.get(iCat, {}).values(), dZERO)
+        aCats.append({"Category": vNames.get(iCat, "Other"), "This": out(dThis), "LastSameDay": out(dSame),
+                      "LastFull": out(dFull),
+                      "ChangePct": out(((dThis - dSame) / dSame * 100).quantize(Decimal("0.1"))) if dSame > 0 else None})
+    aCats.sort(key=lambda r: (r["This"], r["LastFull"]), reverse=True)
+    return vPace, aCats
+
+
+def debt_ahead(pDb, pUser: dict, aUsers: list, sCur: str) -> dict:
+    aCodes = [prd.add_months(sCur, k) for k in range(nDEBT_AHEAD)]
+    vMaps = [debt_plan_map(pDb, u["IUSERID"]) for u in aUsers]
+    vEnd = {}
+    for u in aUsers:
+        for sCode, aNames in _ending_in(pDb, u["IUSERID"]).items():
+            vEnd.setdefault(sCode, []).extend(aNames)
+    vCalc = SafeLimitCalc(pDb, pUser["IUSERID"]) if len(aUsers) == 1 else None
+    vLabels = label_map(pDb, aCodes)
+    aRows = []
+    for sCode in aCodes:
+        aRows.append({"Period": sCode, "Label": vLabels[sCode],
+                      "Debt": out(sum((m.get(sCode, dZERO) for m in vMaps), dZERO)),
+                      "Ceiling": out(vCalc.at(sCode)["Ceiling"]) if vCalc and vCalc.vAvg["Count"] else None,
+                      "Ending": vEnd.get(sCode, [])})
+    return {"Rows": aRows}
+
+
+def analysis(pDb, pUser: dict, pScope: str, pPeriods: int) -> dict:
+    if not prd.get_global_config(pDb).get("DGOLIVE"):
+        return {"GoLive": None}
+    sCur = prd.current_period(pDb)["VPERIODCD"]
+    aUsers = _users(pDb, pUser, pScope)
+    nPeriods = max(3, min(nMAX_PERIODS, int(pPeriods or 12)))
+    vPace, aCats = pace_and_category(pDb, aUsers, sCur)
+    return {"Scope": "kita" if len(aUsers) > 1 else "me", "Period": sCur,
+            "IncomeExpense": income_expense(pDb, aUsers, sCur, nPeriods), "Pace": vPace, "Categories": aCats,
+            "Debt": debt_ahead(pDb, pUser, aUsers, sCur)}

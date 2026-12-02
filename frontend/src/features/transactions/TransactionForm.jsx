@@ -7,7 +7,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 
-export default function TransactionForm({ vOptions, vItem, sDefaultDate, onSaved, onCancel }) {
+export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onCancel }) {
   const toast = useToast()
   const [vForm, setForm] = useState(() =>
     vItem
@@ -20,7 +20,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, onSaved
           note: vItem.Note || '',
         }
       : {
-          type: 'EXPENSE',
+          type: sDefaultType,
           date: sDefaultDate || todayWib(),
           walletId: vOptions.Wallets[0] ? String(vOptions.Wallets[0].WalletId) : '',
           categoryId: '',
