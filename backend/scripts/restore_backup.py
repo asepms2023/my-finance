@@ -44,7 +44,7 @@ def _open_source(pPath: Path) -> dict:
 def read_backup(pPath: Path) -> tuple[dict, dict]:
     vFiles = _open_source(pPath)
     if "manifest.json" not in vFiles:
-        raise SystemExit("manifest.json not found: this is not a MY FINANCE backup.")
+        raise SystemExit("manifest.json not found: this is not a myfinaa backup.")
     vManifest = json.loads(vFiles["manifest.json"])
     vData = {}
     for sName in vManifest["Collections"]:

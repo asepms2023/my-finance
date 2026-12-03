@@ -109,7 +109,7 @@ def build(pRep: dict) -> bytes:
     b = _Book(vBuf)
 
     # Summary: baris = angka, kolom = Asep / Anti / Kita
-    ws = b.sheet("Summary", pRep, "MY FINANCE · Summary")
+    ws = b.sheet("Summary", pRep, "myfinaa · Summary")
     nRow = 4
     ws.write(nRow, 0, "", b.head)
     ws.set_column(0, 0, 36)
@@ -271,7 +271,7 @@ def build(pRep: dict) -> bytes:
 
 
 def file_name(pRep: dict) -> str:
-    """Contoh: MY-FINANCE_Nov26Dec26.xlsx (periode sudah ditutup), MY-FINANCE_Nov26Dec26_DRAFT.xlsx (masih OPEN).
+    """Contoh: myfinaa_Nov26Dec26.xlsx (periode sudah ditutup), myfinaa_Nov26Dec26_DRAFT.xlsx (masih OPEN).
     Akhiran DRAFT dipertahankan agar file sementara tidak tertukar dengan laporan final periode yang sama."""
     sPeriod = pRep["Start"].strftime("%b%y") + pRep["End"].strftime("%b%y")
-    return f"MY-FINANCE_{sPeriod}{'_DRAFT' if pRep['Draft'] else ''}.xlsx"
+    return f"myfinaa_{sPeriod}{'_DRAFT' if pRep['Draft'] else ''}.xlsx"

@@ -1,5 +1,5 @@
 # =========================
-# MY FINANCE API (MYFFAFIN) - ENTRYPOINT
+# myfinaa API (MYFFAFIN) - ENTRYPOINT
 # Vercel mencari file app.py dengan variabel top-level "app".
 # Lokal: uvicorn app:app --reload
 # =========================
@@ -32,7 +32,7 @@ def create_app() -> FastAPI:
 
     # Dokumentasi API (/api/docs) hanya aktif di development
     vApp = FastAPI(
-        title="MY FINANCE API",
+        title="myfinaa API",
         version="0.1.0",
         docs_url=None if bIsProd else "/api/docs",
         redoc_url=None,

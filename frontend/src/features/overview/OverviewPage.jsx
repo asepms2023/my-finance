@@ -160,7 +160,7 @@ export default function OverviewPage() {
   if (!vData.GoLive)
     return (
       <Notice sType="warn">
-        Welcome to MY FINANCE. Start with <Link to="/settings" className="underline">Users &amp; Settings → Initial Setup</Link>.
+        Welcome to myfinaa. Start with <Link to="/settings" className="underline">Users &amp; Settings → Initial Setup</Link>.
       </Notice>
     )
 

@@ -20,7 +20,7 @@ export default function ExportExcel() {
   async function download() {
     setBusy(true)
     try {
-      const sName = await apiDownload(`/export/${sCode}`, `MY-FINANCE_${sCode}.xlsx`)
+      const sName = await apiDownload(`/export/${sCode}`, `myfinaa_${sCode}.xlsx`)
       toast.success(`Downloaded ${sName}`)
     } catch (e) {
       toast.error(e.message)

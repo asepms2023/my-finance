@@ -70,16 +70,16 @@ def send_reminder(pDb, pUser: dict) -> dict:
     dOwed = to_dec(vInfo["Owed"])
     sUrl = get_settings().FRONTEND_ORIGIN.rstrip("/")
     sTotal = f"In total you owe {sMe} {rp(dOwed)}." if dOwed > 0 else ""
-    sText = (f"Hi {sThey},\n\n{sMe} sent you a reminder about split bills in MY FINANCE:\n\n"
+    sText = (f"Hi {sThey},\n\n{sMe} sent you a reminder about split bills in myfinaa:\n\n"
              + "\n".join(f"- {s}" for s in aLines)
-             + f"\n\n{sTotal}\nOpen MY FINANCE: {sUrl}/transactions?splits=1\n")
-    sHtml = (f"<p>Hi {sThey},</p><p>{sMe} sent you a reminder about split bills in MY FINANCE:</p><ul>"
+             + f"\n\n{sTotal}\nOpen myfinaa: {sUrl}/transactions?splits=1\n")
+    sHtml = (f"<p>Hi {sThey},</p><p>{sMe} sent you a reminder about split bills in myfinaa:</p><ul>"
              + "".join(f"<li>{s}</li>" for s in aLines) + "</ul>"
              + (f"<p><b>{sTotal}</b></p>" if sTotal else "")
              + f"<p><a href='{sUrl}/transactions?splits=1' style='background:#3B82F6;color:#fff;padding:10px 16px;"
-             "border-radius:8px;text-decoration:none'>Open MY FINANCE</a></p>")
+             "border-radius:8px;text-decoration:none'>Open myfinaa</a></p>")
     try:
-        send_mail(vPartner["VEMAILPRI"], f"MY FINANCE - Split bill reminder from {sMe}", sText, sHtml)
+        send_mail(vPartner["VEMAILPRI"], f"myfinaa - Split bill reminder from {sMe}", sText, sHtml)
     except MailError as vErr:
         raise TxnError(503, "Email service is unavailable. Please try again later.") from vErr
     write_audit(pDb, pUser["IUSERID"], "SPLIT_REMINDER", "SPLIT", None,

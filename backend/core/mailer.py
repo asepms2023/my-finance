@@ -20,7 +20,7 @@ def send_mail(sTo: str, sSubject: str, sText: str, sHtml: str | None = None) -> 
         raise MailError("Email sender is not configured")
 
     vMsg = EmailMessage()
-    vMsg["From"] = f"MY FINANCE <{vCfg.GMAIL_SENDER_EMAIL}>"
+    vMsg["From"] = f"myfinaa <{vCfg.GMAIL_SENDER_EMAIL}>"
     vMsg["To"] = sTo
     vMsg["Subject"] = sSubject
     vMsg.set_content(sText)

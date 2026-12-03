@@ -199,18 +199,18 @@ def request_otp(vDb, sEmail: str) -> None:
 
     sName = vUser.get("VDISPNAME") or vUser["VUSERNAME"]
     sText = (
-        f"Hi {sName},\n\nYour MY FINANCE password reset code is: {sOtp}\n\n"
+        f"Hi {sName},\n\nYour myfinaa password reset code is: {sOtp}\n\n"
         f"The code is valid for {nOTP_VALID_MINUTES} minutes. "
         "If you did not request this, you can ignore this email.\n"
     )
     sHtml = (
-        f"<p>Hi {sName},</p><p>Your MY FINANCE password reset code is:</p>"
+        f"<p>Hi {sName},</p><p>Your myfinaa password reset code is:</p>"
         f"<p style='font-size:28px;font-weight:bold;letter-spacing:6px;color:#1E3A5F'>{sOtp}</p>"
         f"<p>The code is valid for {nOTP_VALID_MINUTES} minutes. "
         "If you did not request this, you can ignore this email.</p>"
     )
     try:
-        send_mail(sEmail, "MY FINANCE - Password reset code", sText, sHtml)
+        send_mail(sEmail, "myfinaa - Password reset code", sText, sHtml)
     except MailError as vError:
         raise AuthError(503, "Email service is unavailable. Please try again later.") from vError
     write_audit(vDb, vUser["IUSERID"], "OTP_SENT", "USER", vUser["IUSERID"], {"Email": sEmail})

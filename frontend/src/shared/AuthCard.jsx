@@ -5,7 +5,7 @@ export default function AuthCard({ sSubtitle, children }) {
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-md">
         <div className="mb-6 text-center">
           <img src="/pwa-192.png" alt="" className="mx-auto h-14 w-14 rounded-2xl" />
-          <h1 className="mt-3 text-xl font-bold text-primary">MY FINANCE</h1>
+          <h1 className="mt-3 text-xl font-bold text-primary">myfinaa</h1>
           {sSubtitle && <p className="text-sm text-slate-500">{sSubtitle}</p>}
         </div>
         {children}

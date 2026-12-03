@@ -31,7 +31,7 @@ def _email_on(pDb, pUserId: int) -> bool:
 def build_email(pUser: dict, pItems: list[dict]) -> tuple[str, str, str]:
     sUrl = get_settings().FRONTEND_ORIGIN.rstrip("/")
     nBills = sum(1 for x in pItems if x["Kind"] in ("BILL", "CARD"))
-    sSubject = f"MY FINANCE · {nBills} bill(s) due soon" if nBills else "MY FINANCE · reminder"
+    sSubject = f"myfinaa · {nBills} bill(s) due soon" if nBills else "myfinaa · reminder"
     aText, aHtml = [f"Hi {_name(pUser)},", ""], [f"<p>Hi {escape(_name(pUser))},</p>"]
     for sKind, sTitle in vSECTIONS:
         aX = [x for x in pItems if x["Kind"] == sKind]
@@ -43,9 +43,9 @@ def build_email(pUser: dict, pItems: list[dict]) -> tuple[str, str, str]:
         aHtml += [f"<li style='margin:4px 0'><a href='{sUrl}{x['Path']}' style='color:#2563eb;text-decoration:none'>"
                   f"{escape(x['Text'])}</a></li>" for x in aX]
         aHtml.append("</ul>")
-    aText += [f"Open MY FINANCE: {sUrl}", "", "You get this email once per reminder. Turn it off in Users & Settings."]
+    aText += [f"Open myfinaa: {sUrl}", "", "You get this email once per reminder. Turn it off in Users & Settings."]
     aHtml.append(f"<p style='margin-top:20px'><a href='{sUrl}' style='background:#3B82F6;color:#fff;padding:10px 16px;"
-                 "border-radius:8px;text-decoration:none'>Open MY FINANCE</a></p>"
+                 "border-radius:8px;text-decoration:none'>Open myfinaa</a></p>"
                  "<p style='color:#64748b;font-size:12px'>You get this email once per reminder. "
                  "Turn it off in Users &amp; Settings.</p>")
     return sSubject, "\n".join(aText), "".join(aHtml)

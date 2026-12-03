@@ -1,5 +1,5 @@
 // =========================
-// KONFIGURASI VITE (FRONTEND MY FINANCE)
+// KONFIGURASI VITE (FRONTEND myfinaa)
 // =========================
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -18,8 +18,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'MY FINANCE',
-        short_name: 'MY FINANCE',
+        name: 'myfinaa',
+        short_name: 'myfinaa',
         description: 'Couple & Personal Wealth Tracker',
         theme_color: '#1E3A5F',
         background_color: '#F1F5F9',

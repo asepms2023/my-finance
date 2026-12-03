@@ -94,7 +94,7 @@ export default function AppLayout() {
           bMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${bHidden ? 'lg:hidden' : ''}`}
       >
-        <div className="flex h-16 items-center px-5 text-lg font-bold tracking-wide">MY FINANCE</div>
+        <div className="flex h-16 items-center px-5 text-lg font-bold tracking-wide">myfinaa</div>
         <nav className="px-3 pb-6">
           {aMENU_GROUPS.map((vGroup) => {
             const bHasActive = vGroup.aItems.some((v) => vLocation.pathname.startsWith(v.sPath))
@@ -132,7 +132,7 @@ export default function AppLayout() {
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <h2 className="truncate text-base font-semibold text-primary">{vActive?.sLabel ?? 'MY FINANCE'}</h2>
+          <h2 className="truncate text-base font-semibold text-primary">{vActive?.sLabel ?? 'myfinaa'}</h2>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-sm text-slate-600 sm:inline">{vUser?.DisplayName}</span>
             <button
