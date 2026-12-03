@@ -1,27 +1,18 @@
 // Daftar transaksi: 3/5/10 baris per halaman (dikelompokkan per tanggal), Show more = semua
-// Filter: cari (kategori, dompet, catatan, nominal) + Kategori / Dompet / Sumber
+// Tampilan List (seperti mutasi bank, default): filter bar (txnFilter.jsx) = cari + Kategori / Dompet / Sumber + tanggal
+// Tampilan Table (TxnTable.jsx): filter ala Excel di judul kolom. Kedua filter terpisah dan tetap tersimpan saat
+// pindah tampilan (selama halaman tidak ditutup).
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Collapsible, usePaged } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
-import FilterBar from '../../shared/FilterBar.jsx'
-import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitForm from '../splits/SplitForm.jsx'
 import TransactionForm from './TransactionForm.jsx'
-
-const vSOURCE = {
-  INSTALLMENT: 'Installment',
-  INSTALLPAY: 'Installment · paid early',
-  TRFFEE: 'Transfer fee',
-  RECUR: 'Recurring',
-  SPLIT: 'Split bill',
-  GOALSPEND: 'From savings',
-  PARTNERTRF: 'Partner transfer',
-  SETTLE: 'Split bill payback',
-}
-const bIn = (v) => v.Type === 'INCOME' || v.Type === 'TRANSFER_IN'
+import { bIn, useTxnFilter, vSOURCE } from './txnFilter.jsx'
+import { vEMPTY_TABLE_FILTER } from './txnColumns.js'
+import TxnTable from './TxnTable.jsx'
 
 function TxnList({ aItems, sResetKey, renderRow }) {
   const { aPage, footer } = usePaged(aItems, 3, sResetKey)
@@ -44,51 +35,65 @@ function TxnList({ aItems, sResetKey, renderRow }) {
   )
 }
 
-const sourceLabel = (s) => (s === 'MANUAL' ? 'Manual' : vSOURCE[s] || s)
+// Pilihan tampilan disimpan per browser (List = seperti mutasi bank, Table = tabel)
+const sVIEW_KEY = 'myf-txn-view'
+function readView() {
+  try {
+    return window.localStorage.getItem(sVIEW_KEY) === 'table' ? 'table' : 'list'
+  } catch {
+    return 'list'
+  }
+}
 
-function useTxnFilter(aItems) {
-  const [sText, setText] = useState('')
-  const [sCat, setCat] = useState('')
-  const [sWallet, setWallet] = useState('')
-  const [sSource, setSource] = useState('')
-  const wallet = (v) => v.Wallet || 'No wallet'
-  const aShown = aItems.filter(
-    (v) =>
-      (!sCat || v.Category === sCat) &&
-      (!sWallet || wallet(v) === sWallet) &&
-      (!sSource || v.Source === sSource) &&
-      textMatch(sText, [v.Category, wallet(v), v.Note, sourceLabel(v.Source), v.Amount]),
+function ViewToggle({ sView, onChange }) {
+  return (
+    <div className="mt-3 flex items-center justify-end gap-1 text-xs" role="group" aria-label="View">
+      <span className="mr-1 text-slate-500">View</span>
+      {[
+        ['list', 'List'],
+        ['table', 'Table'],
+      ].map(([k, sLabel]) => (
+        <button
+          key={k}
+          type="button"
+          onClick={() => onChange(k)}
+          aria-pressed={sView === k}
+          className={`rounded-md border px-2.5 py-1 font-semibold ${
+            sView === k ? 'border-primary bg-primary text-white' : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          {sLabel}
+        </button>
+      ))}
+    </div>
   )
-  const nIn = aShown.filter((v) => bIn(v) && v.Status !== 'VOID').reduce((n, v) => n + Number(v.Amount), 0)
-  const nOut = aShown.filter((v) => !bIn(v) && v.Status !== 'VOID').reduce((n, v) => n + Number(v.Amount), 0)
-  const bar = aItems.length > 0 && (
-    <FilterBar
-      sText={sText}
-      onText={setText}
-      sPlaceholder="Search note, category, amount…"
-      nShown={aShown.length}
-      nTotal={aItems.length}
-      aSelects={[
-        { sKey: 'cat', sLabel: 'Category', sValue: sCat, onChange: setCat, aOptions: distinctOptions(aItems, (v) => v.Category) },
-        { sKey: 'wallet', sLabel: 'Wallet', sValue: sWallet, onChange: setWallet, aOptions: distinctOptions(aItems, wallet) },
-        { sKey: 'source', sLabel: 'Source', sValue: sSource, onChange: setSource, aOptions: distinctOptions(aItems, (v) => v.Source, sourceLabel) },
-      ]}
-    >
-      {nIn > 0 && <span className="text-success">in {formatRp(nIn)}</span>}
-      {nOut > 0 && <span className="text-danger">out {formatRp(nOut)}</span>}
-    </FilterBar>
-  )
-  return { aShown, bar }
 }
 
 export default function TransactionSection({ vData, vOptions, vEditing, setEditing, onSaved, onChanged }) {
   const bMine = vData.Owner === 'me'
   const load = onChanged
-  const vFilter = useTxnFilter(vData.Items)
+  const vFilter = useTxnFilter(vData.Items, vData.PeriodInfo)
+  const [sView, setViewState] = useState(readView)
+  // Filter ala Excel (Table), terpisah dari List; otomatis kosong lagi saat pindah periode/pemilik
+  const sListKey = `${vData.Period}-${vData.Owner}`
+  const [vTF, setTF] = useState({ sKey: sListKey, v: vEMPTY_TABLE_FILTER })
+  const vTableFilter = vTF.sKey === sListKey ? vTF.v : vEMPTY_TABLE_FILTER
+  const setTableFilter = (v) => setTF({ sKey: sListKey, v })
+  const setView = (k) => {
+    setViewState(k)
+    try {
+      window.localStorage.setItem(sVIEW_KEY, k)
+    } catch {
+      // penyimpanan browser tidak tersedia: pilihan berlaku sampai halaman ditutup
+    }
+  }
+  const renderForm = (v) => (
+    <TransactionForm vOptions={vOptions} vItem={v} onSaved={onSaved} onCancel={() => setEditing(null)} />
+  )
   const renderRow = (v) =>
     vEditing?.TransId === v.TransId ? (
       <li key={v.TransId} className="py-3">
-        <TransactionForm vOptions={vOptions} vItem={v} onSaved={onSaved} onCancel={() => setEditing(null)} />
+        {renderForm(v)}
       </li>
     ) : (
       <li key={v.TransId} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
@@ -214,12 +219,26 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
         </div>
       )}
 
-      {vFilter.bar}
+      {vData.Items.length > 0 && <ViewToggle sView={sView} onChange={setView} />}
+      {sView === 'list' && vFilter.bar}
       {vData.Items.length === 0 && <p className="mt-4 text-sm text-slate-500">No transactions in this period.</p>}
-      {vData.Items.length > 0 && vFilter.aShown.length === 0 && (
+      {sView === 'list' && vData.Items.length > 0 && vFilter.aShown.length === 0 && (
         <p className="mt-4 text-sm text-slate-500">No transactions match the filter.</p>
       )}
-      <TxnList aItems={vFilter.aShown} sResetKey={`${vData.Period}-${vData.Owner}`} renderRow={renderRow} />
+      {sView === 'table' ? (
+        <TxnTable
+          aAll={vData.Items}
+          vFilter={vTableFilter}
+          setFilter={setTableFilter}
+          sResetKey={`${vData.Period}-${vData.Owner}`}
+          vEditing={vEditing}
+          renderForm={renderForm}
+          onEdit={setEditing}
+          onVoided={load}
+        />
+      ) : (
+        <TxnList aItems={vFilter.aShown} sResetKey={`${vData.Period}-${vData.Owner}`} renderRow={renderRow} />
+      )}
     </Collapsible>
   )
 }

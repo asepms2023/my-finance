@@ -1,0 +1,240 @@
+// =========================
+// TAMPILAN TABEL "MY TRANSACTIONS"
+// Kolom: Date | Category | Source | Wallet | Note | In | Out | (aksi). Paging 3/5/10 sama dengan tampilan list.
+// Filter ala Excel di judul kolom (ColumnFilterMenu.jsx + txnColumns.js), terpisah dari filter tampilan List.
+// Baris Total = semua transaksi yang lolos filter (bukan hanya halaman ini); VOID tidak dihitung.
+// Di layar kecil tabel bisa digeser ke samping. "Freeze" mengunci kolom Date (dan Category) di kiri saat digeser.
+// Header (judul kolom) dan baris Total selalu menempel di atas/bawah area tabel saat di-scroll ke bawah
+// (area tabel maksimal 70% tinggi layar, lalu scroll di dalam tabel).
+// Default Off. Pilihan disimpan terpisah untuk layar kecil (HP, < 640 px) dan layar besar (laptop);
+// di layar kecil hanya Off / Date (Date + Category terlalu lebar).
+// =========================
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { usePaged } from '../../shared/Collapsible.jsx'
+import { fmtDate } from '../../shared/dates.js'
+import { formatRp } from '../../shared/money.js'
+import VoidAction from '../../shared/VoidAction.jsx'
+import ColumnFilterMenu from './ColumnFilterMenu.jsx'
+import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive, vEMPTY_TABLE_FILTER } from './txnColumns.js'
+import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
+
+const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase whitespace-nowrap'
+const sTD = 'px-2 py-2 align-top'
+
+// Kolom beku: lebar tetap supaya kolom ke-2 tahu posisi kirinya
+const nSMALL_PX = 640
+const isSmall = () => typeof window !== 'undefined' && window.innerWidth < nSMALL_PX
+const freezeKey = () => (isSmall() ? 'myf-txn-freeze-hp' : 'myf-txn-freeze-laptop')
+const aFREEZE = [
+  [0, 'Off'],
+  [1, 'Date'],
+  [2, 'Date + Category'],
+]
+const aFRZ_CLS = [
+  'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-white',
+  'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-white',
+]
+const sFRZ_EDGE = 'shadow-[inset_-1px_0_0_#e2e8f0,4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+
+// Header & Total menempel (z lebih tinggi dari kolom beku; sudut kiri = keduanya)
+const sHEAD = 'sticky top-0 z-20 bg-white shadow-[inset_0_-1px_0_#e2e8f0]'
+const aHEAD_FRZ = [
+  'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-white',
+  'sticky top-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-white',
+]
+const sHEAD_LINE = 'shadow-[inset_0_-1px_0_#e2e8f0]'
+const sHEAD_EDGE = 'shadow-[inset_-1px_0_0_#e2e8f0,inset_0_-1px_0_#e2e8f0,4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+const sFOOT = 'sticky bottom-0 z-20 bg-white shadow-[inset_0_2px_0_#e2e8f0]'
+const aFOOT_FRZ = [
+  'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-white',
+  'sticky bottom-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-white',
+]
+const sFOOT_LINE = 'shadow-[inset_0_2px_0_#e2e8f0]'
+const sFOOT_EDGE = 'shadow-[inset_-1px_0_0_#e2e8f0,inset_0_2px_0_#e2e8f0,4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+
+function readFreeze() {
+  try {
+    const n = Number(window.localStorage.getItem(freezeKey()))
+    return n === 1 || (n === 2 && !isSmall()) ? n : 0
+  } catch {
+    return 0
+  }
+}
+
+function FreezeToggle({ nFreeze, onChange }) {
+  return (
+    <div
+      className="mt-2 flex flex-wrap items-center justify-end gap-1 text-xs"
+      role="group"
+      aria-label="Freeze columns"
+    >
+      <span className="mr-1 text-slate-500">Freeze</span>
+      {aFREEZE
+        .filter(([n]) => !(n === 2 && isSmall()))
+        .map(([n, sLabel]) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(n)}
+            aria-pressed={nFreeze === n}
+            className={`rounded-md border px-2 py-0.5 ${
+              nFreeze === n
+                ? 'border-primary bg-primary text-white'
+                : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {sLabel}
+          </button>
+        ))}
+    </div>
+  )
+}
+
+export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing, renderForm, onEdit, onVoided }) {
+  const { vCols, vSort } = vFilter
+  const [nSaved, setFreezeState] = useState(readFreeze)
+  const nFreeze = nSaved === 2 && isSmall() ? 0 : nSaved // layar mengecil (mis. diputar): tidak pakai Date + Category
+  const setFreeze = (n) => {
+    setFreezeState(n)
+    try {
+      window.localStorage.setItem(freezeKey(), String(n))
+    } catch {
+      // penyimpanan browser tidak tersedia: berlaku sampai halaman ditutup
+    }
+  }
+  // kelas sel untuk kolom ke-i (0 = Date, 1 = Category) jika dibekukan
+  const frz = (i) => (i < nFreeze ? `${aFRZ_CLS[i]} ${i === nFreeze - 1 ? sFRZ_EDGE : ''}` : '')
+  const head = (i) => (i < nFreeze ? `${aHEAD_FRZ[i]} ${i === nFreeze - 1 ? sHEAD_EDGE : sHEAD_LINE}` : sHEAD)
+  const foot = (i) => (i < nFreeze ? `${aFOOT_FRZ[i]} ${i === nFreeze - 1 ? sFOOT_EDGE : sFOOT_LINE}` : sFOOT)
+  const aItems = applySort(applyFilters(aAll, vCols), vSort)
+  const bAnyFilter = aCOLUMNS.some((c) => isColActive(vCols[c.sKey]))
+  const { aPage, footer } = usePaged(aItems, 3, `${sResetKey}-${JSON.stringify(vFilter)}`)
+  const { nIn, nOut } = sumInOut(aItems)
+  if (aAll.length === 0) return null
+  const setCol = (sKey, v) => {
+    const vNext = { ...vCols }
+    if (v) vNext[sKey] = v
+    else delete vNext[sKey]
+    setFilter({ vCols: vNext, vSort })
+  }
+  return (
+    <>
+      {(bAnyFilter || vSort) && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface px-3 py-2 text-xs text-slate-600">
+          <span>
+            Showing <b>{aItems.length}</b> of {aAll.length}
+          </span>
+          <span className="text-slate-400">Filter or sort with ▾ on each column</span>
+          <button
+            type="button"
+            onClick={() => setFilter(vEMPTY_TABLE_FILTER)}
+            className="ml-auto font-semibold text-accent hover:underline"
+          >
+            Clear filters &amp; sort
+          </button>
+        </div>
+      )}
+      <FreezeToggle nFreeze={nFreeze} onChange={setFreeze} />
+      <div className="mt-2 max-h-[70vh] overflow-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead>
+            <tr>
+              {aCOLUMNS.map((c, i) => (
+                <th key={c.sKey} className={`${sTH} ${c.bRight ? 'text-right' : ''} ${head(i)}`}>
+                  <ColumnFilterMenu
+                    vCol={c}
+                    vFilter={vCols[c.sKey]}
+                    vSort={vSort}
+                    aValues={c.sKind === 'list' ? distinctValues(c, applyFilters(aAll, vCols, c.sKey)) : []}
+                    onApply={(v) => setCol(c.sKey, v)}
+                    onSort={(v) => setFilter({ vCols, vSort: v })}
+                  />
+                </th>
+              ))}
+              <th className={`${sTH} ${sHEAD}`} />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {aPage.map((v) =>
+              vEditing?.TransId === v.TransId ? (
+                <tr key={v.TransId}>
+                  <td colSpan={8} className="py-3">
+                    {renderForm(v)}
+                  </td>
+                </tr>
+              ) : (
+                <tr key={v.TransId} className={v.Status === 'VOID' ? 'opacity-50' : ''}>
+                  <td className={`${sTD} whitespace-nowrap tabular-nums ${frz(0)}`}>{fmtDate(v.Date)}</td>
+                  <td className={`${sTD} font-medium ${bIn(v) ? 'text-success' : 'text-danger'} ${frz(1)}`}>
+                    {v.Category || '-'}
+                    {v.Status === 'VOID' && (
+                      <span
+                        className="ml-1 rounded-full bg-red-50 px-1.5 py-0.5 text-xs text-danger"
+                        title={v.VoidReason}
+                      >
+                        VOID
+                      </span>
+                    )}
+                  </td>
+                  <td className={`${sTD} whitespace-nowrap text-xs`}>
+                    {v.Link ? (
+                      <Link to={v.Link.Path} title={v.Link.Label} className="text-accent hover:underline">
+                        {sourceLabel(v.Source)} ↗
+                      </Link>
+                    ) : (
+                      <span className="text-slate-600">{sourceLabel(v.Source)}</span>
+                    )}
+                  </td>
+                  <td className={`${sTD} whitespace-nowrap`}>{walletLabel(v)}</td>
+                  <td className={`${sTD} max-w-[220px] text-xs text-slate-600`}>
+                    {v.Note}
+                    {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
+                  </td>
+                  <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-success`}>
+                    {bIn(v) ? formatRp(v.Amount) : ''}
+                  </td>
+                  <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-danger`}>
+                    {bIn(v) ? '' : formatRp(v.Amount)}
+                  </td>
+                  <td className={`${sTD} whitespace-nowrap text-right`}>
+                    {v.CanEdit && (
+                      <span className="inline-flex gap-3">
+                        <button type="button" onClick={() => onEdit(v)} className="text-accent hover:underline">
+                          Edit
+                        </button>
+                        <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={onVoided} />
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ),
+            )}
+            {aItems.length === 0 && (
+              <tr>
+                <td colSpan={8} className="py-4 text-center text-sm text-slate-500">
+                  No transactions match the filter.
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot className="font-semibold">
+            <tr>
+              <td className={`${sTD} whitespace-nowrap ${foot(0)}`}>Total ({aItems.length})</td>
+              <td className={`${sTD} ${foot(1)}`} />
+              <td className={`${sTD} ${sFOOT}`} colSpan={3} />
+              <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-success ${sFOOT}`}>
+                {formatRp(nIn)}
+              </td>
+              <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-danger ${sFOOT}`}>
+                {formatRp(nOut)}
+              </td>
+              <td className={`${sTD} ${sFOOT}`} />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {footer}
+    </>
+  )
+}

@@ -1,13 +1,24 @@
 // =========================
 // FILTER DAFTAR (Income & Expense, Transfers, Installments)
-// Kotak cari + beberapa pilihan; filter dijalankan di browser atas data periode yang sudah dimuat.
+// Kotak cari + beberapa pilihan + (opsional) rentang tanggal; filter dijalankan di browser atas data periode
+// yang sudah dimuat. aDates: [{ sKey, sLabel, sValue, onChange, sMin, sMax }]
 // textMatch & distinctOptions ada di filterUtils.js
 // =========================
 const sINPUT = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'
 
-export default function FilterBar({ sText, onText, aSelects = [], nShown, nTotal, sPlaceholder = 'Search…', children }) {
-  const bActive = Boolean(sText) || aSelects.some((s) => s.sValue)
-  const clear = () => (onText(''), aSelects.forEach((s) => s.onChange('')))
+export default function FilterBar({
+  sText,
+  onText,
+  aSelects = [],
+  aDates = [],
+  nShown,
+  nTotal,
+  sPlaceholder = 'Search…',
+  children,
+}) {
+  const aAll = [...aSelects, ...aDates]
+  const bActive = Boolean(sText) || aAll.some((s) => s.sValue)
+  const clear = () => (onText(''), aAll.forEach((s) => s.onChange('')))
   return (
     <div className="mt-2 space-y-2 rounded-xl bg-surface p-3">
       <div className="flex flex-wrap gap-2">
@@ -34,6 +45,23 @@ export default function FilterBar({ sText, onText, aSelects = [], nShown, nTotal
               </option>
             ))}
           </select>
+        ))}
+        {aDates.map((d) => (
+          <label
+            key={d.sKey}
+            className={`${sINPUT} flex items-center gap-1.5 ${d.sValue ? 'border-accent text-accent' : 'text-slate-600'}`}
+          >
+            <span className="text-xs">{d.sLabel}</span>
+            <input
+              type="date"
+              value={d.sValue}
+              min={d.sMin}
+              max={d.sMax}
+              onChange={(e) => d.onChange(e.target.value)}
+              aria-label={d.sLabel}
+              className="bg-transparent text-sm outline-none"
+            />
+          </label>
         ))}
       </div>
       {bActive && (
