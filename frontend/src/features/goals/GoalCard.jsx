@@ -43,7 +43,9 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
   }
 
   if (sMode === 'edit') {
-    return <GoalForm vGoal={g} sPartnerName={vData.PartnerName} bSetupDone onSaved={done} onCancel={() => setMode('')} />
+    return (
+      <GoalForm vGoal={g} sPartnerName={vData.PartnerName} bSetupDone vEFSuggest={vData.EmergencySuggest} onSaved={done} onCancel={() => setMode('')} />
+    )
   }
 
   return (

@@ -6,11 +6,14 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import { fmtDate } from '../../shared/dates.js'
+import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import AllocationTable from './AllocationTable.jsx'
+import BudgetVsActual from './BudgetVsActual.jsx'
 import CapBreakdown from './CapBreakdown.jsx'
 import CategoryBudgets from './CategoryBudgets.jsx'
 import PlanForm from './PlanForm.jsx'
+import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
 
 export default function BudgetsPage() {
   const [sOwner, setOwner] = useState('me')
@@ -77,6 +80,13 @@ export default function BudgetsPage() {
             : 'The numbers below use suggestions; check them and press Save plan.'}
         </p>
       )}
+      {bMine && vData.IncomeShort && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
+          Income received {formatRp(vData.IncomeShort.Received)} is {formatRp(vData.IncomeShort.Short)} below your
+          plan ({formatRp(vData.IncomeShort.Expected)}). The spending limit still uses the plan. If no more income is
+          coming this period, lower Expected income below and press Save plan.
+        </p>
+      )}
       {vData.Plan.SavingsTarget === null && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
           No savings target yet, so the Expense Cap assumes you save nothing. Pick one in the plan below.
@@ -84,6 +94,12 @@ export default function BudgetsPage() {
       )}
 
       <AllocationTable vData={vData} />
+      {bMine && vData.PeriodInfo.IsCurrent && (
+        <>
+          <MoveLeftover key={`lo-${vData.Period}-${c.CarryIn}-${c.Deposited}`} sPeriod={vData.Period} onDone={load} />
+          <DepositTarget key={`dt-${vData.Period}-${c.Deposited}`} nLeft={Math.max(0, c.SaveTarget - c.Deposited)} onDone={load} />
+        </>
+      )}
       <Collapsible sTitle="How the Expense Cap is calculated" className="text-sm">
         <div className="-mx-5 -mb-4">
           <CapBreakdown c={c} vPlan={vData.Plan} bPenaltyOn={vData.PenaltyOn} />
@@ -91,6 +107,7 @@ export default function BudgetsPage() {
       </Collapsible>
       <PlanForm key={`${vData.Period}-${vData.Owner}`} vData={vData} onSaved={load} />
       <CategoryBudgets key={`cat-${vData.Period}-${vData.Owner}`} vData={vData} onSaved={load} />
+      <BudgetVsActual key={`bva-${vData.Owner}`} sOwner={vData.Owner} />
     </div>
   )
 }

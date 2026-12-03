@@ -76,7 +76,14 @@ function ChartBody({ sKey, d, nRange, sCompare, bFull }) {
 function summary(sKey, d) {
   if (sKey === 'ie') {
     const r = d.IncomeExpense[d.IncomeExpense.length - 1]
-    return r ? `${r.Running ? 'This period so far' : r.Label}: net ${rp(r.Net)}` : 'No data yet'
+    if (!r) return 'No data yet'
+    const sHead = `${r.Running ? 'This period so far' : r.Label}: net ${rp(r.Net)}`
+    const nSplit = Number(r.SplitNet || 0)
+    // jembatan ke "Left over" di Income & Expense: split bill bukan penghasilan/pengeluaran tapi mengubah isi dompet
+    if (!nSplit) return sHead
+    return `${sHead} (income − spending) · ${nSplit > 0 ? '+' : '−'} ${rp(Math.abs(nSplit))} split bills ${
+      nSplit > 0 ? 'paid back' : 'paid'
+    } = ${rp(Number(r.Net) + nSplit)} left over (as in Income & Expense)`
   }
   if (sKey === 'pace') {
     const p = d.Pace

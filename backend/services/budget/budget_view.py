@@ -32,6 +32,7 @@ def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
     vPeriods = {v["VPERIODCD"]: v for v in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$in": aCodes}})}
 
     vCap = bs.expense_cap(pDb, vOwner["IUSERID"], sCode)
+    vShort = bs.income_short(vCap)
     vPlan = vCap.pop("Plan")
     dMinSave = min_save_this_period(pDb, vOwner["IUSERID"], sCur).quantize(Decimal(1), ROUND_CEILING)
     vP = vPeriods[sCode]
@@ -46,6 +47,7 @@ def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
         "Periods": [{"Code": c, "Label": vPeriods[c]["VLABEL"], "IsCurrent": c == sCur, "IsFuture": c > sCur,
                      "Status": vPeriods[c]["VSTATUS"]} for c in sorted(aCodes) if c in vPeriods],
         "CanEdit": bMine and sCode in aEditable,
+        "IncomeShort": vShort,
         "PenaltyOn": prd.get_global_config(pDb).get("BPENALTY") == "Y",
         "Plan": {"Saved": vPlan["Saved"], "ExpectedIncome": out(vPlan["ExpectedIncome"]),
                  "IncomeFrom": vPlan["IncomeFrom"], "PlannedPartner": out(vPlan["PlannedPartner"]),

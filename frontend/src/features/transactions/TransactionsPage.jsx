@@ -160,19 +160,34 @@ export default function TransactionsPage() {
         <Card sLabel="Money out" nValue={vData.Summary.MoneyOut} sCls="text-danger">
           <Breakdown
             aRows={[
-              ['Routine expense', vData.Summary.RoutineExpense],
+              ['Routine expense', vData.Summary.RoutineFromWallets ?? vData.Summary.RoutineExpense],
               ['Installments', vData.Summary.DebtExpense],
               ['From savings', vData.Summary.FromSavings],
               [`To ${vData.PartnerName || 'partner'}`, vData.Summary.SentToPartner],
               [`Paid for ${vData.PartnerName || 'partner'}`, vData.Summary.PaidForPartner],
+              [`Paid back to ${vData.PartnerName || 'partner'}`, vData.Summary.PaidBackOut],
             ]}
           />
+          {Number(vData.Summary.SharePaidByPartner) > 0 && (
+            <p className="mt-1 text-xs text-slate-500">
+              Not counted yet: {formatRp(vData.Summary.SharePaidByPartner)} of your split-bill share was paid by{' '}
+              {vData.PartnerName || 'partner'}; it leaves your wallet when you pay it back.
+            </p>
+          )}
         </Card>
         <Card
           sLabel="Left over (in − out)"
           nValue={vData.Summary.AfterTransfers}
           sCls={vData.Summary.AfterTransfers < 0 ? 'text-danger' : 'text-primary'}
-        />
+        >
+          {Number(vData.Summary.SplitNet) !== 0 && (
+            <p className="mt-1 text-xs text-slate-500">
+              = net {formatRp(vData.Summary.AfterTransfers - vData.Summary.SplitNet)} (income − spending){' '}
+              {Number(vData.Summary.SplitNet) > 0 ? '+' : '−'} {formatRp(Math.abs(vData.Summary.SplitNet))} split bills
+              (paid for / paid back between you, not income or spending)
+            </p>
+          )}
+        </Card>
       </div>
 
       <TransactionSection

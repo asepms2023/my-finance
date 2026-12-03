@@ -14,24 +14,64 @@ function Line({ sLabel, nValue, sSign = '', bTotal }) {
   )
 }
 
+// Perubahan total uang: M-1 = tanggal yang sama bulan lalu (angka utama); D-1 & D-7 info kecil.
+// Arahkan kursor untuk melihat tanggal pembanding.
+const fmtShort = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+
+function Delta({ v, sLabel, bPct }) {
+  const n = Number(v.Amount)
+  const sCls = n > 0 ? 'text-success' : n < 0 ? 'text-danger' : 'text-slate-500'
+  return (
+    <span className={sCls} title={`${sLabel} = ${fmtShort(v.Date)}`}>
+      {n > 0 ? '▲' : n < 0 ? '▼' : '='} {rp(Math.abs(n))}
+      {bPct && v.Pct != null && ` (${Number(v.Pct) > 0 ? '+' : ''}${v.Pct}%)`} vs {sLabel}
+    </span>
+  )
+}
+
+function ChangeLines({ c }) {
+  if (!c) return null
+  const aShort = [c.D1 && [c.D1, 'D-1'], c.D7 && [c.D7, 'D-7']].filter(Boolean)
+  return (
+    <div className="mt-0.5 space-y-0.5 text-xs">
+      {c.M1 ? (
+        <p>
+          <Delta v={c.M1} sLabel="M-1" bPct />
+        </p>
+      ) : (
+        <p className="text-slate-400">M-1 shows one month after go-live</p>
+      )}
+      {aShort.length > 0 && (
+        <p className="flex flex-wrap gap-x-2 opacity-80">
+          {aShort.map(([v, s]) => (
+            <Delta key={s} v={v} sLabel={s} />
+          ))}
+        </p>
+      )}
+    </div>
+  )
+}
+
 // kotak dana darurat (milik saya / berdua) – target 3 bulan pengeluaran rutin
 function EmergencyBox({ sTitle, v }) {
   if (!v) return null
   if (v.Status === 'NO_DATA')
     return <p className="rounded-xl bg-surface p-3 text-xs text-slate-500">{sTitle}: needs 1 complete period of data.</p>
   const nMonths = v.Months != null ? Number(v.Months) : null
+  const nGoal = v.TargetMonths || 6
   const bOk = v.Status === 'OK'
   return (
     <div className={`rounded-xl p-3 ${bOk ? 'bg-green-50' : 'bg-amber-50'}`}>
       <p className={`font-semibold ${bOk ? 'text-success' : 'text-warning'}`}>
-        {sTitle}: {nMonths != null ? nMonths.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '–'} of 3 months
+        {sTitle}: {nMonths != null ? nMonths.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '–'} of {nGoal} months
       </p>
       <div className="my-2 h-2 overflow-hidden rounded-full bg-white">
-        <div className={`h-full ${bOk ? 'bg-success' : 'bg-warning'}`} style={{ width: `${Math.min(100, ((nMonths ?? 0) / 3) * 100)}%` }} />
+        <div className={`h-full ${bOk ? 'bg-success' : 'bg-warning'}`} style={{ width: `${Math.min(100, ((nMonths ?? 0) / nGoal) * 100)}%` }} />
       </div>
       <p className="text-xs text-slate-600">
         {rp(v.Balance)} of {rp(v.Target)}
         {v.Gap > 0 && ` · short ${rp(v.Gap)}`} · <Link to="/savings" className="text-accent">Savings Goals</Link>
+        {v.Monthly != null && <span className="block text-slate-500">1 month = {rp(v.Monthly)} (spending + installments)</span>}
       </p>
     </div>
   )
@@ -45,18 +85,17 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
         <div className="col-span-2 sm:col-span-1">
           <p className="text-sm text-slate-500">Total Kita</p>
           <p className="text-2xl font-bold text-primary">{rp(m.TotalKita)}</p>
-          {m.ChangeKita != null ? (
-            <p className={`text-xs ${m.ChangeKita >= 0 ? 'text-success' : 'text-danger'}`}>
-              {m.ChangeKita >= 0 ? '▲' : '▼'} {rp(Math.abs(m.ChangeKita))} ({m.ChangePct}%) vs last period
-            </p>
-          ) : (
-            <p className="text-xs text-slate-400">change shows after the first Period Closing</p>
-          )}
+          <ChangeLines c={m.Change} />
         </div>
         {m.People.map((p) => (
           <div key={p.Name}>
             <p className="text-sm text-slate-500">{p.Name}</p>
             <p className="text-lg font-semibold">{rp(p.Total)}</p>
+            {p.Change && (
+              <p className="text-xs">
+                <Delta v={p.Change} sLabel="M-1" />
+              </p>
+            )}
             {p.Debt > 0 && <p className="text-xs text-slate-500">net {rp(p.Net)}</p>}
           </div>
         ))}

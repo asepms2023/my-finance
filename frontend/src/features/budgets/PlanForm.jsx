@@ -52,6 +52,38 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
   )
 }
 
+// Hitungan langsung saat mengetik: pemasukan ± pasangan − cicilan − tabungan − kekurangan periode lalu
+// (+ sisa periode lalu yang dibawa) = jatah belanja. Minus = peringatan (tidak diblokir; kadang memang disengaja).
+function PlanCheck({ vData, sIncome, sDir, sTrf, sSave }) {
+  const c = vData.Cap
+  const nPartner = sDir === 'none' ? 0 : (sDir === 'send' ? -1 : 1) * Number(sTrf || 0)
+  const nCarry = Number(c.CarryIn || 0)
+  const nLeft = Number(sIncome || 0) + nPartner - c.DebtPlan - Number(sSave || 0) - c.Penalty + nCarry
+  const sWho = vData.PartnerName || 'partner'
+  const aParts = [
+    `income ${formatRp(Number(sIncome || 0))}`,
+    nPartner !== 0 && `${nPartner < 0 ? '− to' : '+ from'} ${sWho} ${formatRp(Math.abs(nPartner))}`,
+    c.DebtPlan > 0 && `− installments ${formatRp(c.DebtPlan)}`,
+    Number(sSave || 0) > 0 && `− savings ${formatRp(Number(sSave))}`,
+    c.Penalty > 0 && `− overspent last period ${formatRp(c.Penalty)}`,
+    nCarry > 0 && `+ leftover carried ${formatRp(nCarry)}`,
+  ].filter(Boolean)
+  return (
+    <div className={`rounded-xl p-3 text-sm ${nLeft < 0 ? 'bg-red-50 text-danger' : 'bg-surface text-slate-700'}`}>
+      <p className="text-xs text-slate-500">{aParts.join(' ')}</p>
+      <p className="font-semibold">
+        = {formatRp(nLeft)} left for everyday spending
+      </p>
+      {nLeft < 0 && (
+        <p className="mt-1 text-xs">
+          Your plan is {formatRp(-nLeft)} more than your income. Lower the savings target or the partner transfer, or
+          make sure the gap is covered from savings.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default function PlanForm({ vData, onSaved }) {
   const toast = useToast()
   const p = vData.Plan
@@ -138,6 +170,8 @@ export default function PlanForm({ vData, onSaved }) {
           )}
         </div>
       </div>
+
+      <PlanCheck vData={vData} sIncome={sIncome} sDir={sDir} sTrf={sTrf} sSave={sSave} />
 
       {bEdit && (
         <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">

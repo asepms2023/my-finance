@@ -12,7 +12,7 @@ from core.money import dZERO, out, to_dec
 from services.period import period_service as prd
 from services.budget.budget_service import expense_cap
 from services.goal.goal_service import goal_balances, goal_need_by_period, share_of
-from services.installment.installment_common import outstanding
+from services.installment.installment_common import debt_plan, outstanding
 from services.budget.plan_metrics import average_surplus
 from services.transaction.txn_common import partner_of
 from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
@@ -112,6 +112,24 @@ def money_now(pDb, pUser: dict) -> dict:
             "LaterBills": dLater, "CardDebt": dCards, "FreeCash": dWallets - dGoals - dBills - dCards}
 
 
+aEF_MONTHS = (3, 6, 9, 12)
+nEF_DEFAULT = 6
+
+
+def ef_months(pDb) -> int:
+    """Target dana darurat dalam bulan (Users & Settings). Default 6: penghasilan tidak tetap + ada cicilan."""
+    n = prd.get_global_config(pDb).get("IEFMONTHS")
+    return n if n in aEF_MONTHS else nEF_DEFAULT
+
+
+def ef_monthly(pDb, pUserId: int, pAvgRoutine) -> Decimal | None:
+    """Pengeluaran wajib per bulan = rata-rata belanja rutin + cicilan periode berjalan
+    (cicilan tetap harus dibayar walau penghasilan berhenti)."""
+    if pAvgRoutine is None:
+        return None
+    return pAvgRoutine + debt_plan(pDb, pUserId, prd.current_period(pDb)["VPERIODCD"])
+
+
 def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
     iMe = pUser["IUSERID"]
     vPartner = partner_of(pDb, pUser)
@@ -119,22 +137,25 @@ def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
            if g["VSCOPE"] == "JOINT" or g["IOWNERID"] in (iMe, (vPartner or {}).get("IUSERID"))]
     vBal = goal_balances(pDb, [g["IGOALID"] for g in aEF])
     dMine = sum((vBal[g["IGOALID"]] * share_of(g, iMe) for g in aEF), dZERO)
-    if pAvgRoutine is None:
-        return {"Status": "NO_DATA", "Balance": out(dMine)}
-    dTarget = 3 * pAvgRoutine
-    dMonths = (dMine / pAvgRoutine).quantize(Decimal("0.01")) if pAvgRoutine > 0 else None
+    nMonths = ef_months(pDb)
+    dMonthly = ef_monthly(pDb, iMe, pAvgRoutine)
+    if dMonthly is None:
+        return {"Status": "NO_DATA", "Balance": out(dMine), "TargetMonths": nMonths}
+    dTarget = (nMonths * dMonthly).quantize(Decimal(1))
+    dMonths = (dMine / dMonthly).quantize(Decimal("0.01")) if dMonthly > 0 else None
     dGap = max(dZERO, dTarget - dMine)
     bWarn = dMine < dTarget
     sReason = None
     if bWarn:
         sMonths = f"{dMonths:.1f}" if dMonths is not None else "0"
         sGap = f"{out(dGap):,.0f}".replace(",", ".")
-        sReason = (f"Emergency fund covers {sMonths} months of routine expenses (target 3 months, short by Rp {sGap}). "
-                   "If your income stops, a new installment would have to be paid from a fund that cannot yet cover "
-                   "3 months of basic needs. Consider building the emergency fund first or choosing a smaller "
-                   "installment.")
+        sReason = (f"Emergency fund covers {sMonths} months of must-pay expenses (target {nMonths} months, "
+                   f"short by Rp {sGap}). If your income stops, a new installment would have to be paid from a fund "
+                   f"that cannot yet cover {nMonths} months of spending and installments. Consider building the "
+                   "emergency fund first or choosing a smaller installment.")
     return {"Status": "WARNING" if bWarn else "OK", "Balance": out(dMine), "Target": out(dTarget),
-            "Months": out(dMonths) if dMonths is not None else None, "Gap": out(dGap), "Reason": sReason}
+            "Months": out(dMonths) if dMonths is not None else None, "Gap": out(dGap), "Reason": sReason,
+            "TargetMonths": nMonths, "Monthly": out(dMonthly)}
 
 
 # =========================
@@ -182,7 +203,7 @@ def advisor_view(pDb, pUser: dict) -> dict:
         "Timeline": aRows,
         "Emergency": emergency_fund(pDb, pUser, vAvg["AvgRoutine"]),
         "Money": {k: out(v) for k, v in money_now(pDb, pUser).items()},
-        "PlanLeft": out(vCalc.vCap["DebtLeft"] + max(dZERO, vCalc.vCap["SaveTarget"] - vCalc.vCap["Saved"])
+        "PlanLeft": out(vCalc.vCap["DebtLeft"] + max(dZERO, vCalc.vCap["SaveTarget"] - vCalc.vCap["Deposited"])
                         + vCalc.vCap["Remain"]),
         "BufferPct": int(to_dec(prd.get_global_config(pDb).get("NBUFFERPCT")) * 100),
     }

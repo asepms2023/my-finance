@@ -8,6 +8,7 @@
 #   MDEBTOUT          : sisa tagihan cicilan + tagihan kartu kredit
 #   MNET              : MTOTAL − MDEBTOUT
 #   MINCOME, MPARTNERNET, MROUTEXP, MDEBTEXP, MSAVEACT : angka periode (plan_metrics)
+#   MSAVEIN, MSAVEUSED : setoran ke tabungan & pemakaian tabungan sesuai rencana (ditampilkan terpisah)
 #   MSAVETGT, MEXPCAP : rencana tabungan & Expense Cap periode itu
 # =========================
 from core.money import dZERO, to_d128, to_dec
@@ -20,7 +21,7 @@ from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL_SNAPS = "MYFFAFIN_HISSNAPS"
 aFIELDS = ("MCASH", "MCASHLESS", "MGOALBAL", "MTOTAL", "MDEBTOUT", "MNET", "MINCOME", "MPARTNERNET",
-           "MROUTEXP", "MDEBTEXP", "MSAVEACT", "MSAVETGT", "MEXPCAP")
+           "MROUTEXP", "MDEBTEXP", "MSAVEACT", "MSAVETGT", "MEXPCAP", "MSAVEIN", "MSAVEUSED")
 
 
 def installments_left_at(pDb, pUserId: int, pCode: str, pEndExcl) -> object:
@@ -52,12 +53,16 @@ def user_values(pDb, pUserId: int, pPeriod: dict) -> dict:
     dGoals = sum(reserved_by_wallet(pDb, [w["IWALLETID"] for w in aW], None, sCode).values(), dZERO)
     dDebt = installments_left_at(pDb, pUserId, sCode, dEndExcl) + dCards
     vM = period_metrics(pDb, pUserId, sCode)
-    vCap = expense_cap(pDb, pUserId, sCode, 0)
+    # Cap yang disimpan = Cap yang dilihat user selama periode itu (TERMASUK penalti periode sebelumnya),
+    # sama dengan Overview, Budgets & sheet Plan vs Actual. Penalti periode berikutnya tetap dihitung dari
+    # Cap sebelum penalti (budget_service.expense_cap) supaya penalti tidak berantai.
+    vCap = expense_cap(pDb, pUserId, sCode)
     dTotal = dCash + dCashless
     return {"MCASH": dCash, "MCASHLESS": dCashless, "MGOALBAL": dGoals, "MTOTAL": dTotal, "MDEBTOUT": dDebt,
             "MNET": dTotal - dDebt, "MINCOME": vM["Income"], "MPARTNERNET": vM["PartnerNet"],
             "MROUTEXP": vM["RoutineExpense"], "MDEBTEXP": vM["DebtExpense"], "MSAVEACT": vM["Saved"],
-            "MSAVETGT": vCap["SaveTarget"] or dZERO, "MEXPCAP": vCap["Cap"]}
+            "MSAVETGT": vCap["SaveTarget"] or dZERO, "MEXPCAP": vCap["Cap"],
+            "MSAVEIN": vM["Deposited"], "MSAVEUSED": vM["UsedPlanned"]}
 
 
 def build(pDb, pPeriod: dict, pUserIds: list[int]) -> list[dict]:

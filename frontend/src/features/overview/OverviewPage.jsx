@@ -63,6 +63,16 @@ function Today({ t, aRecent, vOptions, onAdded }) {
           This period&apos;s plan is not saved yet; the cap uses suggestions. <Link to="/budgets" className="underline">Budgets</Link>
         </p>
       )}
+      {t.IncomeShort && (
+        <p className="mt-2 text-xs text-warning">
+          Income received {rp(t.IncomeShort.Received)} is {rp(t.IncomeShort.Short)} below your plan
+          ({rp(t.IncomeShort.Expected)}). The spending limit still uses the plan; if no more income is coming,{' '}
+          <Link to="/budgets" className="underline">
+            update Expected income
+          </Link>
+          .
+        </p>
+      )}
       {sAdd && (
         <div className="mt-3">
           <TransactionForm key={sAdd} vOptions={vOptions} sDefaultType={sAdd} onSaved={() => (setAdd(''), onAdded())} onSavedAnother={onAdded} onCancel={() => setAdd('')} />

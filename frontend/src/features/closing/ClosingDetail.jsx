@@ -79,7 +79,8 @@ function Summary({ aRows, bSaved }) {
     ['Income', 'Income'],
     ['Routine', 'Routine spending'],
     ['Cap', 'Expense cap'],
-    ['Saved', 'Saved to goals'],
+    ['Deposited', 'Put into savings'],
+    ['UsedPlanned', 'Used from savings (planned)'],
   ]
   return (
     <div className="overflow-x-auto">

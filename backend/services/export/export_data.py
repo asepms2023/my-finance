@@ -43,7 +43,8 @@ def summary(pDb, pPeriod: dict, pUsers: list[dict]) -> list[dict]:
     vDocs = vSaved if 0 in vSaved else {d["IUSERID"]: d for d in snap.build(pDb, pPeriod, aIds)}
     vNames = {u["IUSERID"]: _name(u) for u in pUsers}
     return [
-        {"Name": vNames.get(i, "Kita") if i else "Kita", **{k: to_dec(vDocs[i].get(k)) for k in snap.aFIELDS}}
+        {"Name": vNames.get(i, "Kita") if i else "Kita", **{k: to_dec(vDocs[i].get(k)) for k in snap.aFIELDS},
+         "HasSaveIn": vDocs[i].get("MSAVEIN") is not None}
         for i in aIds + [0]
         if i in vDocs
     ]
@@ -207,13 +208,14 @@ def plan_actual(pDb, pCode: str, pUsers: list[dict]) -> tuple[list[dict], list[d
             {"Person": sWho, "Item": "Income", "Plan": p["ExpectedIncome"], "Actual": c["ActualIncome"]},
             {
                 "Person": sWho,
-                "Item": "Transfer with partner (net)",
+                "Item": "Sent to / received from partner",
                 "Plan": p["PlannedPartner"],
                 "Actual": c["ActualPartner"],
             },
-            {"Person": sWho, "Item": "Installments", "Plan": c["DebtPlan"], "Actual": c.get("DebtPaid")},
-            {"Person": sWho, "Item": "Savings", "Plan": p["SaveTarget"], "Actual": c["Saved"]},
-            {"Person": sWho, "Item": "Spending (Expense Cap)", "Plan": c["Cap"], "Actual": c["RoutineExpense"]},
+            {"Person": sWho, "Item": "Installments paid", "Plan": c["DebtPlan"], "Actual": c.get("DebtPaid")},
+            {"Person": sWho, "Item": "Put into savings", "Plan": p["SaveTarget"], "Actual": c["Deposited"]},
+            {"Person": sWho, "Item": "Used from savings (planned)", "Plan": None, "Actual": c["UsedPlanned"]},
+            {"Person": sWho, "Item": "Everyday spending vs limit", "Plan": c["Cap"], "Actual": c["RoutineExpense"]},
         ]
         vSpent = routine_by_category(pDb, u["IUSERID"], pCode)
         vBud = p.get("Budgets") or {}

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db
 from core.response import res
+from services.goal import goal_alloc as ga
 from services.goal import goal_move as gm
 from services.goal import goal_service as gs
 from services.goal import goal_trx as gt
@@ -43,6 +44,23 @@ class MoveIn(BaseModel):
     note: str | None = Field(default=None, max_length=300)
 
 
+class AllocateIn(BaseModel):
+    amount: tAmount = None
+    urgentPct: int | None = None
+
+
+class SplitItem(BaseModel):
+    goalId: int
+    amount: tAmount = None
+
+
+class DepositManyIn(BaseModel):
+    items: list[SplitItem] = Field(default_factory=list, max_length=50)
+    fromWalletId: int | None = None
+    toWalletId: int | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
 class ReasonIn(BaseModel):
     reason: str = Field(default="", max_length=300)
 
@@ -53,6 +71,18 @@ def _run(fnAction, sOk: str):
     except TxnError as vError:
         return res(0, vError.sMessage, None, vError.nHttp)
     return res(1, sOk, vData)
+
+
+@router.post("/allocate")
+def allocate(vBody: AllocateIn, vUser: dict = Depends(get_current_user)):
+    """Usulan pembagian satu setoran ke beberapa goal (urgent % / santai), belum menyimpan apa pun."""
+    return _run(lambda: ga.allocate(get_db(), vUser, vBody.amount, vBody.urgentPct), "OK")
+
+
+@router.post("/deposit-many")
+def deposit_many(vBody: DepositManyIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: ga.deposit_many(get_db(), vUser, [i.model_dump() for i in vBody.items], vBody.fromWalletId,
+                                        vBody.toWalletId, vBody.note), "Deposited to goals")
 
 
 @router.get("")

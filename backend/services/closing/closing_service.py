@@ -204,11 +204,14 @@ def auto_close_old(pDb) -> list[str]:
 def _snap_row(pDoc: dict | None) -> dict | None:
     if not pDoc:
         return None
-    return {k: out(to_dec(pDoc.get(f))) for k, f in (
+    vRow = {k: out(to_dec(pDoc.get(f))) for k, f in (
         ("Cash", "MCASH"), ("Cashless", "MCASHLESS"), ("Goals", "MGOALBAL"), ("Total", "MTOTAL"),
         ("Debt", "MDEBTOUT"), ("Net", "MNET"), ("Income", "MINCOME"), ("PartnerNet", "MPARTNERNET"),
         ("Routine", "MROUTEXP"), ("DebtExpense", "MDEBTEXP"), ("Saved", "MSAVEACT"), ("SaveTarget", "MSAVETGT"),
-        ("Cap", "MEXPCAP"))}
+        ("Cap", "MEXPCAP"), ("UsedPlanned", "MSAVEUSED"))}
+    # snapshot lama (sebelum ada MSAVEIN): pakai angka bersih
+    vRow["Deposited"] = out(to_dec(pDoc["MSAVEIN"] if pDoc.get("MSAVEIN") is not None else pDoc.get("MSAVEACT")))
+    return vRow
 
 
 def view(pDb, pUser: dict, pCode: str | None) -> dict:

@@ -44,6 +44,29 @@ def cash_outlook(pDb, pUser: dict, pPeriod: str, pWallets: list, pBalances: dict
 # =========================
 # DAFTAR GOAL & RINGKASAN
 # =========================
+def _ef_suggest(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
+    """Saran target goal Dana Darurat: N bulan × (rata-rata belanja rutin + cicilan) - milik saya & berdua."""
+    from services.advisor.advisor_service import ef_monthly, ef_months  # hindari import melingkar
+    from services.budget.plan_metrics import average_surplus
+
+    nMonths = ef_months(pDb)
+
+    def monthly(u):
+        return ef_monthly(pDb, u["IUSERID"], average_surplus(pDb, u["IUSERID"], sCur)["AvgRoutine"])
+
+    def rup(d):
+        return d.quantize(to_dec("1")) if d is not None else None
+
+    dMe = rup(monthly(pUser))
+    dPartner = rup(monthly(vPartner)) if vPartner else None
+    dKita = dMe + dPartner if dMe is not None and dPartner is not None else None
+    return {"Months": nMonths,
+            "MonthlyMine": out(dMe) if dMe is not None else None,
+            "TargetMine": out((nMonths * dMe).quantize(to_dec("1"))) if dMe is not None else None,
+            "MonthlyKita": out(dKita) if dKita is not None else None,
+            "TargetKita": out((nMonths * dKita).quantize(to_dec("1"))) if dKita is not None else None}
+
+
 def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     """Semua angka goal dihitung dari SATU kali baca entri goal (sebelumnya 5 query terpisah)."""
     iMe = pUser["IUSERID"]
@@ -107,6 +130,7 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
         "Goals": aViews,
         "Summary": {"MinSavePerMonth": out(dMinSave), "SavedThisPeriod": out(dSaved), "MyGoals": out(dMyGoals),
                     "JointGoals": out(dJoint), "MyEmergencyFund": out(dEF.quantize(to_dec("0.01")))},
+        "EmergencySuggest": _ef_suggest(pDb, pUser, vPartner, sCur),
         "Period": sCur,
         "PartnerName": vNames.get(vPartner["IUSERID"]) if vPartner else None,
         "Outlook": cash_outlook(pDb, pUser, sCur, aW, vWB, vRes),

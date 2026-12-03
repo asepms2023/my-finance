@@ -60,7 +60,9 @@ def plan_values(pDb, pUserId: int, pCode: str) -> dict:
                 "SaveTarget": to_dec(vDoc["MSAVETGT"]) if vDoc.get("MSAVETGT") is not None else None,
                 "SaveOption": vDoc.get("VSAVEOPT"),
                 "Budgets": {b["ICATID"]: to_dec(b["MBUDGET"]) for b in vDoc.get("ABUDGETS") or []},
-                "IncomeFrom": "plan"}
+                "IncomeFrom": "plan",
+                # sisa jatah belanja periode lalu yang dibawa ke periode ini (Move leftover)
+                "CarryIn": to_dec(vDoc.get("MCARRYIN")), "LeftoverSaved": to_dec(vDoc.get("MLEFTSAVE"))}
     # Belum disimpan: lanjutkan rencana periode sebelumnya (BRD F.4: target tabungan periode t dipakai ke depan)
     vPrev = _plan_doc(pDb, pUserId, prd.add_months(pCode, -1))
     vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
@@ -88,7 +90,7 @@ def plan_values(pDb, pUserId: int, pCode: str) -> dict:
 # =========================
 # FORMULA E - EXPENSE CAP & SAFE DAILY SPEND
 # =========================
-def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 1) -> dict:
+def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
     vPlan = plan_values(pDb, pUserId, pCode)
     vM = period_metrics(pDb, pUserId, pCode)
     dIncomeBasis = max(vPlan["ExpectedIncome"], vM["Income"])
@@ -96,16 +98,24 @@ def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 1) -> dict:
     dDebt = debt_plan(pDb, pUserId, pCode)
     dSave = vPlan["SaveTarget"] or dZERO
 
-    # Penalti: kelebihan belanja periode lalu (hanya jika periode lalu punya rencana tersimpan)
+    # Penalti = defisit periode lalu yang BELUM tertutup (carry forward): belanja rutin periode lalu dikurangi
+    # Cap yang berlaku saat itu (sudah termasuk penalti periode sebelumnya). Defisit yang tidak tertutup terbawa
+    # lagi; jika periode lalu hemat, tidak ada penalti. Hanya jika periode lalu punya rencana tersimpan.
+    # Periode lalu yang sudah di-Close memakai snapshot (angka resmi saat ditutup).
     dPenalty, dPrevOver = dZERO, dZERO
     sPrev = prd.add_months(pCode, -1)
     if pDepth > 0 and prd.get_global_config(pDb).get("BPENALTY") == "Y" \
             and _plan_doc(pDb, pUserId, sPrev):
-        vPrev = expense_cap(pDb, pUserId, sPrev, pDepth - 1)
-        dPrevOver = max(dZERO, vPrev["RoutineExpense"] - vPrev["Cap"])
+        vSnap = pDb["MYFFAFIN_HISSNAPS"].find_one({"IUSERID": pUserId, "VPERIODCD": sPrev, "BHISTORIC": {"$ne": "Y"}})
+        if vSnap and vSnap.get("MEXPCAP") is not None and vSnap.get("MROUTEXP") is not None:
+            dPrevOver = max(dZERO, to_dec(vSnap["MROUTEXP"]) - to_dec(vSnap["MEXPCAP"]))
+        else:
+            vPrev = expense_cap(pDb, pUserId, sPrev, pDepth - 1)
+            dPrevOver = max(dZERO, vPrev["RoutineExpense"] - vPrev["Cap"])
         dPenalty = dPrevOver
 
-    dCap = max(dZERO, dIncomeBasis + dPartnerBasis - dDebt - dSave - dPenalty)
+    dCarry = vPlan.get("CarryIn") or dZERO
+    dCap = max(dZERO, dIncomeBasis + dPartnerBasis - dDebt - dSave - dPenalty + dCarry)
     dRemain = dCap - vM["RoutineExpense"]
 
     vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
@@ -120,7 +130,7 @@ def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 1) -> dict:
     dBudgetTotal = sum(vPlan["Budgets"].values(), dZERO)
     # Realisasi cicilan: dibayar di periode ini & sisa tagihan yang jatuh tempo di periode ini
     dDebtPaid = dDebtLeft = dZERO
-    if pDepth > 0:  # hanya untuk tampilan; perhitungan penalti periode lalu tidak memerlukannya
+    if pDepth > 1:  # hanya untuk tampilan; perhitungan penalti periode lalu tidak memerlukannya
         dDebtPaid = sum((to_dec(x["MPAYAMT"]) for x in pDb["MYFFAFIN_TXNPAYMENTS"].find(
             {"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "VALID"})), dZERO)
         dDebtLeft = sum((outstanding(x) for x in pDb["MYFFAFIN_TXNSCHEDS"].find(
@@ -128,12 +138,24 @@ def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 1) -> dict:
     return {
         "IncomeBasis": dIncomeBasis, "ActualIncome": vM["Income"], "PartnerBasis": dPartnerBasis,
         "ActualPartner": vM["PartnerNet"], "DebtPlan": dDebt, "SaveTarget": dSave, "Penalty": dPenalty,
+        "CarryIn": dCarry,
         "Cap": dCap, "RoutineExpense": vM["RoutineExpense"], "Remain": dRemain, "DaysLeft": iDays,
         "DailySafe": dDaily, "OverBy": -dRemain if dRemain < 0 else dZERO, "BudgetTotal": dBudgetTotal,
         "BudgetGap": dCap - dBudgetTotal, "FromSavings": vM["FromSavings"], "Saved": vM["Saved"],
+        "Deposited": vM["Deposited"], "UsedPlanned": vM["UsedPlanned"],
         "DebtPaid": dDebtPaid, "DebtLeft": dDebtLeft,
         "Plan": vPlan,
     }
+
+
+def income_short(c: dict) -> dict | None:
+    """Gaji/pemasukan yang SUDAH masuk lebih kecil dari Expected income di Plan yang tersimpan.
+    Batas belanja tetap memakai rencana (tidak diubah diam-diam); user diberi tahu agar memperbarui Plan."""
+    p = c["Plan"]
+    dExp, dGot = p["ExpectedIncome"], c["ActualIncome"]
+    if not p["Saved"] or dGot <= 0 or dGot >= dExp:
+        return None
+    return {"Expected": out(dExp), "Received": out(dGot), "Short": out(dExp - dGot)}
 
 
 # =========================

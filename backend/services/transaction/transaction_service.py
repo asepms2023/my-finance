@@ -255,6 +255,7 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                                                   for u in (vUser, vPartner) if u}) if sPeriod else ([], {})
     dSent, dRecv = vTrfSum.get("Sent", dZERO), vTrfSum.get("Received", dZERO)
     dSettleIn = vTrfSum.get("SettledIn", dZERO)
+    dSettleOut = vTrfSum.get("SettledOut", dZERO)  # saya melunasi split bill ke pasangan: uang keluar
     if sType in (None, "", "TRANSFER", "SPLIT"):
         if sType == "TRANSFER":
             aTrf = [v for v in aTrf if v["Source"] == "PARTNERTRF"]
@@ -263,7 +264,7 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         aItems = sorted(aItems + aTrf, key=lambda x: x["Date"], reverse=True)
 
     # Ringkasan periode (aktif saja): Income, Routine Expense, Debt Expense
-    dIncome = dRoutine = dDebt = dSavings = dAdvance = dZERO
+    dIncome = dRoutine = dDebt = dSavings = dAdvance = dByPartner = dZERO
     for v in vDb[sCOL].find({"IUSERID": iOwner, "VPERIODCD": sPeriod, "VSTATUS": "ACTIVE"}):
         dAmt = to_dec(v["MAMOUNT"])
         if v["VTRANSTYPE"] == "INCOME":
@@ -275,6 +276,8 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                 dSavings += dAmt  # dibelanjakan dari tabungan: tidak memotong Expense Cap
             else:
                 dRoutine += dAmt
+                if v.get("VSOURCE") == "SPLIT" and not v.get("IWALLETID"):
+                    dByPartner += dAmt  # bagian saya yang dibayar pasangan dulu: belanja, tapi belum keluar dompet
         elif v["VTRANSTYPE"] == "ADVANCE":
             dAdvance += dAmt  # talangan split bill untuk pasangan: uang keluar, bukan expense
 
@@ -299,10 +302,17 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                     # Tampilan personal: kiriman ke pasangan = uang keluar, terimaan = uang masuk
                     # Talangan split bill keluar, pelunasannya masuk kembali
                     "SentToPartner": out(dSent), "ReceivedFromPartner": out(dRecv),
-                    "PaidForPartner": out(dAdvance), "PaidBack": out(dSettleIn),
+                    # Money in / out / Left over = uang yang benar-benar masuk / keluar dompet (arus kas).
+                    # Split bill: talangan & pelunasan ikut dihitung; bagian saya yang dibayar pasangan dulu belum
+                    # keluar dompet (keluar saat saya melunasinya).
+                    "PaidForPartner": out(dAdvance), "PaidBack": out(dSettleIn), "PaidBackOut": out(dSettleOut),
+                    "RoutineFromWallets": out(dRoutine - dByPartner), "SharePaidByPartner": out(dByPartner),
                     "MoneyIn": out(dIncome + dRecv + dSettleIn),
-                    "MoneyOut": out(dRoutine + dDebt + dSavings + dSent + dAdvance),
-                    "AfterTransfers": out(dIncome + dRecv + dSettleIn - dRoutine - dDebt - dSavings - dSent - dAdvance)},
+                    "MoneyOut": out(dRoutine - dByPartner + dDebt + dSavings + dSent + dAdvance + dSettleOut),
+                    "AfterTransfers": out(dIncome + dRecv + dSettleIn - (dRoutine - dByPartner) - dDebt - dSavings
+                                          - dSent - dAdvance - dSettleOut),
+                    # Selisih Left over dengan "net" Overview (penghasilan − pengeluaran): hanya karena split bill
+                    "SplitNet": out(dSettleIn - dSettleOut - dAdvance + dByPartner)},
         "Items": aItems,
         "StartsOn": recording_starts(vDb),
         "CanAdd": bWritable and not recording_starts(vDb)

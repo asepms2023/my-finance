@@ -7,25 +7,28 @@ from datetime import datetime
 
 import xlsxwriter
 
-from core.timeutil import now_wib
+from core.timeutil import now_wib, today_wib
 
 sNAVY, sGREY = "#1e3a5f", "#f1f5f9"
 vSUMMARY_ROWS = [
-    ("Money at period end", None),
+    # Bahasa sehari-hari (mudah dipahami orang awam). "Money at end of period" diganti "Money as of <tanggal>"
+    # untuk periode yang masih berjalan (DRAFT).
+    ("Money at end of period", None),
     ("Cash", "MCASH"),
     ("Bank / e-wallet", "MCASHLESS"),
     ("Total money", "MTOTAL"),
-    ("  of which kept for savings goals", "MGOALBAL"),
-    ("Debt left (installments + cards)", "MDEBTOUT"),
-    ("Net", "MNET"),
+    ("  of which set aside in savings", "MGOALBAL"),
+    ("Debts still to pay (installments + cards)", "MDEBTOUT"),
+    ("Net worth (money − debts)", "MNET"),
     ("This period", None),
     ("Income", "MINCOME"),
-    ("Transfer with partner (net)", "MPARTNERNET"),
-    ("Routine spending", "MROUTEXP"),
+    ("Sent to / received from partner", "MPARTNERNET"),
+    ("Everyday spending", "MROUTEXP"),
+    ("Spending limit (Expense Cap)", "MEXPCAP"),
     ("Installments paid", "MDEBTEXP"),
-    ("Saved to goals", "MSAVEACT"),
     ("Savings target", "MSAVETGT"),
-    ("Expense Cap", "MEXPCAP"),
+    ("Put into savings", "MSAVEIN"),
+    ("Used from savings (planned)", "MSAVEUSED"),
 ]
 
 
@@ -118,6 +121,8 @@ def build(pRep: dict) -> bytes:
         ws.set_column(k, k, 18)
     for sLabel, sKey in vSUMMARY_ROWS:
         nRow += 1
+        if sKey is None and sLabel.startswith("Money at end") and pRep["Draft"]:
+            sLabel = f"Money as of {today_wib():%d %b %Y} (period still open)"
         if sKey is None:
             ws.write(nRow, 0, sLabel, b.sect)
             for k in range(1, len(pRep["Summary"]) + 1):
@@ -125,7 +130,10 @@ def build(pRep: dict) -> bytes:
             continue
         ws.write(nRow, 0, sLabel)
         for k, v in enumerate(pRep["Summary"], start=1):
-            ws.write_number(nRow, k, float(v[sKey]), b.rpb if sKey in ("MTOTAL", "MNET") else b.rp)
+            dVal = v.get(sKey)
+            if sKey == "MSAVEIN" and not v.get("HasSaveIn"):  # snapshot lama: hanya ada angka bersih
+                dVal = v.get("MSAVEACT")
+            ws.write_number(nRow, k, float(dVal or 0), b.rpb if sKey in ("MTOTAL", "MNET") else b.rp)
 
     ws = b.sheet("Transactions", pRep, "Income & Expense")
     b.table(
@@ -198,7 +206,7 @@ def build(pRep: dict) -> bytes:
     )
 
     ws = b.sheet("Savings Goals", pRep, "Savings Goals")
-    ws.write(4, 0, "Goals (saved = balance at period end)", b.sect)
+    ws.write(4, 0, "Goals (saved = balance at end of period)", b.sect)
     nNext = b.table(
         ws,
         5,

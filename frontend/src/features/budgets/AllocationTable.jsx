@@ -37,11 +37,12 @@ export default function AllocationTable({ vData }) {
   const c = vData.Cap
   const bMine = vData.Owner === 'me'
   const nAvail = c.IncomeBasis + c.PartnerBasis
-  const nSaveLeft = Math.max(0, c.SaveTarget - c.Saved)
+  // target tabungan dibandingkan dengan SETORAN saja; pemakaian tabungan sesuai rencana ditampilkan terpisah
+  const nSaveLeft = Math.max(0, c.SaveTarget - c.Deposited)
   const nSpendDone = c.RoutineExpense
   const sDaily = c.OverBy > 0 ? 'over the cap: Rp 0/day' : `safe ${formatRp(c.DailySafe)}/day · ${c.DaysLeft} days`
   const nPlanTotal = c.DebtPlan + c.SaveTarget + c.Penalty + c.Cap
-  const nDoneTotal = c.DebtPaid + c.Saved + nSpendDone
+  const nDoneTotal = c.DebtPaid + c.Deposited + nSpendDone
   const nLeftTotal = c.DebtLeft + nSaveLeft + c.Remain
   const sPartner = vData.PartnerName || 'partner'
 
@@ -73,9 +74,15 @@ export default function AllocationTable({ vData }) {
       />
       <Row
         sLabel="Savings goals"
-        sSub={c.SaveTarget === 0 ? 'no target yet' : 'deposits this period'}
+        sSub={
+          c.SaveTarget === 0
+            ? 'no target yet'
+            : c.UsedPlanned > 0
+              ? `deposits this period · used as planned ${formatRp(c.UsedPlanned)}`
+              : 'deposits this period'
+        }
         nPlan={c.SaveTarget}
-        nDone={c.Saved}
+        nDone={c.Deposited}
         nLeft={nSaveLeft}
         sLeftCls={nSaveLeft > 0 ? 'text-warning' : 'text-success'}
         vAction={bMine && nSaveLeft > 0 ? { sPath: '/savings', sLabel: 'Deposit' } : null}

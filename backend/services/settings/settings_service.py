@@ -62,6 +62,7 @@ def get_settings_view(vDb, vUser: dict) -> dict:
             "Penalty": vG.get("BPENALTY") == "Y",
             "NotifDays": vG.get("ANOTIFDAYS") or [3, 1, 0],
             "AutoCloseDays": vG.get("IAUTOCLOSE") if vG.get("IAUTOCLOSE") in (3, 7) else 3,
+            "EFMonths": vG.get("IEFMONTHS") if vG.get("IEFMONTHS") in (3, 6, 9, 12) else 6,
             "GoLive": wib_date(dGoLive).isoformat() if dGoLive else None,
             "SetupDone": vG.get("BSETUPDONE") == "Y",
         },
@@ -71,11 +72,13 @@ def get_settings_view(vDb, vUser: dict) -> dict:
 
 
 def update_global(vDb, vUser: dict, nStartDay: int, nBufferPct: int, bPenalty: bool, aNotifDays: list[int],
-                  fnTxn=None, pAutoClose: int = 3) -> None:
+                  fnTxn=None, pAutoClose: int = 3, pEFMonths: int = 6) -> None:
     if not 1 <= nStartDay <= 28:
         raise SettingsError(422, "Start day must be 1-28")
     if not 0 <= nBufferPct <= 50:
         raise SettingsError(422, "Buffer must be 0-50%")
+    if pEFMonths not in (3, 6, 9, 12):
+        raise SettingsError(422, "Emergency fund target must be 3, 6, 9 or 12 months")
     if pAutoClose not in (3, 7):
         raise SettingsError(422, "Auto-close must be 3 or 7 days after the period ends")
     aDays = sorted(set(aNotifDays), reverse=True)
@@ -89,6 +92,7 @@ def update_global(vDb, vUser: dict, nStartDay: int, nBufferPct: int, bPenalty: b
         "BPENALTY": "Y" if bPenalty else "N",
         "ANOTIFDAYS": aDays,
         "IAUTOCLOSE": pAutoClose,  # Period Closing otomatis N hari setelah periode berakhir
+        "IEFMONTHS": pEFMonths,    # target dana darurat (bulan pengeluaran wajib)
     }
     vDiff = {}
     for sKey, vVal in vNew.items():

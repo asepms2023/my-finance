@@ -35,9 +35,16 @@ export default function CapBreakdown({ c, vPlan, bPenaltyOn }) {
         <Line
           sLabel="Overspent last period"
           nValue={c.Penalty}
-          sNote={c.Penalty > 0 ? 'Last period went over its cap; this keeps it from snowballing' : 'Only counted if last period had a saved plan'}
+          sNote={
+            c.Penalty > 0
+              ? 'Last period spent more than its limit; the shortfall is taken from this period until it is made up'
+              : 'Only counted if last period had a saved plan'
+          }
           bMinus
         />
+      )}
+      {c.CarryIn > 0 && (
+        <Line sLabel="Leftover added from last period" nValue={c.CarryIn} sNote="Moved with Leftover from last period" />
       )}
       <Line sLabel="Expense Cap" nValue={c.Cap} bTotal />
     </section>

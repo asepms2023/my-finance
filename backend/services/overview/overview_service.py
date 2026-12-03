@@ -5,20 +5,21 @@
 # Net(u)   = Total(u) − sisa hutang (tagihan cicilan belum lunas + tagihan kartu kredit), Formula C.7
 # Perubahan vs periode lalu butuh snapshot Period Closing; sebelum ada snapshot nilainya null.
 # =========================
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
-from core.money import dZERO, out, to_dec
+from core.money import dZERO, out
 from core.timeutil import today_wib, wib_date
-from services.period import period_service as prd
-from services.advisor.advisor_service import emergency_fund, money_now
-from services.budget.budget_service import expense_cap
+from services.advisor.advisor_service import ef_monthly, ef_months, emergency_fund, money_now
+from services.budget.budget_service import expense_cap, income_short
+from services.budget.plan_metrics import average_surplus
 from services.closing.closing_auto import banners as closing_banners
 from services.goal.goal_service import goal_balances
 from services.installment.installment_common import debt_outstanding, outstanding
-from services.budget.plan_metrics import average_surplus
+from services.period import period_service as prd
 from services.split.split_partner import balance_view
 from services.transaction.txn_common import partner_of
+from services.wallet.wallet_asof import totals_on
 from services.wallet.wallet_service import wallet_balances
 
 nDUE_DAYS = 7
@@ -37,9 +38,29 @@ def person_totals(pDb, pUser: dict) -> dict:
     return {"Name": _name(pUser), "Total": dTotal, "Debt": dDebt, "Net": dTotal - dDebt}
 
 
-def _snapshot_total(pDb, pUserId: int, pCode: str):
-    vSnap = pDb["MYFFAFIN_HISSNAPS"].find_one({"IUSERID": pUserId, "VPERIODCD": pCode, "BHISTORIC": {"$ne": "Y"}})
-    return to_dec(vSnap["MTOTAL"]) if vSnap and vSnap.get("MTOTAL") is not None else None
+def _month_back(dDate: date) -> date:
+    """M-1: tanggal yang sama bulan lalu; jika tanggal itu tidak ada (mis. 30/31), hari terakhir bulan lalu."""
+    nY, nM = (dDate.year, dDate.month - 1) if dDate.month > 1 else (dDate.year - 1, 12)
+    nLast = (date(nY + (nM == 12), nM % 12 + 1, 1) - timedelta(days=1)).day
+    return date(nY, nM, min(dDate.day, nLast))
+
+
+def _changes(vTot: dict, pUserIds: list[int], dNow, dGoLive: date, bShort: bool = True) -> dict:
+    """Perubahan total uang dibanding M-1 (angka utama), D-1 & D-7 (info jangka pendek, hanya bila bShort).
+    vTot = hasil totals_on (sekali baca untuk semua tanggal & user). Tanggal sebelum go-live tidak dibandingkan."""
+    dToday = today_wib()
+
+    def diff(dAt: date) -> dict | None:
+        if dAt < dGoLive:
+            return None
+        dThen = sum((vTot[(u, dAt)] for u in pUserIds), dZERO)
+        return {"Date": dAt.isoformat(), "Amount": out(dNow - dThen),
+                "Pct": out(((dNow - dThen) / dThen * 100).quantize(Decimal("0.1"))) if dThen > 0 else None}
+
+    vOut = {"M1": diff(_month_back(dToday))}
+    if bShort:
+        vOut.update({"D1": diff(dToday - timedelta(days=1)), "D7": diff(dToday - timedelta(days=7))})
+    return vOut
 
 
 def _today(pDb, pUser: dict, sCur: str) -> dict:
@@ -52,7 +73,7 @@ def _today(pDb, pUser: dict, sCur: str) -> dict:
             "Spent": out(c["RoutineExpense"]), "Remain": out(c["Remain"]), "OverBy": out(c["OverBy"]),
             "DailySafe": out(c["DailySafe"]), "DaysLeft": c["DaysLeft"], "PlanSaved": c["Plan"]["Saved"],
             "SpentPct": float(min(Decimal(999), c["RoutineExpense"] / c["Cap"] * 100)) if c["Cap"] > 0 else None,
-            "TimePct": round(nDay / nTotal * 100, 1)}
+            "TimePct": round(nDay / nTotal * 100, 1), "IncomeShort": income_short(c)}
 
 
 def _recent(pDb, pUserId: int) -> list:
@@ -93,18 +114,19 @@ def _attention(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
 
 
 def _couple_ef(pDb, pUser: dict, vPartner: dict, sCur: str) -> dict:
-    dRoutine = dZERO
+    nMonths = ef_months(pDb)
+    dMonthly = dZERO  # pengeluaran wajib berdua per bulan (belanja rutin + cicilan)
     for u in (pUser, vPartner):
-        dAvg = average_surplus(pDb, u["IUSERID"], sCur)["AvgRoutine"]
-        if dAvg is None:
-            return {"Status": "NO_DATA"}
-        dRoutine += dAvg
+        dOne = ef_monthly(pDb, u["IUSERID"], average_surplus(pDb, u["IUSERID"], sCur)["AvgRoutine"])
+        if dOne is None:
+            return {"Status": "NO_DATA", "TargetMonths": nMonths}
+        dMonthly += dOne
     aEF = list(pDb["MYFFAFIN_MSTGOALS"].find({"BEMERGENCY": "Y", "VSTATUS": {"$ne": "CANCELLED"}}))
     dBal = sum(goal_balances(pDb, [g["IGOALID"] for g in aEF]).values(), dZERO)
-    dTarget = 3 * dRoutine
+    dTarget = (nMonths * dMonthly).quantize(Decimal(1))
     return {"Status": "WARNING" if dBal < dTarget else "OK", "Balance": out(dBal), "Target": out(dTarget),
-            "Months": out((dBal / dRoutine).quantize(Decimal("0.01"))) if dRoutine > 0 else None,
-            "Gap": out(max(dZERO, dTarget - dBal))}
+            "Months": out((dBal / dMonthly).quantize(Decimal("0.01"))) if dMonthly > 0 else None,
+            "Gap": out(max(dZERO, dTarget - dBal)), "TargetMonths": nMonths, "Monthly": out(dMonthly)}
 
 
 def overview(pDb, pUser: dict) -> dict:
@@ -113,13 +135,18 @@ def overview(pDb, pUser: dict) -> dict:
         return {"GoLive": None}
     sCur = prd.current_period(pDb)["VPERIODCD"]
     vPartner = partner_of(pDb, pUser)
-    sPrev = prd.add_months(sCur, -1)
 
     aPeople = [person_totals(pDb, pUser)] + ([person_totals(pDb, vPartner)] if vPartner else [])
     dTotalKita = sum((p["Total"] for p in aPeople), dZERO)
     dNetKita = sum((p["Net"] for p in aPeople), dZERO)
-    aPrev = [_snapshot_total(pDb, u["IUSERID"], sPrev) for u in [pUser] + ([vPartner] if vPartner else [])]
-    dPrevKita = sum(aPrev, dZERO) if all(x is not None for x in aPrev) else None
+    dGoLive = wib_date(vG["DGOLIVE"])
+    aUsers = [pUser] + ([vPartner] if vPartner else [])
+    aIds = [u["IUSERID"] for u in aUsers]
+    dToday = today_wib()
+    vTot = totals_on(pDb, aIds, [_month_back(dToday), dToday - timedelta(days=1), dToday - timedelta(days=7)])
+    vChange = _changes(vTot, aIds, dTotalKita, dGoLive)
+    for p, u in zip(aPeople, aUsers):  # per orang: hanya M-1 agar kartu tidak penuh angka
+        p["Change"] = _changes(vTot, [u["IUSERID"]], p["Total"], dGoLive, False)["M1"]
     vMine = money_now(pDb, pUser)
     dAvgRoutine = average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"]
     return {
@@ -130,10 +157,8 @@ def overview(pDb, pUser: dict) -> dict:
         "Attention": _attention(pDb, pUser, vPartner, sCur),
         "Money": {
             "TotalKita": out(dTotalKita), "NetKita": out(dNetKita),
-            "ChangeKita": out(dTotalKita - dPrevKita) if dPrevKita is not None else None,
-            "ChangePct": out(((dTotalKita - dPrevKita) / dPrevKita * 100).quantize(Decimal("0.01")))
-            if dPrevKita else None,
-            "People": [{k: out(v) if k != "Name" else v for k, v in p.items()} for p in aPeople],
+            "Change": vChange,
+            "People": [{k: out(v) if k not in ("Name", "Change") else v for k, v in p.items()} for p in aPeople],
             "Mine": {k: out(v) for k, v in vMine.items()},
         },
         # dana darurat ditampilkan dua-duanya: milik saya & berdua (toggle Me/Kita hanya untuk Analysis)

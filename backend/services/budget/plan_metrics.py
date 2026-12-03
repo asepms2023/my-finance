@@ -30,7 +30,10 @@ def period_metrics(pDb, pUserId: int, pCode: str) -> dict:
 
 
 def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
-    vM = {k: dZERO for k in ("Income", "PartnerNet", "RoutineExpense", "DebtExpense", "FromSavings", "Saved")}
+    # Saved = setoran − penarikan (bersih); Deposited = setoran saja (dibandingkan dengan target tabungan);
+    # UsedPlanned = dipakai dari tabungan untuk belanja (mode SPENT), mis. sinking fund service motor
+    vM = {k: dZERO for k in ("Income", "PartnerNet", "RoutineExpense", "DebtExpense", "FromSavings", "Saved",
+                             "Deposited", "UsedPlanned")}
     for v in pDb[sCOL_T].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE"},
                               {"VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1}):
         dAmt = to_dec(v["MAMOUNT"])
@@ -53,7 +56,12 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
             vM["PartnerNet"] -= dAmt
     for v in pDb[sCOL_X].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE",
                                "BHISTORIC": {"$ne": "Y"}}):
-        vM["Saved"] += to_dec(v["MAMOUNT"]) * (1 if v["VDIRECTION"] == "IN" else -1)
+        dAmt = to_dec(v["MAMOUNT"])
+        vM["Saved"] += dAmt * (1 if v["VDIRECTION"] == "IN" else -1)
+        if v["VDIRECTION"] == "IN":
+            vM["Deposited"] += dAmt
+        elif v.get("VOUTMODE") == "SPENT":
+            vM["UsedPlanned"] += dAmt
     return vM
 
 

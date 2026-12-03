@@ -6,7 +6,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 
-export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWallets = [], onSaved, onCancel }) {
+export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWallets = [], vEFSuggest, onSaved, onCancel }) {
   const toast = useToast()
   const [vF, setF] = useState(() =>
     vGoal
@@ -23,6 +23,13 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
       : { name: '', scope: 'PERSONAL', target: '', deadline: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '' },
   )
   const [bBusy, setBusy] = useState(false)
+  // Saran target Dana Darurat: N bulan × (belanja rutin + cicilan); goal bersama memakai angka berdua
+  const nSuggest = vEFSuggest ? Number(vF.scope === 'JOINT' ? vEFSuggest.TargetKita : vEFSuggest.TargetMine) || 0 : 0
+  const nMonthly = vEFSuggest ? Number(vF.scope === 'JOINT' ? vEFSuggest.MonthlyKita : vEFSuggest.MonthlyMine) || 0 : 0
+  const toggleEmergency = (e) => {
+    const b = e.target.checked
+    setF((o) => ({ ...o, emergency: b, target: b && !o.target && nSuggest > 0 ? String(nSuggest) : o.target }))
+  }
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? (v.target.type === 'checkbox' ? v.target.checked : v.target.value) : v }))
 
   async function submit(e) {
@@ -97,9 +104,27 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
         />
       )}
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={vF.emergency} onChange={set('emergency')} className="h-4 w-4" />
-        This is an Emergency Fund (target: 3 months of routine expenses)
+        <input type="checkbox" checked={vF.emergency} onChange={toggleEmergency} className="h-4 w-4" />
+        This is an Emergency Fund
       </label>
+      {vF.emergency && (
+        <p className="text-xs text-slate-600">
+          {nSuggest > 0 ? (
+            <>
+              Suggested target {formatRp(nSuggest)} = {vEFSuggest.Months} months × {formatRp(nMonthly)} (everyday
+              spending + installments per month).{' '}
+              {String(nSuggest) !== vF.target && (
+                <button type="button" onClick={() => setF((o) => ({ ...o, target: String(nSuggest) }))} className="font-semibold text-accent underline">
+                  Use this
+                </button>
+              )}
+            </>
+          ) : (
+            'A suggested target appears after 1 complete period of data.'
+          )}
+          <span className="block text-slate-500">Only for emergencies (job loss, illness, urgent repairs), not daily spending.</span>
+        </p>
+      )}
       {!vGoal && !bSetupDone && sGoLive && (
         <div className="grid gap-3 sm:grid-cols-2">
           <MoneyInput

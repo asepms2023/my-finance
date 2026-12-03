@@ -37,6 +37,27 @@ def _historic_debt(pDb, pUserIds: list, pCodes: list) -> dict:
     return vOut
 
 
+def _split_net(pDb, aUsers: list, sCode: str):
+    """Selisih karena split bill satu orang di periode itu (sama dengan SplitNet di Income & Expense):
+    pelunasan diterima − pelunasan dibayar − talangan + bagian saya yang dibayar pasangan dulu.
+    Menjembatani 'net' (penghasilan − pengeluaran) dengan 'Left over' (uang dompet). Untuk berdua (Kita) = 0."""
+    if len(aUsers) != 1:
+        return dZERO
+    iMe = aUsers[0]["IUSERID"]
+    dNet = dZERO
+    for v in pDb["MYFFAFIN_TXNTRANSFRS"].find({"VTRFTYPE": "SETTLE", "VSTATUS": "ACTIVE", "VPERIODCD": sCode,
+                                               "$or": [{"IUSERID": iMe}, {"ITOUSERID": iMe}]}):
+        dNet += to_dec(v["MAMOUNT"]) * (1 if v.get("ITOUSERID") == iMe else -1)
+    for v in pDb["MYFFAFIN_TXNTRANS"].find({"IUSERID": iMe, "VTRANSTYPE": "ADVANCE", "VSTATUS": "ACTIVE",
+                                            "VPERIODCD": sCode}, {"MAMOUNT": 1}):
+        dNet -= to_dec(v["MAMOUNT"])
+    for v in pDb["MYFFAFIN_TXNTRANS"].find({"IUSERID": iMe, "VTRANSTYPE": "EXPENSE", "VSOURCE": "SPLIT",
+                                            "IWALLETID": None, "VSTATUS": "ACTIVE", "VPERIODCD": sCode},
+                                           {"MAMOUNT": 1}):
+        dNet += to_dec(v["MAMOUNT"])
+    return dNet
+
+
 def income_expense(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
     sGoLive = go_live_code(pDb)
     vHistDebt = _historic_debt(pDb, [u["IUSERID"] for u in aUsers],
@@ -62,7 +83,9 @@ def income_expense(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
             dExp += vHistDebt.get(sCode, dZERO)
         if bAny:
             aRows.append({"Period": sCode, "In": out(dIn), "Out": out(dExp), "Net": out(dIn - dExp),
-                          "Source": sSource, "Running": sCode == sCur})
+                          "Source": sSource, "Running": sCode == sCur,
+                          # hanya periode terakhir yang ditampilkan di ringkasan; periode lain tidak perlu query tambahan
+                          "SplitNet": out(_split_net(pDb, aUsers, sCode)) if sSource == "recorded" and k == 0 else 0})
     vLabels = label_map(pDb, [r["Period"] for r in aRows])
     for r in aRows:
         r["Label"] = vLabels[r["Period"]]

@@ -83,6 +83,7 @@ export default function GoalsPage() {
             bSetupDone={vData.SetupDone}
             sGoLive={vData.GoLive}
             aWallets={vData.Wallets}
+            vEFSuggest={vData.EmergencySuggest}
             onSaved={() => (setAdding(false), load())}
             onCancel={() => setAdding(false)}
           />

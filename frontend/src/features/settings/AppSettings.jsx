@@ -50,6 +50,7 @@ function GlobalForm({ vGlobal, onSaved }) {
   const [bPenalty, setPenalty] = useState(vGlobal.Penalty)
   const [aDays, setDays] = useState(vGlobal.NotifDays)
   const [nAutoClose, setAutoClose] = useState(vGlobal.AutoCloseDays || 3)
+  const [nEF, setEF] = useState(vGlobal.EFMonths || 6)
   const vSaver = useSaver(onSaved, 'Shared settings saved')
 
   const toggleDay = (n) => setDays((a) => (a.includes(n) ? a.filter((x) => x !== n) : [...a, n]))
@@ -64,6 +65,7 @@ function GlobalForm({ vGlobal, onSaved }) {
           penalty: bPenalty,
           notifDays: aDays,
           autoCloseDays: nAutoClose,
+          efMonths: Number(nEF),
         })
       }}
       noValidate
@@ -89,9 +91,26 @@ function GlobalForm({ vGlobal, onSaved }) {
         sHint="Extra reserve for bills whose amount varies (ADJUSTMENT)."
         required
       />
+      <label className="block text-sm">
+        <span className="font-medium text-slate-700">Emergency fund target</span>
+        <select
+          value={nEF}
+          onChange={(e) => setEF(e.target.value)}
+          className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        >
+          {[3, 6, 9, 12].map((n) => (
+            <option key={n} value={n}>
+              {n} months of everyday spending + installments
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs text-slate-500">
+          Used by Overview, PayLater Advisor and the goal split. 6 months suits a salary that changes month to month.
+        </span>
+      </label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={bPenalty} onChange={(e) => setPenalty(e.target.checked)} className="h-4 w-4" />
-        Include late-payment penalty risk in PayLater Advisor
+        Carry last period&apos;s overspending into this period (lowers the spending limit until it is made up)
       </label>
       <div>
         <span className="text-sm font-medium text-slate-700">Due-date email reminders (days before)</span>
