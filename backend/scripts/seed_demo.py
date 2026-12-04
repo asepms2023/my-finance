@@ -122,6 +122,7 @@ def main() -> int:
         vSim.bills_due(dDay)
         vSim.splits(dDay)
         vSim.spend(dDay)
+        vSim.events(dDay)
         vSim.goals(dDay, sCode)
         vSim.period_end(dDay, vP)
         dDay = next_day(dDay)

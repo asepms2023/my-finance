@@ -32,7 +32,7 @@ def leftover_info(pDb, pUser: dict, pCode: str) -> dict:
     iMe = pUser["IUSERID"]
     vCur = prd.current_period(pDb)
     sPrev = prd.add_months(pCode, -1)
-    vPrev = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPrev})
+    vPrev = prd.period_by_code(pDb, sPrev)
     sGo = go_live_code(pDb)
     vBase = {"Code": pCode, "From": sPrev, "FromLabel": vPrev["VLABEL"] if vPrev else None}
     if pCode != vCur["VPERIODCD"] or not vPrev or not sGo or sPrev < sGo or wib_date(vPrev["DEND"]) >= today_wib():

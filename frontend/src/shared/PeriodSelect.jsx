@@ -4,7 +4,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
     <select
       value={sValue || ''}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+      className="max-w-full min-w-0 truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
       aria-label="Period"
     >
       {aPeriods.map((v) => (

@@ -1,4 +1,5 @@
 // Kategori (dipakai berdua): tambah, ganti nama, nonaktifkan / aktifkan. Tidak ada hapus agar laporan lama utuh.
+// Tanda: Regular (income tetap, dipakai untuk rencana & rata-rata) dan Fixed (pengeluaran tetap, tidak dipotong Fit to cap).
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { PagedList } from '../../shared/Collapsible.jsx'
@@ -48,6 +49,30 @@ function Row({ r, onSaved }) {
               {r.Locked && ' · system'}
             </span>
           </span>
+          {(r.Type === 'INCOME' || r.Type === 'EXPENSE') && (
+            <label
+              className="flex items-center gap-1 text-xs text-slate-600"
+              title={
+                r.Type === 'INCOME'
+                  ? 'YES = regular income (salary). Used for expected income, Advisor averages and projections. Leave empty for THR, allowance, incentive: they only raise the limit in the month they arrive.'
+                  : 'YES = fixed expense (family, subscriptions, bills). Not cut by "Fit to cap".'
+              }
+            >
+              <input
+                type="checkbox"
+                disabled={bBusy}
+                checked={r.Type === 'INCOME' ? r.Regular : r.Fixed}
+                onChange={(e) =>
+                  call(`/categories/${r.CategoryId}/flag`, 'POST', {
+                    flag: r.Type === 'INCOME' ? 'regular' : 'fixed',
+                    value: e.target.checked,
+                  })
+                }
+                className="h-4 w-4"
+              />
+              {r.Type === 'INCOME' ? 'Regular' : 'Fixed'}
+            </label>
+          )}
           {!r.Locked && (
             <>
               <button type="button" onClick={() => setEdit(true)} className="text-accent hover:underline">
@@ -98,7 +123,8 @@ export default function CategoryManager() {
     <div className="space-y-4">
       <p className="text-sm text-slate-600">
         Shared by both of you. A category that is no longer needed can be deactivated: it disappears from the choices, but old
-        transactions and reports keep it.
+        transactions and reports keep it. Tick <b>Regular</b> for fixed income (salary) and <b>Fixed</b> for fixed expenses
+        (family, subscriptions, bills).
       </p>
       <form onSubmit={add} noValidate className="flex flex-wrap gap-2">
         <select value={sType} onChange={(e) => setType(e.target.value)} className={sINPUT} aria-label="Category type">
@@ -118,7 +144,7 @@ export default function CategoryManager() {
           <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
             {sTitle} ({aRows.length})
           </p>
-          <PagedList aItems={aRows} renderItem={(r) => <Row key={`${r.CategoryId}-${r.Name}-${r.Active}`} r={r} onSaved={setData} />} />
+          <PagedList aItems={aRows} renderItem={(r) => <Row key={`${r.CategoryId}-${r.Name}-${r.Active}-${r.Regular}-${r.Fixed}`} r={r} onSaved={setData} />} />
         </div>
       ))}
     </div>

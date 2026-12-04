@@ -60,9 +60,10 @@ def view(owner: str = "me", period: str | None = None, vUser: dict = Depends(get
 
 
 @router.get("/history")
-def history(owner: str = "me", count: int = 6, vUser: dict = Depends(get_current_user)):
+def history(owner: str = "me", count: int | None = None, start: str | None = None, end: str | None = None,
+            vUser: dict = Depends(get_current_user)):
     """Budget vs Actual per kategori untuk 3 / 6 / 12 periode terakhir (sejak go-live)."""
-    return _run(lambda: bh.history(get_db(), vUser, owner, count), "OK")
+    return _run(lambda: bh.history(get_db(), vUser, owner, count, start, end), "OK")
 
 
 @router.get("/{sPeriod}/leftover")

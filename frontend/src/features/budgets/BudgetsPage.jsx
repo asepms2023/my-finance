@@ -15,6 +15,13 @@ import CategoryBudgets from './CategoryBudgets.jsx'
 import PlanForm from './PlanForm.jsx'
 import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
 
+// "2026-11" → "Nov 26" (periode dinamai dari bulan awalnya)
+const aMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+function codeLabel(sCode) {
+  const [sY, sM] = String(sCode).split('-')
+  return aMON[Number(sM) - 1] ? `${aMON[Number(sM) - 1]} ${sY.slice(2)}` : sCode
+}
+
 export default function BudgetsPage() {
   const [sOwner, setOwner] = useState('me')
   const [sPeriod, setPeriod] = useState('')
@@ -76,7 +83,7 @@ export default function BudgetsPage() {
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
           This period&apos;s plan is not saved yet.{' '}
           {vData.Plan.CopiedFrom
-            ? 'Savings target, partner transfer and category budgets are carried over from last period. Check them and press Save plan.'
+            ? `Savings target, partner transfer and category budgets are carried over from your last saved plan (${codeLabel(vData.Plan.CopiedFrom)}). Check them and press Save plan.`
             : 'The numbers below use suggestions; check them and press Save plan.'}
         </p>
       )}
@@ -97,7 +104,7 @@ export default function BudgetsPage() {
       {bMine && vData.PeriodInfo.IsCurrent && (
         <>
           <MoveLeftover key={`lo-${vData.Period}-${c.CarryIn}-${c.Deposited}`} sPeriod={vData.Period} onDone={load} />
-          <DepositTarget key={`dt-${vData.Period}-${c.Deposited}`} nLeft={Math.max(0, c.SaveTarget - c.Deposited)} onDone={load} />
+          <DepositTarget key={`dt-${vData.Period}-${c.Deposited}`} nTarget={Number(c.SaveTarget)} nDeposited={Number(c.Deposited)} onDone={load} />
         </>
       )}
       <Collapsible sTitle="How the Expense Cap is calculated" className="text-sm">

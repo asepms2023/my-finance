@@ -3,6 +3,7 @@
 # =========================
 from datetime import date
 
+from core.reqcache import cached
 from core.timeutil import today_wib, wib_date
 from services.period import period_service as prd
 
@@ -52,7 +53,8 @@ def clean_reason(sReason) -> str:
 
 
 def partner_of(vDb, vUser: dict) -> dict | None:
-    return vDb["MYFFAFIN_MSTUSERS"].find_one({"BACTIVE": "Y", "IUSERID": {"$ne": vUser["IUSERID"]}})
+    return cached(("partner", vUser["IUSERID"]),
+                  lambda: vDb["MYFFAFIN_MSTUSERS"].find_one({"BACTIVE": "Y", "IUSERID": {"$ne": vUser["IUSERID"]}}))
 
 
 def period_options(vDb) -> list[dict]:
@@ -67,7 +69,7 @@ def period_options(vDb) -> list[dict]:
             for v in vDb[prd.sCOL_PERIODS].find(vFilter).sort("DSTART", -1)]
     # Periode berikutnya juga ditampilkan (hanya lihat), karena tagihan cicilan yang dikonfirmasi/dibayar
     # lebih awal tercatat di periode jatuh temponya
-    vNext = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": prd.add_months(vCur["VPERIODCD"], 1)})
+    vNext = prd.period_by_code(vDb, prd.add_months(vCur["VPERIODCD"], 1))
     if aOut and vNext and (not vG.get("DGOLIVE") or vNext["DEND"] >= vG["DGOLIVE"]):
         aOut.insert(0, {"Code": vNext["VPERIODCD"], "Label": vNext["VLABEL"], "IsCurrent": False,
                         "Status": vNext["VSTATUS"], "IsFuture": True})

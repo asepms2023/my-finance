@@ -71,6 +71,7 @@ def transactions(pDb, pCode: str, pUsers: list[dict]) -> list[dict]:
                 "Source": vSOURCE.get(v.get("VSOURCE"), v.get("VSOURCE")),
                 "In": to_dec(v["MAMOUNT"]) if bIn else None,
                 "Out": None if bIn else to_dec(v["MAMOUNT"]),
+                "OneOff": "Yes" if v.get("BONEOFF") == "Y" else "",
                 "Note": v.get("VNOTE") or "",
             }
         )

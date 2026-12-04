@@ -12,6 +12,7 @@
 # =========================
 from core.audit import write_audit
 from core.money import out, to_dec
+from core.reqcache import clear as reqcache_clear
 from core.timeutil import now_utc, test_today, today_wib, wib_date
 from services.closing import closing_snapshot as snap
 from services.period import period_service as prd
@@ -194,6 +195,7 @@ def auto_close_old(pDb) -> list[str]:
         aDone.append(vP["VPERIODCD"])
     if aDone:
         write_audit(pDb, None, "PERIOD_AUTOCLOSED", "PERIOD", None, {"Periods": aDone})
+        reqcache_clear()  # snapshot baru: jangan pakai hasil baca lama di request yang sama
     prd.lock_old_periods(pDb)
     return aDone
 

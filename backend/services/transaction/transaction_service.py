@@ -64,6 +64,8 @@ def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict]:
         "DTRANSDT": wib_start(dDate), "VPERIODCD": sPeriod, "IWALLETID": vW["IWALLETID"],
         "ICATID": vCat["ICATID"], "VTRANSTYPE": sType, "MAMOUNT": to_d128(dAmount),
         "VNOTE": clean_note(vIn.get("note")),
+        # One-off: tetap dihitung di Actual & cap periode ini, tapi tidak ikut rata-rata / usulan batas
+        "BONEOFF": "Y" if sType == "EXPENSE" and vIn.get("oneOff") else None,
     }, vW
 
 
@@ -244,6 +246,7 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                          if v["VTRANSTYPE"] == "ADVANCE"
                          else (vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None)),
             "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
+            "OneOff": v.get("BONEOFF") == "Y",
             "VoidReason": v.get("VVOIDRSN"),
             "CanEdit": bMine and v.get("VSOURCE") == "MANUAL" and v["VSTATUS"] == "ACTIVE",
             "Link": link(v),

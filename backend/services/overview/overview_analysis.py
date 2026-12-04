@@ -107,9 +107,9 @@ def _daily_routine(pDb, aIds: list, sCode: str, dStart) -> tuple[dict, dict]:
 
 def pace_and_category(pDb, aUsers: list, sCur: str) -> tuple[dict, list]:
     aIds = [u["IUSERID"] for u in aUsers]
-    vCur = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sCur})
+    vCur = prd.period_by_code(pDb, sCur)
     sPrev = prd.add_months(sCur, -1)
-    vPrev = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPrev})
+    vPrev = prd.period_by_code(pDb, sPrev)
     dCurStart = wib_date(vCur["DSTART"])
     nDays = (wib_date(vCur["DEND"]) - dCurStart).days + 1
     nToday = min(nDays, (today_wib() - dCurStart).days + 1)

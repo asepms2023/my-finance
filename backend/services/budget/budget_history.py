@@ -1,6 +1,13 @@
 # =========================
 # BUDGET VS ACTUAL MULTI-PERIODE (/api/budgets/history) - laporan hanya-baca
-# Baris = kategori EXPENSE, kolom = periode (sejak go-live, maks. 12 terakhir s.d. periode berjalan).
+# Kolom = periode From–To: dari go-live (lalu, Budget | Actual) s.d. 11 periode ke depan (proyeksi, Budget saja).
+# Default: periode berjalan + 11 ke depan. Semua baris punya Budget & Actual:
+#   Income        : Expected income (flat, bergulir)          | income tercatat
+#   Partner       : rata-rata 3 periode (otomatis)            | transfer bersih tercatat
+#   Installments  : tagihan periode itu (basis uang keluar)   | dibayar di periode itu
+#   Savings       : target tabungan                           | setoran ke goal
+#   Everyday      : Expense Cap (proyeksi: income ± partner − cicilan − tabungan) | belanja rutin
+#   Kategori      : batas kategori (bergulir)                 | belanja kategori
 #   Budget(kategori, periode) = budget kategori di Plan periode itu (Plan belum disimpan = salinan, ditandai)
 #   Actual(kategori, periode) = Σ belanja rutin kategori itu (MANUAL + RECUR + SPLIT + TRFFEE)
 #   Selisih = Budget − Actual (positif = hemat) ; Realisasi % = Actual ÷ Budget
@@ -10,21 +17,27 @@
 #   Periode yang sudah di-Close memakai angka snapshot closing (sama dengan Export & Overview).
 #   Tabungan: Deposited (setoran, dibandingkan dengan target) & UsedPlanned (dipakai sesuai rencana) terpisah.
 # =========================
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 from core.money import dZERO, out, to_dec
 from core.timeutil import today_wib, wib_date
+from services.advisor.advisor_service import debt_plan_map
 from services.budget import budget_service as bs
+from services.budget.budget_suggest import fit_to_cap, suggestions
 from services.budget.plan_metrics import (
     _snapshots,
     go_live_code,
     period_metrics,
     routine_by_category,
 )
+from services.goal.goal_service import goal_balances, share_of
 from services.period import period_service as prd
 from services.transaction.txn_common import TxnError, partner_of
 
 aCOUNTS = (3, 6, 12)
+nAHEAD = 11      # periode berjalan + 11 ke depan
+nMAX_SPAN = 24   # maks. kolom sekali tampil
 
 
 def _avg(aValues: list[Decimal]) -> Decimal | None:
@@ -48,9 +61,17 @@ def _summary(pDb, pUserId: int, pCode: str, vSnap: dict | None) -> dict:
             "Deposited": vM["Deposited"], "UsedPlanned": vM["UsedPlanned"], "FromSnapshot": False}
 
 
-def history(pDb, pUser: dict, pOwner: str, pCount: int) -> dict:
-    if pCount not in aCOUNTS:
-        raise TxnError(422, "Number of periods must be 3, 6 or 12")
+def _future_summary(pDb, pUserId: int, pCode: str, pPlan: dict, pDebt: Decimal) -> dict:
+    """Proyeksi periode depan: hanya Budget. Partner yang biasanya diterima belum dihitung (belum pasti masuk)."""
+    dSave = pPlan["SaveTarget"] or dZERO
+    dPar = min(dZERO, pPlan["PlannedPartner"])
+    dCap = max(dZERO, pPlan["ExpectedIncome"] + dPar - pDebt - dSave)
+    return {"Cap": dCap, "Routine": None, "Income": None, "PartnerNet": None, "Debt": None, "SaveTarget": dSave,
+            "Deposited": None, "UsedPlanned": None, "FromSnapshot": False}
+
+
+def history(pDb, pUser: dict, pOwner: str, pCount: int | None = None, pFrom: str | None = None,
+            pTo: str | None = None) -> dict:
     sGoLive = go_live_code(pDb)
     vPartner = partner_of(pDb, pUser)
     vOwner = vPartner if pOwner == "partner" and vPartner else pUser
@@ -59,66 +80,177 @@ def history(pDb, pUser: dict, pOwner: str, pCount: int) -> dict:
         return {"GoLive": None, "Periods": [], "Rows": []}
 
     sCur = prd.current_period(pDb)["VPERIODCD"]
-    sFrom = max(sGoLive, prd.add_months(sCur, -(pCount - 1)))
-    aP = list(pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$gte": sFrom, "$lte": sCur}}).sort("VPERIODCD", 1))
+    sMax = prd.add_months(sCur, nAHEAD)
+    for sCode in (pFrom, pTo):
+        if sCode and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", sCode):
+            raise TxnError(422, "Period must look like 2026-11")
+    if pFrom or pTo:
+        sFrom, sTo = pFrom or sCur, pTo or sMax
+    elif pCount:
+        if pCount not in aCOUNTS:
+            raise TxnError(422, "Number of periods must be 3, 6 or 12")
+        sFrom, sTo = prd.add_months(sCur, -(pCount - 1)), sCur
+    else:
+        sFrom, sTo = sCur, sMax
+    sFrom, sTo = max(sGoLive, sFrom), min(sMax, sTo)
+    if sFrom > sTo:
+        raise TxnError(422, "From must be before To")
+    if prd.code_diff(sTo, sFrom) + 1 > nMAX_SPAN:
+        raise TxnError(422, f"Choose at most {nMAX_SPAN} periods")
+    aCodes = [prd.add_months(sFrom, k) for k in range(prd.code_diff(sTo, sFrom) + 1)]
+    vP = {p["VPERIODCD"]: p for p in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$in": aCodes}})}
     dToday = today_wib()
     vSnaps = _snapshots(pDb, iUid)
+    vDebt = debt_plan_map(pDb, iUid)
+
+    vMemo = {}
+    aFixed = {c["ICATID"] for c in pDb[bs.sCOL_C].find({"VCATTYPE": "EXPENSE", "BFIXED": "Y"}, {"ICATID": 1})}
+
+    def one(sCode: str) -> tuple[dict, dict, dict | None]:
+        """(kolom periode, budget kategori, actual kategori) satu periode; dihitung sekali."""
+        if sCode in vMemo:
+            return vMemo[sCode]
+        vPer = vP.get(sCode) or prd.period_by_code(pDb, sCode)
+        bFuture = sCode > sCur
+        vPlan = bs.plan_values(pDb, iUid, sCode)
+        dDebtB = vDebt.get(sCode, dZERO)
+        vSum = _future_summary(pDb, iUid, sCode, vPlan, dDebtB) if bFuture else \
+            _summary(pDb, iUid, sCode, vSnaps.get(sCode))
+        bComplete = bool(vPer) and wib_date(vPer["DEND"]) < dToday
+        # Rata-rata: hanya periode yang sudah selesai DAN ada belanja rutinnya (periode kosong tidak ikut)
+        bInAvg = bComplete and (vSum["Routine"] or dZERO) > 0
+        # Proyeksi: batas kategori bergulir; jika totalnya > cap periode itu, kategori fleksibel dikecilkan (Fit to cap)
+        vBud, dFactor = fit_to_cap(vPlan["Budgets"], aFixed, vSum["Cap"]) if bFuture else (vPlan["Budgets"], 1)
+        dNA = vSum["Cap"] - sum(vBud.values(), dZERO)
+        # Periode go-live belum punya periode sebelumnya → budget partner tidak ada (bukan 0, agar rata-rata tidak tertarik ke 0)
+        dB = {"Income": vPlan["ExpectedIncome"], "Partner": None if sCode <= sGoLive else vPlan["PlannedPartner"],
+              "Installments": dDebtB,
+              "Savings": vSum["SaveTarget"], "Everyday": vSum["Cap"], "NotAssigned": dNA}
+        dA = {"Income": vSum["Income"], "Partner": vSum["PartnerNet"], "Installments": vSum["Debt"],
+              "Savings": vSum["Deposited"], "Everyday": vSum["Routine"], "NotAssigned": None}
+        vCol = {
+            "Code": sCode, "Label": vPer["VLABEL"] if vPer else sCode,
+            "Status": vPer["VSTATUS"] if vPer else "OPEN", "IsCurrent": sCode == sCur,
+            "Kind": "future" if bFuture else ("current" if sCode == sCur else "past"),
+            "Start": wib_date(vPer["DSTART"]).isoformat() if vPer else None,
+            "End": wib_date(vPer["DEND"]).isoformat() if vPer else None,
+            "Complete": bComplete, "InAverage": bInAvg, "PlanSaved": vPlan["Saved"],
+            "FitCut": float(((1 - dFactor) * 100).quantize(Decimal(1))) if dFactor < 1 else None,
+            "Sum": {k: {"Budget": out(dB[k]) if dB[k] is not None else None,
+                        "Actual": out(dA[k]) if dA[k] is not None else None} for k in dB},
+            "UsedPlanned": out(vSum["UsedPlanned"]) if vSum["UsedPlanned"] is not None else None,
+            "CapUsedPct": float((vSum["Routine"] / vSum["Cap"] * 100).quantize(Decimal(1)))
+            if vSum["Routine"] is not None and vSum["Cap"] > 0 else None,
+        }
+        vMemo[sCode] = (vCol, vBud, None if bFuture else routine_by_category(pDb, iUid, sCode))
+        return vMemo[sCode]
 
     aPeriods, aBudgets, aActuals = [], [], []
-    for vP in aP:
-        sCode = vP["VPERIODCD"]
-        vPlan = bs.plan_values(pDb, iUid, sCode)
-        vSum = _summary(pDb, iUid, sCode, vSnaps.get(sCode))
-        bComplete = wib_date(vP["DEND"]) < dToday
-        # Rata-rata: hanya periode yang sudah selesai DAN ada belanja rutinnya (periode kosong tidak ikut)
-        bInAvg = bComplete and vSum["Routine"] > 0
-        aPeriods.append({
-            "Code": sCode, "Label": vP["VLABEL"], "Status": vP["VSTATUS"], "IsCurrent": sCode == sCur,
-            "Start": wib_date(vP["DSTART"]).isoformat(), "End": wib_date(vP["DEND"]).isoformat(),
-            "Complete": bComplete, "InAverage": bInAvg, "PlanSaved": vPlan["Saved"],
-            **{k: (out(v) if isinstance(v, Decimal) else v) for k, v in vSum.items()},
-            "CapUsedPct": float((vSum["Routine"] / vSum["Cap"] * 100).quantize(Decimal(1)))
-            if vSum["Cap"] > 0 else None,
-        })
-        aBudgets.append(vPlan["Budgets"])
-        aActuals.append(routine_by_category(pDb, iUid, sCode))
+    for sCode in aCodes:
+        vCol, vBud, vAct = one(sCode)
+        aPeriods.append(vCol)
+        aBudgets.append(vBud)
+        aActuals.append(vAct)
+    # Average = 3 periode SELESAI terakhir (sejak go-live), tidak tergantung filter From–To
+    aAvgCodes = []
+    sK = prd.add_months(sCur, -1)
+    while sK >= sGoLive and len(aAvgCodes) < 3:
+        if one(sK)[0]["InAverage"]:
+            aAvgCodes.append(sK)
+        sK = prd.add_months(sK, -1)
+    aAvg = [vMemo[k] for k in aAvgCodes]
+    vSug = suggestions(pDb, iUid, sCur, lambda k: bs.plan_values(pDb, iUid, k)["Budgets"])
 
     # Kategori yang punya budget atau realisasi di salah satu periode (urut abjad)
-    aIds = {i for v in aBudgets + aActuals for i in v}
+    aIds = {i for v in aBudgets + [a for a in aActuals if a] + [x[2] or {} for x in aAvg] for i in v}
     aCats = list(pDb[bs.sCOL_C].find({"ICATID": {"$in": list(aIds)}, "VCATTYPE": "EXPENSE"}).sort("VCATNM", 1))
     aRows = []
     for c in aCats:
         iCat = c["ICATID"]
         aCells, aAvgA, aAvgB = [], [], []
-        dTotA, dTotB, bAnyB = dZERO, dZERO, False
-        for i, vPer in enumerate(aPeriods):
-            dB = aBudgets[i].get(iCat)
-            dA = aActuals[i].get(iCat, dZERO)
-            aCells.append({"Budget": out(dB) if dB is not None else None, "Actual": out(dA),
-                           "Over": dB is not None and dA > dB})
-            dTotA += dA
-            if dB is not None:
-                dTotB += dB
-                bAnyB = True
-            if vPer["InAverage"]:
-                aAvgA.append(dA)
-                if dB is not None:
-                    aAvgB.append(dB)
+        for i in range(len(aPeriods)):
+            dBud = aBudgets[i].get(iCat)
+            dAct = None if aActuals[i] is None else aActuals[i].get(iCat, dZERO)
+            aCells.append({"Budget": out(dBud) if dBud is not None else None,
+                           "Actual": out(dAct) if dAct is not None else None,
+                           "Over": dBud is not None and dAct is not None and dAct > dBud})
+        for _, vBud, vAct in aAvg:
+            aAvgA.append((vAct or {}).get(iCat, dZERO))
+            if vBud.get(iCat) is not None:
+                aAvgB.append(vBud[iCat])
         dAvgA, dAvgB = _avg(aAvgA), _avg(aAvgB)
         aRows.append({
-            "CategoryId": iCat, "Name": c["VCATNM"], "Cells": aCells,
-            "TotalBudget": out(dTotB) if bAnyB else None, "TotalActual": out(dTotA),
+            "CategoryId": iCat, "Name": c["VCATNM"], "Fixed": c.get("BFIXED") == "Y", "Cells": aCells,
+            "Suggest": out(vSug[iCat]["Suggest"]) if vSug.get(iCat, {}).get("Suggest") is not None else None,
+            "SuggestFrom": vSug.get(iCat, {}).get("From"),
+            "Flag": vSug.get(iCat, {}).get("Flag"),  # sama dengan Category budgets (aturan #13)
             "AvgActual": out(dAvgA) if dAvgA is not None else None,
             "AvgBudget": out(dAvgB) if dAvgB is not None else None,
-            # Saran: budget rata-rata lebih dari 10% di atas realisasi rata-rata (min. 2 periode lengkap)
-            "Loose": bool(dAvgA is not None and dAvgB and len(aAvgA) >= 2 and dAvgB > dAvgA * Decimal("1.1")),
-            "Tight": bool(dAvgA is not None and dAvgB and len(aAvgA) >= 2 and dAvgA > dAvgB),
         })
 
-    nComplete = sum(1 for p in aPeriods if p["InAverage"])
+    # Rata-rata baris ringkasan (periode lengkap saja)
+    vSumAvg = {}
+    for k in ("Income", "Partner", "Installments", "Savings", "Everyday"):
+        aA = [to_dec(x[0]["Sum"][k]["Actual"]) for x in aAvg if x[0]["Sum"][k]["Actual"] is not None]
+        aB = [to_dec(x[0]["Sum"][k]["Budget"]) for x in aAvg if x[0]["Sum"][k]["Budget"] is not None]
+        vSumAvg[k] = {"Budget": out(_avg(aB)) if aB else None, "Actual": out(_avg(aA)) if aA else None}
+
+    vGoals = _goal_projection(pDb, iUid, sCur, aPeriods)
+    nComplete = len(aAvg)
     return {
         "GoLive": sGoLive, "Owner": "me" if iUid == pUser["IUSERID"] else "partner",
         "OwnerName": vOwner.get("VDISPNAME") or vOwner["VUSERNAME"],
         "PartnerName": (vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]) if vPartner else None,
-        "Count": pCount, "Complete": nComplete, "Periods": aPeriods, "Rows": aRows,
+        "From": sFrom, "To": sTo, "Current": sCur, "Min": sGoLive, "Max": sMax,
+        "Options": [{"Code": prd.add_months(sGoLive, k), "Label": prd.add_months(sGoLive, k)}
+                    for k in range(prd.code_diff(sMax, sGoLive) + 1)],
+        "Goals": vGoals,
+        "Complete": nComplete, "AvgPeriods": aAvgCodes, "Periods": aPeriods, "Rows": aRows, "SumAvg": vSumAvg,
     }
+
+
+def _goal_projection(pDb, pUid: int, pCur: str, aPeriods: list[dict]) -> dict | None:
+    """Saldo goal (bagian user) diproyeksikan: saldo sekarang + target tabungan tiap periode ke depan.
+    Asumsi: seluruh target tabungan benar-benar disetor ke goal. Juga kapan semua goal / dana darurat tercapai."""
+    aG = [g for g in pDb["MYFFAFIN_MSTGOALS"].find({"VSTATUS": "ACTIVE"}) if share_of(g, pUid) > 0]
+    if not aG:
+        return None
+    vBal = goal_balances(pDb, [g["IGOALID"] for g in aG])
+    dBal = sum((to_dec(vBal.get(g["IGOALID"], 0)) * share_of(g, pUid) for g in aG), dZERO)
+    dTarget = sum((to_dec(g["MTARGET"]) * share_of(g, pUid) for g in aG), dZERO)
+    aEF = [g for g in aG if g.get("BEMERGENCY") == "Y"]
+    dEfBal = sum((to_dec(vBal.get(g["IGOALID"], 0)) * share_of(g, pUid) for g in aEF), dZERO)
+    dEfTarget = sum((to_dec(g["MTARGET"]) * share_of(g, pUid) for g in aEF), dZERO)
+    dRun, sReach, sEfReach, dLastSave = dBal, None, None, dZERO
+    dEfRun = dEfBal
+    for p in aPeriods:
+        if p["Kind"] == "past":
+            p["Sum"]["Goals"] = {"Budget": None, "Actual": None}
+            continue
+        dSave = to_dec(p["Sum"]["Savings"]["Budget"] or 0)
+        if p["Kind"] == "current":
+            dAdd = max(dZERO, dSave - to_dec(p["Sum"]["Savings"]["Actual"] or 0))  # sisa target periode ini
+            p["Sum"]["Goals"] = {"Budget": out(dRun + dAdd), "Actual": out(dBal)}
+        else:
+            dAdd = dSave
+            p["Sum"]["Goals"] = {"Budget": out(dRun + dAdd), "Actual": None}
+        dRun += dAdd
+        dEfRun += dAdd  # anggap setoran didahulukan ke dana darurat
+        dLastSave = dSave or dLastSave
+        if sReach is None and dTarget > 0 and dRun >= dTarget:
+            sReach = p["Code"]
+        if sEfReach is None and dEfTarget > 0 and dEfRun >= dEfTarget:
+            sEfReach = p["Code"]
+    sLast = aPeriods[-1]["Code"] if aPeriods else pCur
+
+    def after(dLeft: Decimal) -> str | None:
+        if dLeft <= 0:
+            return sLast
+        if dLastSave <= 0:
+            return None
+        return prd.add_months(sLast, int((dLeft / dLastSave).to_integral_value(rounding="ROUND_CEILING")))
+
+    return {"Balance": out(dBal), "Target": out(dTarget), "ReachBy": sReach or after(dTarget - dRun),
+            "ReachInView": sReach is not None, "EfBalance": out(dEfBal) if aEF else None,
+            "EfTarget": out(dEfTarget) if aEF else None,
+            "EfReachBy": (sEfReach or after(dEfTarget - dEfRun)) if aEF else None, "EfReachInView": sEfReach is not None}

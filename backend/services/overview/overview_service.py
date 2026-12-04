@@ -64,7 +64,7 @@ def _changes(vTot: dict, pUserIds: list[int], dNow, dGoLive: date, bShort: bool 
 
 
 def _today(pDb, pUser: dict, sCur: str) -> dict:
-    vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sCur})
+    vP = prd.period_by_code(pDb, sCur)
     dStart, dEnd = wib_date(vP["DSTART"]), wib_date(vP["DEND"])
     nTotal = (dEnd - dStart).days + 1
     nDay = (today_wib() - dStart).days + 1

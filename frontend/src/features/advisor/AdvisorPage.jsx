@@ -90,8 +90,17 @@ export default function AdvisorPage() {
             {vData.Limited && <span className="ml-1 rounded bg-amber-50 px-1 text-warning">Limited data</span>}
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Card sLabel="Avg money in" nValue={vData.AvgIncome} sHint="income + partner transfers" sCls="text-success" />
-            <Card sLabel="Avg routine expense" nValue={vData.AvgRoutine} sHint="without installments" sCls="text-danger" />
+            <Card
+              sLabel="Avg money in"
+              nValue={vData.AvgIncome}
+              sHint={
+                vData.IncomeBasis?.From === 'expected'
+                  ? 'your expected income (lower than your regular average) + partner'
+                  : 'average regular income (salary) + partner'
+              }
+              sCls="text-success"
+            />
+            <Card sLabel="Avg routine expense" nValue={vData.AvgRoutine} sHint="without installments and one-off expenses" sCls="text-danger" />
             <Card sLabel="Avg surplus" nValue={vData.AvgSurplus} />
             <Card
               sLabel="Savings set aside"

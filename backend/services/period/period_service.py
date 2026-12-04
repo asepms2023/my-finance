@@ -7,11 +7,11 @@ from services.period.period_admin import rebuild_from_current, shift_boundary
 from services.period.period_core import (
     PeriodError, _bounds, add_months, code_diff, assert_code_writable, assert_date_writable, current_period, ensure_period,
     get_global_config, list_periods, lock_old_periods, natural_code_for, natural_start, nWINDOW_BACK,
-    oldest_open_code, sCOL_CONFIGS, sCOL_PERIODS,
+    oldest_open_code, period_by_code, sCOL_CONFIGS, sCOL_PERIODS,
 )
 
 __all__ = [
     "PeriodError", "_bounds", "add_months", "code_diff", "assert_code_writable", "assert_date_writable", "current_period",
     "ensure_period", "get_global_config", "list_periods", "lock_old_periods", "natural_code_for", "natural_start",
-    "nWINDOW_BACK", "oldest_open_code", "rebuild_from_current", "sCOL_CONFIGS", "sCOL_PERIODS", "shift_boundary",
+    "nWINDOW_BACK", "oldest_open_code", "period_by_code", "rebuild_from_current", "sCOL_CONFIGS", "sCOL_PERIODS", "shift_boundary",
 ]

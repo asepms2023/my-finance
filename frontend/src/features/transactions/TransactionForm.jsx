@@ -39,6 +39,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           categoryId: String(vItem.CategoryId),
           amount: String(vItem.Amount),
           note: vItem.Note || '',
+          oneOff: Boolean(vItem.OneOff),
         }
       : {
           type: sDefaultType,
@@ -47,6 +48,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           categoryId: '',
           amount: '',
           note: '',
+          oneOff: false,
         },
   )
   const [bBusy, setBusy] = useState(false)
@@ -80,6 +82,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           categoryId: Number(vForm.categoryId) || null,
           amount: vForm.amount || '0',
           note: vForm.note,
+          oneOff: vForm.type === 'EXPENSE' && vForm.oneOff,
           parts: vForm.type === 'EXPENSE' ? vCover.aPayload : [],
         },
       })
@@ -87,7 +90,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       vData.Warnings?.forEach((s) => toast.info(s))
       if (bKeepOpen) {
         // tanggal & jenis tetap; dompet ikut dikosongkan agar dipilih ulang
-        setForm((v) => ({ ...v, walletId: '', categoryId: '', amount: '', note: '' }))
+        setForm((v) => ({ ...v, walletId: '', categoryId: '', amount: '', note: '', oneOff: false }))
         vCover.reset()
         setRound((n) => n + 1)
         setCount((n) => n + 1)
@@ -161,6 +164,24 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
         </div>
         <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
+
+      {vForm.type === 'EXPENSE' && (
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={vForm.oneOff}
+            onChange={(e) => setForm((v) => ({ ...v, oneOff: e.target.checked }))}
+            className="mt-0.5 h-4 w-4"
+          />
+          <span>
+            One-off (not a usual expense)
+            <span className="block text-xs text-slate-500">
+              Still counts in this period&apos;s spending, but is left out of averages and suggested budgets (e.g. motor
+              service, a trip).
+            </span>
+          </span>
+        </label>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {vCover.bOk && (

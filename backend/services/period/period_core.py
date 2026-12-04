@@ -9,7 +9,7 @@ import calendar
 from datetime import date, timedelta
 
 from core.audit import write_audit
-from core.reqcache import cached
+from core.reqcache import cached, clear as reqcache_clear
 from core.timeutil import today_wib, wib_date, wib_start
 
 sCOL_PERIODS = "MYFFAFIN_MSTPERIODS"
@@ -132,9 +132,32 @@ def _bounds(pPeriod: dict) -> tuple[date, date]:
     return wib_date(pPeriod["DSTART"]), wib_date(pPeriod["DEND"])
 
 
+def _all_periods(pDb) -> list[dict] | None:
+    """Semua periode (koleksi kecil) dibaca SEKALI per request GET; di luar GET → None (selalu baca DB)."""
+    from core.reqcache import active
+    if not active():
+        return None
+    return cached("prd-all", lambda: list(pDb[sCOL_PERIODS].find()))
+
+
+def period_by_code(pDb, pCode: str) -> dict | None:
+    """Dokumen periode berdasarkan kode; memakai daftar periode yang sudah dibaca bila ada."""
+    aAll = _all_periods(pDb)
+    if aAll is not None:
+        vHit = next((v for v in aAll if v["VPERIODCD"] == pCode), None)
+        if vHit:
+            return vHit
+    return pDb[sCOL_PERIODS].find_one({"VPERIODCD": pCode})
+
+
 def ensure_period(pDb, pDate: date) -> dict:
     """Kembalikan periode yang memuat dDate; buat periode yang belum ada (maju/mundur) tanpa celah."""
     vCol = pDb[sCOL_PERIODS]
+    aAll = _all_periods(pDb)
+    if aAll:
+        vHit = next((v for v in aAll if _bounds(v)[0] <= pDate <= _bounds(v)[1]), None)
+        if vHit:
+            return vHit
     vFound = cached(("prd", pDate), lambda: vCol.find_one({"DSTART": {"$lte": wib_start(pDate)},
                                                             "DEND": {"$gte": wib_start(pDate)}}))
     if vFound:
@@ -149,6 +172,7 @@ def ensure_period(pDb, pDate: date) -> dict:
         dStart = natural_start(sCode, nStartDay)
         vNew = _doc(sCode, dStart, _next_end(dStart, nStartDay))
         vCol.insert_one(vNew)
+        reqcache_clear()
         return vNew
 
     if pDate > wib_date(vLast["DEND"]):
@@ -159,6 +183,7 @@ def ensure_period(pDb, pDate: date) -> dict:
             sCode = max(add_months(vCur["VPERIODCD"], 1), natural_code_for(dStart, nStartDay))
             vCur = _doc(sCode, dStart, _next_end(dStart, nStartDay))
             vCol.insert_one(vCur)
+            reqcache_clear()
             if pDate <= wib_date(vCur["DEND"]):
                 return vCur
 
@@ -170,6 +195,7 @@ def ensure_period(pDb, pDate: date) -> dict:
         sCode = min(add_months(vCur["VPERIODCD"], -1), natural_code_for(dStart, nStartDay))
         vCur = _doc(sCode, dStart, dEnd)
         vCol.insert_one(vCur)
+        reqcache_clear()
         if pDate >= wib_date(vCur["DSTART"]):
             return vCur
 
@@ -196,6 +222,7 @@ def lock_old_periods(pDb, pActorId: int | None = None) -> list[str]:
     pDb[sCOL_PERIODS].update_many({"VPERIODCD": {"$in": aCodes}},
                                   {"$set": {"VSTATUS": "LOCKED", "DLOCKED": wib_start(today_wib())}})
     write_audit(pDb, pActorId, "PERIOD_LOCKED", "PERIOD", None, {"Periods": aCodes})
+    reqcache_clear()
     return aCodes
 
 

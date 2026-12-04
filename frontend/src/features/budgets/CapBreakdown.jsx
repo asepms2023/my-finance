@@ -22,9 +22,9 @@ export default function CapBreakdown({ c, vPlan, bPenaltyOn }) {
       ? `Actual income ${formatRp(c.ActualIncome)} is higher than planned, so actual is used`
       : `Planned ${formatRp(vPlan.ExpectedIncome)} · received so far ${formatRp(c.ActualIncome)}`
   const sPartnerNote =
-    vPlan.PlannedPartner !== 0
-      ? `From your plan · actual so far ${formatRp(c.ActualPartner, { bSign: true })}`
-      : 'No plan, so actual transfers are used'
+    vPlan.PlannedPartner < 0
+      ? `You usually send ${formatRp(-vPlan.PlannedPartner)} (avg of 3 periods): set aside from the start · actual so far ${formatRp(c.ActualPartner, { bSign: true })}`
+      : `Average of 3 periods ${formatRp(vPlan.PlannedPartner, { bSign: true })} · money received counts only after it arrives`
   return (
     <section className="px-5 pb-4 text-sm">
       <Line sLabel="Income" nValue={c.IncomeBasis} sNote={sIncomeNote} />
@@ -38,7 +38,7 @@ export default function CapBreakdown({ c, vPlan, bPenaltyOn }) {
           sNote={
             c.Penalty > 0
               ? 'Last period spent more than its limit; the shortfall is taken from this period until it is made up'
-              : 'Only counted if last period had a saved plan'
+              : 'Only counted if last period had a plan (saved or carried over)'
           }
           bMinus
         />

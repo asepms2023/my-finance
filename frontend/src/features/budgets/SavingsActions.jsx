@@ -27,7 +27,24 @@ export function MoveLeftover({ sPeriod, onDone }) {
       .catch(() => setV(null))
   }, [sPeriod])
 
-  if (!v || v.Status === 'NOT_AVAILABLE' || v.Available <= 0) return null
+  if (!v) return null
+  // Tidak ada yang bisa dipindahkan: kartu tetap tampil dengan alasannya (bukan hilang diam-diam)
+  if (v.Status === 'NOT_AVAILABLE' || v.Available <= 0) {
+    const nOver = Number(v.Spent) - Number(v.Cap)
+    const sWhy =
+      v.Status === 'NOT_AVAILABLE'
+        ? 'available once your first period after go-live has finished'
+        : Number(v.Leftover) <= 0
+          ? nOver > 0
+            ? `${v.FromLabel} went over the limit by ${formatRp(nOver)}`
+            : `${v.FromLabel} used the whole limit`
+          : `all ${formatRp(v.Leftover)} from ${v.FromLabel} has already been moved`
+    return (
+      <Collapsible sTitle="Leftover from last period: Rp 0" sSub={sWhy} className="text-sm">
+        <p className="text-sm text-slate-500">Nothing to move this period.</p>
+      </Collapsible>
+    )
+  }
   const nAvail = v.Available
   const bBad = nSave + nSpend > 100
   const nSaveAmt = bBad ? 0 : Math.floor((nAvail * nSave) / 100)
@@ -92,10 +109,23 @@ export function MoveLeftover({ sPeriod, onDone }) {
   )
 }
 
-export function DepositTarget({ nLeft, onDone }) {
+export function DepositTarget({ nTarget, nDeposited, onDone }) {
   const toast = useToast()
   const [bBusy, setBusy] = useState(false)
-  if (nLeft <= 0) return null
+  const nLeft = Math.max(0, nTarget - nDeposited)
+  if (nLeft <= 0) {
+    const sWhy =
+      nTarget <= 0
+        ? 'no savings target this period'
+        : `target reached: ${formatRp(nDeposited)} deposited of ${formatRp(nTarget)}`
+    return (
+      <Collapsible sTitle="Put savings into goals: nothing left" sSub={sWhy} className="text-sm">
+        <p className="text-sm text-slate-500">
+          {nTarget <= 0 ? 'Set a savings target in the plan below.' : 'You can still deposit more from Savings Goals.'}
+        </p>
+      </Collapsible>
+    )
+  }
 
   async function send(vSave) {
     setBusy(true)

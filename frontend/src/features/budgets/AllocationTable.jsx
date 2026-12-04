@@ -2,33 +2,30 @@
 import { Link } from 'react-router-dom'
 import { formatRp } from '../../shared/money.js'
 
+// Laptop: satu baris per pos (nama | Plan | Done | Left | aksi).
+// HP: nama + aksi di baris pertama, lalu Plan / Done / Left sejajar di bawah satu header kolom (tidak ambigu).
 function Row({ sLabel, sSub, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
   const sBase = bTotal ? 'border-t-2 border-slate-200 pt-2 font-semibold text-primary' : 'border-t border-slate-100 pt-2'
+  const vBtn = vAction && (
+    <Link to={vAction.sPath} className="rounded-lg border border-accent px-2 py-1 text-xs font-normal text-accent hover:bg-blue-50">
+      {vAction.sLabel}
+    </Link>
+  )
   return (
-    <div className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 pb-2 sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:items-center ${sBase}`}>
-      <div className="min-w-0">
-        <span className="text-sm">{sLabel}</span>
-        {sSub && <span className="block text-xs font-normal text-slate-500">{sSub}</span>}
+    <div className={`pb-2 sm:grid sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:items-center sm:gap-x-3 ${sBase}`}>
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="min-w-0">
+          <span className="text-sm">{sLabel}</span>
+          {sSub && <span className="block text-xs font-normal text-slate-500">{sSub}</span>}
+        </div>
+        <span className="sm:hidden">{vBtn}</span>
       </div>
-      <span className="text-right text-sm sm:order-none">
-        <span className="text-xs text-slate-400 sm:hidden">Plan </span>
-        {formatRp(nPlan)}
-      </span>
-      <span className="col-span-2 flex justify-between text-sm text-slate-600 sm:col-span-1 sm:block sm:text-right">
-        <span className="text-xs text-slate-400 sm:hidden">Done</span>
-        {formatRp(nDone)}
-      </span>
-      <span className={`col-span-2 flex justify-between text-sm sm:col-span-1 sm:block sm:text-right ${sLeftCls || ''}`}>
-        <span className="text-xs text-slate-400 sm:hidden">Left</span>
-        {formatRp(nLeft)}
-      </span>
-      <span className="col-span-2 text-right sm:col-span-1">
-        {vAction && (
-          <Link to={vAction.sPath} className="rounded-lg border border-accent px-2 py-1 text-xs text-accent hover:bg-blue-50">
-            {vAction.sLabel}
-          </Link>
-        )}
-      </span>
+      <div className="mt-1 grid grid-cols-3 gap-x-2 text-right text-sm tabular-nums sm:contents">
+        <span>{formatRp(nPlan)}</span>
+        <span className="text-slate-600">{formatRp(nDone)}</span>
+        <span className={sLeftCls || ''}>{formatRp(nLeft)}</span>
+      </div>
+      <span className="hidden text-right sm:block">{vBtn}</span>
     </div>
   )
 }
@@ -57,12 +54,12 @@ export default function AllocationTable({ vData }) {
           </span>
         </span>
       </div>
-      <div className="hidden grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] gap-x-3 pb-1 text-xs text-slate-500 sm:grid">
-        <span />
-        <span className="text-right">Plan</span>
-        <span className="text-right">Done</span>
-        <span className="text-right">Left</span>
-        <span />
+      <div className="grid grid-cols-3 gap-x-2 pb-1 text-right text-xs text-slate-500 sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:gap-x-3">
+        <span className="hidden sm:block" />
+        <span>Plan</span>
+        <span>Done</span>
+        <span>Left</span>
+        <span className="hidden sm:block" />
       </div>
       <Row
         sLabel="Installments"

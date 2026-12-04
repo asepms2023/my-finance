@@ -27,3 +27,15 @@ def cached(pKey, fnLoad):
     if vValue is not None:  # hasil kosong tidak disimpan (mis. periode yang baru akan dibuat)
         vCache[pKey] = vValue
     return vValue
+
+
+def active() -> bool:
+    """True bila sedang di dalam request GET (cache aktif)."""
+    return _vCache.get() is not None
+
+
+def clear() -> None:
+    """Kosongkan cache request ini; dipanggil setelah sebuah GET menulis data (lock periode, buat periode, snapshot)."""
+    vCache = _vCache.get()
+    if vCache is not None:
+        vCache.clear()

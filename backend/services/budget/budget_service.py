@@ -10,7 +10,7 @@ from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
-from core.reqcache import cached
+from core.reqcache import active as reqcache_active, cached
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date
 from services.period import period_service as prd
@@ -48,42 +48,77 @@ def _recurring_defaults(pDb, pUserId: int, pPeriod: dict) -> tuple[Decimal | Non
     return (dIncome if bHasIncome else None), dTrf
 
 
+def _user_plans(pDb, pUserId: int) -> dict | None:
+    """Semua rencana user (±12/tahun) dibaca SEKALI per request GET → {kode: dokumen}. Di luar GET → None."""
+    if not reqcache_active():
+        return None
+    return cached(("plans", pUserId), lambda: {v["VPERIODCD"]: v for v in pDb[sCOL_PLAN].find({"IUSERID": pUserId})})
+
+
 def _plan_doc(pDb, pUserId: int, pCode: str) -> dict | None:
-    return cached(("plan", pUserId, pCode), lambda: pDb[sCOL_PLAN].find_one({"IUSERID": pUserId, "VPERIODCD": pCode}))
+    vAll = _user_plans(pDb, pUserId)
+    if vAll is not None:
+        return vAll.get(pCode)
+    return pDb[sCOL_PLAN].find_one({"IUSERID": pUserId, "VPERIODCD": pCode})
+
+
+def _last_saved_plan(pDb, pUserId: int, pCode: str) -> dict | None:
+    """Rencana tersimpan TERAKHIR sebelum periode ini (bergulir, tidak hanya 1 periode ke belakang)."""
+    vAll = _user_plans(pDb, pUserId)
+    if vAll is not None:
+        aPrev = [k for k in vAll if k < pCode]
+        return vAll[max(aPrev)] if aPrev else None
+    return pDb[sCOL_PLAN].find_one({"IUSERID": pUserId, "VPERIODCD": {"$lt": pCode}}, sort=[("VPERIODCD", -1)])
+
+
+def partner_budget(pDb, pUserId: int, pCode: str) -> Decimal:
+    """Budget transfer pasangan = rata-rata transfer bersih (+ terima / − kirim) 3 periode lengkap terakhir."""
+    # periode depan memakai rata-rata yang sama dengan periode berjalan (3 periode lengkap terakhir)
+    dAvg = average_surplus(pDb, pUserId, min(pCode, prd.current_period(pDb)["VPERIODCD"]))["AvgPartner"]
+    return dAvg.quantize(Decimal(1), ROUND_HALF_UP) if dAvg is not None else dZERO  # dibulatkan ke rupiah
 
 
 def plan_values(pDb, pUserId: int, pCode: str) -> dict:
+    return dict(cached(("plan-values", pUserId, pCode), lambda: _plan_values(pDb, pUserId, pCode)))
+
+
+def _plan_values(pDb, pUserId: int, pCode: str) -> dict:
+    # Expected income = angka FLAT yang bergulir dari rencana tersimpan terakhir (diubah user saat gaji berubah).
+    # Partner = otomatis rata-rata 3 periode (bukan input). Periode tertutup tidak ikut berubah (memakai snapshot).
+    dPartner = partner_budget(pDb, pUserId, pCode)
     vDoc = _plan_doc(pDb, pUserId, pCode)
     if vDoc:
         return {"Saved": True, "ExpectedIncome": to_dec(vDoc.get("MEXPINCOME")),
-                "PlannedPartner": to_dec(vDoc.get("MPLANTRF")),
+                "PlannedPartner": dPartner,
                 "SaveTarget": to_dec(vDoc["MSAVETGT"]) if vDoc.get("MSAVETGT") is not None else None,
                 "SaveOption": vDoc.get("VSAVEOPT"),
                 "Budgets": {b["ICATID"]: to_dec(b["MBUDGET"]) for b in vDoc.get("ABUDGETS") or []},
                 "IncomeFrom": "plan",
                 # sisa jatah belanja periode lalu yang dibawa ke periode ini (Move leftover)
                 "CarryIn": to_dec(vDoc.get("MCARRYIN")), "LeftoverSaved": to_dec(vDoc.get("MLEFTSAVE"))}
-    # Belum disimpan: lanjutkan rencana periode sebelumnya (BRD F.4: target tabungan periode t dipakai ke depan)
-    vPrev = _plan_doc(pDb, pUserId, prd.add_months(pCode, -1))
-    vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
-    dRecInc, dRecTrf = _recurring_defaults(pDb, pUserId, vP) if vP else (None, dZERO)
-    if dRecInc is not None:
-        dInc, sFrom = dRecInc, "recurring income"
-    elif vPrev:
+    # Belum disimpan: lanjutkan rencana TERSIMPAN TERAKHIR (BRD F.4: target tabungan periode t dipakai ke depan).
+    # Bergulir: kalau 1-2 periode terlewat tanpa Save plan, batas kategori/target/income tetap terbawa.
+    vPrev = _last_saved_plan(pDb, pUserId, pCode)
+    if vPrev:
         dInc, sFrom = to_dec(vPrev.get("MEXPINCOME")), "previous plan"
     else:
-        vAvg = average_surplus(pDb, pUserId, pCode)
-        vLast = vAvg["Periods"][0] if vAvg["Periods"] and vAvg["Periods"][0]["Period"] == prd.add_months(pCode, -1) \
-            else None
-        dInc, sFrom = (vLast["Income"], "last period") if vLast else (dZERO, "none")
+        # Belum pernah ada rencana: recurring income → income TETAP (Regular) periode lalu → kosong
+        vP = prd.period_by_code(pDb, pCode)
+        dRecInc = _recurring_defaults(pDb, pUserId, vP)[0] if vP else None
+        if dRecInc is not None:
+            dInc, sFrom = dRecInc, "recurring income"
+        else:
+            vAvg = average_surplus(pDb, pUserId, pCode)
+            vLast = vAvg["Periods"][0] if vAvg["Periods"] and \
+                vAvg["Periods"][0]["Period"] == prd.add_months(pCode, -1) else None
+            dInc, sFrom = (vLast["IncomeRegular"], "last period") if vLast else (dZERO, "none")
     if vPrev:
-        return {"Saved": False, "ExpectedIncome": dInc,
-                "PlannedPartner": dRecTrf if dRecTrf != 0 else to_dec(vPrev.get("MPLANTRF")),
+        return {"Saved": False, "ExpectedIncome": dInc, "PlannedPartner": dPartner,
                 "SaveTarget": to_dec(vPrev["MSAVETGT"]) if vPrev.get("MSAVETGT") is not None else None,
                 "SaveOption": vPrev.get("VSAVEOPT"),
                 "Budgets": {b["ICATID"]: to_dec(b["MBUDGET"]) for b in vPrev.get("ABUDGETS") or []},
                 "IncomeFrom": sFrom, "CopiedFrom": vPrev["VPERIODCD"]}
-    return {"Saved": False, "ExpectedIncome": dInc, "PlannedPartner": dRecTrf, "SaveTarget": None,
+    return {"Saved": False, "ExpectedIncome": dInc, "PlannedPartner": dPartner, "SaveTarget": None,
             "SaveOption": None, "Budgets": {}, "IncomeFrom": sFrom}
 
 
@@ -91,21 +126,30 @@ def plan_values(pDb, pUserId: int, pCode: str) -> dict:
 # FORMULA E - EXPENSE CAP & SAFE DAILY SPEND
 # =========================
 def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
+    # banyak halaman memanggil cap periode yang sama (Budgets, Advisor, Overview, Budget vs Actual) → sekali/request
+    return dict(cached(("cap", pUserId, pCode, pDepth), lambda: _expense_cap(pDb, pUserId, pCode, pDepth)))
+
+
+def _expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
     vPlan = plan_values(pDb, pUserId, pCode)
     vM = period_metrics(pDb, pUserId, pCode)
     dIncomeBasis = max(vPlan["ExpectedIncome"], vM["Income"])
-    dPartnerBasis = vPlan["PlannedPartner"] if vPlan["PlannedPartner"] != 0 else vM["PartnerNet"]
+    # Partner: biasanya MENGIRIM (budget < 0) → disisihkan sejak awal (yang lebih besar keluarnya: budget atau aktual).
+    # Biasanya MENERIMA (budget ≥ 0) → baru dihitung setelah uangnya benar-benar masuk (aktual).
+    dPartnerBasis = min(vPlan["PlannedPartner"], vM["PartnerNet"]) if vPlan["PlannedPartner"] < 0 \
+        else vM["PartnerNet"]
     dDebt = debt_plan(pDb, pUserId, pCode)
     dSave = vPlan["SaveTarget"] or dZERO
 
     # Penalti = defisit periode lalu yang BELUM tertutup (carry forward): belanja rutin periode lalu dikurangi
     # Cap yang berlaku saat itu (sudah termasuk penalti periode sebelumnya). Defisit yang tidak tertutup terbawa
-    # lagi; jika periode lalu hemat, tidak ada penalti. Hanya jika periode lalu punya rencana tersimpan.
+    # lagi; jika periode lalu hemat, tidak ada penalti. Hanya jika periode lalu punya rencana (tersimpan, atau
+    # terbawa dari rencana tersimpan terakhir, supaya lupa menekan Save plan tidak menghapus penalti).
     # Periode lalu yang sudah di-Close memakai snapshot (angka resmi saat ditutup).
     dPenalty, dPrevOver = dZERO, dZERO
     sPrev = prd.add_months(pCode, -1)
     if pDepth > 0 and prd.get_global_config(pDb).get("BPENALTY") == "Y" \
-            and _plan_doc(pDb, pUserId, sPrev):
+            and (_plan_doc(pDb, pUserId, sPrev) or _last_saved_plan(pDb, pUserId, sPrev)):
         vSnap = pDb["MYFFAFIN_HISSNAPS"].find_one({"IUSERID": pUserId, "VPERIODCD": sPrev, "BHISTORIC": {"$ne": "Y"}})
         if vSnap and vSnap.get("MEXPCAP") is not None and vSnap.get("MROUTEXP") is not None:
             dPrevOver = max(dZERO, to_dec(vSnap["MROUTEXP"]) - to_dec(vSnap["MEXPCAP"]))
@@ -118,7 +162,7 @@ def expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
     dCap = max(dZERO, dIncomeBasis + dPartnerBasis - dDebt - dSave - dPenalty + dCarry)
     dRemain = dCap - vM["RoutineExpense"]
 
-    vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
+    vP = prd.period_by_code(pDb, pCode)
     dToday = today_wib()
     if not vP:
         iDays = 0
@@ -175,8 +219,8 @@ def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
         aOpts.append({"Key": sKey, "Pct": int(dPct * 100), "Amount": out(dVal), "BelowGoals": dVal < pMinSave})
     return {
         "Count": vAvg["Count"], "Limited": vAvg["Limited"],
-        "Periods": [{"Period": r["Period"], "Income": out(r["Income"] + r["PartnerNet"]),
-                     "Routine": out(r["RoutineExpense"]), "Source": r["Source"]} for r in vAvg["Periods"]],
+        "Periods": [{"Period": r["Period"], "Income": out(r["IncomeRegular"] + r["PartnerNet"]),
+                     "Routine": out(r["RoutineCore"]), "Source": r["Source"]} for r in vAvg["Periods"]],
         "AvgIncome": out(vAvg["AvgIncome"]) if vAvg["AvgIncome"] is not None else None,
         "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
         "AvgSurplus": out(vAvg["AvgSurplus"]) if vAvg["AvgSurplus"] is not None else None,
@@ -270,13 +314,21 @@ def save_budgets(pDb, pUser: dict, pCode: str, pRows: list[dict]) -> None:
 
 
 def category_rows(pDb, pUserId: int, pCode: str, pBudgets: dict) -> list[dict]:
+    from services.budget.budget_suggest import suggestions  # hindari import melingkar
     vSpent = routine_by_category(pDb, pUserId, pCode)
+    vSug = suggestions(pDb, pUserId, pCode, lambda k: plan_values(pDb, pUserId, k)["Budgets"])
     aOut = []
     for c in pDb[sCOL_C].find({"VCATTYPE": "EXPENSE"}).sort("VCATNM", 1):
         dB, dS = pBudgets.get(c["ICATID"]), vSpent.get(c["ICATID"], dZERO)
         if c.get("BACTIVE") != "Y" and dB is None and dS == 0:
             continue
+        g = vSug.get(c["ICATID"], {})
         aOut.append({"CategoryId": c["ICATID"], "Name": c["VCATNM"], "Budget": out(dB) if dB is not None else None,
                      "Spent": out(dS), "Left": out(dB - dS) if dB is not None else None,
-                     "Over": dB is not None and dS > dB})
+                     "Over": dB is not None and dS > dB, "Fixed": c.get("BFIXED") == "Y",
+                     "Suggest": out(g["Suggest"]) if g.get("Suggest") is not None else None,
+                     "SuggestFrom": g.get("From"), "Avg": out(g["Avg"].quantize(Decimal(1)))
+                     if g.get("Avg") is not None else None, "Flag": g.get("Flag"),
+                     "History": [{"Period": h["Period"], "Budget": out(h["Budget"]) if h["Budget"] is not None
+                                  else None, "Actual": out(h["Actual"])} for h in g.get("History", [])]})
     return aOut

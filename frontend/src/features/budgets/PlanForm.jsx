@@ -10,7 +10,7 @@ const vINCOME_FROM = {
   plan: 'Saved plan',
   'recurring income': 'Suggested from your recurring income',
   'last period': 'Suggested from last period’s income',
-  'previous plan': 'Carried over from last period’s plan',
+  'previous plan': 'Carried over from your last saved plan',
   none: 'No data yet; enter what you expect to receive',
 }
 
@@ -54,9 +54,9 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
 
 // Hitungan langsung saat mengetik: pemasukan ± pasangan − cicilan − tabungan − kekurangan periode lalu
 // (+ sisa periode lalu yang dibawa) = jatah belanja. Minus = peringatan (tidak diblokir; kadang memang disengaja).
-function PlanCheck({ vData, sIncome, sDir, sTrf, sSave }) {
+function PlanCheck({ vData, sIncome, sSave }) {
   const c = vData.Cap
-  const nPartner = sDir === 'none' ? 0 : (sDir === 'send' ? -1 : 1) * Number(sTrf || 0)
+  const nPartner = Number(c.PartnerBasis || 0) // otomatis: rata-rata 3 periode (kirim) / aktual (terima)
   const nCarry = Number(c.CarryIn || 0)
   const nLeft = Number(sIncome || 0) + nPartner - c.DebtPlan - Number(sSave || 0) - c.Penalty + nCarry
   const sWho = vData.PartnerName || 'partner'
@@ -76,8 +76,8 @@ function PlanCheck({ vData, sIncome, sDir, sTrf, sSave }) {
       </p>
       {nLeft < 0 && (
         <p className="mt-1 text-xs">
-          Your plan is {formatRp(-nLeft)} more than your income. Lower the savings target or the partner transfer, or
-          make sure the gap is covered from savings.
+          Your plan is {formatRp(-nLeft)} more than your income. Lower the savings target, or make sure the gap is
+          covered from savings.
         </p>
       )}
     </div>
@@ -90,8 +90,6 @@ export default function PlanForm({ vData, onSaved }) {
   const a = vData.Analyzer
   const nTrf = Number(p.PlannedPartner)
   const [sIncome, setIncome] = useState(String(p.ExpectedIncome ?? ''))
-  const [sDir, setDir] = useState(nTrf < 0 ? 'send' : nTrf > 0 ? 'receive' : 'none')
-  const [sTrf, setTrf] = useState(nTrf ? String(Math.abs(nTrf)) : '')
   const [sOpt, setOpt] = useState(p.SaveOption || 'CUSTOM')
   const [sSave, setSave] = useState(p.SavingsTarget != null ? String(p.SavingsTarget) : '')
   const [bBusy, setBusy] = useState(false)
@@ -102,12 +100,11 @@ export default function PlanForm({ vData, onSaved }) {
     e.preventDefault()
     setBusy(true)
     try {
-      const nAmt = sDir === 'none' ? 0 : Number(sTrf || 0)
       await apiFetch(`/budgets/${vData.Period}/plan`, {
         sMethod: 'PUT',
         vBody: {
           expectedIncome: sIncome || '0',
-          plannedPartner: String(sDir === 'send' ? -nAmt : nAmt),
+          plannedPartner: String(nTrf), // tidak dipakai lagi: partner dihitung otomatis dari rata-rata 3 periode
           savingsTarget: sSave || '0',
           saveOption: sOpt,
         },
@@ -127,25 +124,19 @@ export default function PlanForm({ vData, onSaved }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <MoneyInput sLabel="Expected income" sValue={sIncome} onChange={setIncome} disabled={!bEdit} sHint={vINCOME_FROM[p.IncomeFrom]} />
         <div>
-          <span className="text-sm font-medium text-slate-700">Transfer with {vData.Owner === 'me' ? vData.PartnerName || 'partner' : 'partner'}</span>
-          <div className="mt-1 flex gap-2">
-            <select
-              value={sDir}
-              disabled={!bEdit}
-              onChange={(e) => setDir(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-2 py-2.5 text-sm disabled:bg-slate-100"
-            >
-              <option value="none">None planned</option>
-              <option value="send">I send</option>
-              <option value="receive">I receive</option>
-            </select>
-            {sDir !== 'none' && (
-              <div className="flex-1">
-                <MoneyInput sValue={sTrf} onChange={setTrf} disabled={!bEdit} />
-              </div>
-            )}
-          </div>
-          <span className="mt-1 block text-xs text-slate-500">e.g. monthly household money; pre-filled from recurring transfers</span>
+          <span className="text-sm font-medium text-slate-700">
+            Transfer with {vData.Owner === 'me' ? vData.PartnerName || 'partner' : 'partner'} (automatic)
+          </span>
+          <p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+            {nTrf < 0 ? 'You send' : nTrf > 0 ? 'You receive' : 'Net transfer'} ≈ <b>{formatRp(Math.abs(nTrf))}</b> / period
+          </p>
+          <span className="mt-1 block text-xs text-slate-500">
+            Net average of last 3 periods (received − sent).{' '}
+            {nTrf < 0
+              ? 'Set aside from the start of the period; if you send more, the larger amount is used.'
+              : 'Money you receive is counted only after it arrives.'}{' '}
+            This period so far: {Number(vData.Cap.ActualPartner) < 0 ? 'sent' : 'received'} {formatRp(Math.abs(Number(vData.Cap.ActualPartner || 0)))} net.
+          </span>
         </div>
       </div>
 
@@ -171,7 +162,7 @@ export default function PlanForm({ vData, onSaved }) {
         </div>
       </div>
 
-      <PlanCheck vData={vData} sIncome={sIncome} sDir={sDir} sTrf={sTrf} sSave={sSave} />
+      <PlanCheck vData={vData} sIncome={sIncome} sSave={sSave} />
 
       {bEdit && (
         <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">

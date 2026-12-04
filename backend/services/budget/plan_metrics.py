@@ -7,11 +7,14 @@
 # - Debt Expense   : Σ EXPENSE INSTALLMENT / INSTALLPAY
 # - From Savings   : Σ EXPENSE GOALSPEND (dibelanjakan langsung dari tabungan; tidak memotong Expense Cap)
 # - Saved          : Σ setoran − Σ penarikan goal oleh user di periode itu (tanpa saldo historis)
+# - IncomeRegular  : Σ INCOME berkategori Regular = YES (gaji). Belum ada kategori bertanda → semua income dianggap tetap.
+#                    Dipakai untuk RATA-RATA (Advisor, Savings Analyzer); cap periode berjalan tetap memakai semua income.
+# - OneOff         : bagian Routine Expense yang dicentang One-off. Tetap masuk Actual & cap, tidak ikut rata-rata.
 # =========================
 from decimal import Decimal
 
 from core.money import dZERO, to_dec
-from core.reqcache import cached
+from core.reqcache import active as reqcache_active, cached
 from core.timeutil import wib_date
 from services.period import period_service as prd
 
@@ -29,33 +32,86 @@ def period_metrics(pDb, pUserId: int, pCode: str) -> dict:
     return dict(cached(("pm", pUserId, pCode), lambda: _period_metrics(pDb, pUserId, pCode)))
 
 
+def regular_ids(pDb) -> set | None:
+    """ICATID income bertanda Regular; None = belum ada yang ditandai (semua income dianggap tetap)."""
+    return cached(("regular-ids",), lambda: {c["ICATID"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find(
+        {"VCATTYPE": "INCOME", "BREGULAR": "Y"}, {"ICATID": 1})} or None)
+
+
+# =========================
+# BACA SEKALI PER REQUEST GET: transaksi/transfer/goal user untuk ±14 periode terakhir dibaca dengan 1 query
+# per koleksi lalu dikelompokkan per periode (dulu: 3 query × tiap periode). Di luar GET / periode lebih lama → query biasa.
+# =========================
+nWINDOW = 14
+vTRX_FIELDS = {"VPERIODCD": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "ICATID": 1, "BONEOFF": 1}
+
+
+def _window(pDb) -> str:
+    return prd.add_months(prd.current_period(pDb)["VPERIODCD"], -nWINDOW)
+
+
+def _grouped(pKey, fnFind) -> dict:
+    def load():
+        vOut = {}
+        for v in fnFind():
+            vOut.setdefault(v["VPERIODCD"], []).append(v)
+        return vOut
+    return cached(pKey, load)
+
+
+def _rows(pDb, pUserId: int, pCode: str, sKind: str) -> list[dict]:
+    """Baris ACTIVE milik user pada periode pCode untuk sKind: trans | trf | goal."""
+    sFrom = _window(pDb) if reqcache_active() else None
+    if sFrom is not None and pCode >= sFrom:
+        if sKind == "trans":
+            vG = _grouped(("w-trans", pUserId), lambda: pDb[sCOL_T].find(
+                {"IUSERID": pUserId, "VSTATUS": "ACTIVE", "VPERIODCD": {"$gte": sFrom}}, vTRX_FIELDS))
+        elif sKind == "trf":
+            vG = _grouped(("w-trf", pUserId), lambda: pDb[sCOL_F].find(
+                {"VSTATUS": "ACTIVE", "VTRFTYPE": "PARTNER", "VPERIODCD": {"$gte": sFrom},
+                 "$or": [{"IUSERID": pUserId}, {"ITOUSERID": pUserId}]}))
+        else:
+            vG = _grouped(("w-goal", pUserId), lambda: pDb[sCOL_X].find(
+                {"IUSERID": pUserId, "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}, "VPERIODCD": {"$gte": sFrom}}))
+        return vG.get(pCode, [])
+    if sKind == "trans":
+        return list(pDb[sCOL_T].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE"}, vTRX_FIELDS))
+    if sKind == "trf":
+        return list(pDb[sCOL_F].find({"VPERIODCD": pCode, "VSTATUS": "ACTIVE", "VTRFTYPE": "PARTNER",
+                                      "$or": [{"IUSERID": pUserId}, {"ITOUSERID": pUserId}]}))
+    return list(pDb[sCOL_X].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE",
+                                  "BHISTORIC": {"$ne": "Y"}}))
+
+
 def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
     # Saved = setoran − penarikan (bersih); Deposited = setoran saja (dibandingkan dengan target tabungan);
     # UsedPlanned = dipakai dari tabungan untuk belanja (mode SPENT), mis. sinking fund service motor
     vM = {k: dZERO for k in ("Income", "PartnerNet", "RoutineExpense", "DebtExpense", "FromSavings", "Saved",
-                             "Deposited", "UsedPlanned")}
-    for v in pDb[sCOL_T].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE"},
-                              {"VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1}):
+                             "Deposited", "UsedPlanned", "IncomeRegular", "OneOff")}
+    vReg = regular_ids(pDb)
+    for v in _rows(pDb, pUserId, pCode, "trans"):
         dAmt = to_dec(v["MAMOUNT"])
         if v["VTRANSTYPE"] == "INCOME":
             vM["Income"] += dAmt
+            if vReg is None or v.get("ICATID") in vReg:
+                vM["IncomeRegular"] += dAmt
         elif v["VTRANSTYPE"] == "EXPENSE":
             sSrc = v.get("VSOURCE")
             if sSrc in aROUTINE:
                 vM["RoutineExpense"] += dAmt
+                if v.get("BONEOFF") == "Y":
+                    vM["OneOff"] += dAmt
             elif sSrc in aDEBT:
                 vM["DebtExpense"] += dAmt
             elif sSrc == "GOALSPEND":
                 vM["FromSavings"] += dAmt
-    for v in pDb[sCOL_F].find({"VPERIODCD": pCode, "VSTATUS": "ACTIVE", "VTRFTYPE": "PARTNER",
-                               "$or": [{"IUSERID": pUserId}, {"ITOUSERID": pUserId}]}):
+    for v in _rows(pDb, pUserId, pCode, "trf"):
         dAmt = to_dec(v["MAMOUNT"])
         if v.get("ITOUSERID") == pUserId:
             vM["PartnerNet"] += dAmt
         if v["IUSERID"] == pUserId:
             vM["PartnerNet"] -= dAmt
-    for v in pDb[sCOL_X].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE",
-                               "BHISTORIC": {"$ne": "Y"}}):
+    for v in _rows(pDb, pUserId, pCode, "goal"):
         dAmt = to_dec(v["MAMOUNT"])
         vM["Saved"] += dAmt * (1 if v["VDIRECTION"] == "IN" else -1)
         if v["VDIRECTION"] == "IN":
@@ -65,12 +121,19 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
     return vM
 
 
-def routine_by_category(pDb, pUserId: int, pCode: str) -> dict:
-    vOut = {}
-    for v in pDb[sCOL_T].find({"IUSERID": pUserId, "VPERIODCD": pCode, "VSTATUS": "ACTIVE",
-                               "VTRANSTYPE": "EXPENSE", "VSOURCE": {"$in": list(aROUTINE)}}):
-        vOut[v.get("ICATID")] = vOut.get(v.get("ICATID"), dZERO) + to_dec(v["MAMOUNT"])
-    return vOut
+def routine_by_category(pDb, pUserId: int, pCode: str, pCore: bool = False) -> dict:
+    """Belanja rutin per kategori. pCore=True: tanpa transaksi one-off (untuk rata-rata & usulan batas)."""
+    def calc() -> dict:
+        vOut, vCore = {}, {}
+        for v in _rows(pDb, pUserId, pCode, "trans"):
+            if v["VTRANSTYPE"] != "EXPENSE" or v.get("VSOURCE") not in aROUTINE:
+                continue
+            dAmt = to_dec(v["MAMOUNT"])
+            vOut[v.get("ICATID")] = vOut.get(v.get("ICATID"), dZERO) + dAmt
+            if v.get("BONEOFF") != "Y":
+                vCore[v.get("ICATID")] = vCore.get(v.get("ICATID"), dZERO) + dAmt
+        return {"all": vOut, "core": vCore}
+    return dict(cached(("rbc", pUserId, pCode), calc)["core" if pCore else "all"])
 
 
 def _snapshots(pDb, pUserId: int) -> dict:
@@ -80,15 +143,24 @@ def _snapshots(pDb, pUserId: int) -> dict:
 
 def _base_values(pDb, pUserId: int, pCode: str, pGoLiveCode: str | None) -> dict | None:
     """Income / Partner Net / Routine satu periode lampau: snapshot (closing atau historis) atau hitung langsung."""
+    # IncomeRegular & RoutineCore (tanpa one-off) untuk rata-rata. Ringkasan sebelum go-live (historis) hanya berisi
+    # total, jadi dianggap penghasilan tetap & tanpa one-off. Periode tertutup: total dari snapshot, rincian Regular /
+    # one-off dihitung dari transaksinya (transaksi tidak pernah dihapus), sehingga tanda yang diubah belakangan ikut.
     vSnap = _snapshots(pDb, pUserId).get(pCode)
     if vSnap and vSnap.get("MINCOME") is not None:
-        return {"Income": to_dec(vSnap.get("MINCOME")), "PartnerNet": to_dec(vSnap.get("MPARTNERNET")),
-                "RoutineExpense": to_dec(vSnap.get("MROUTEXP")), "Source": "history" if vSnap.get("BHISTORIC") == "Y"
-                else "closed"}
+        dInc, dRout = to_dec(vSnap.get("MINCOME")), to_dec(vSnap.get("MROUTEXP"))
+        if vSnap.get("BHISTORIC") == "Y":
+            dReg, dOne, sSrc = dInc, dZERO, "history"
+        else:
+            vM = period_metrics(pDb, pUserId, pCode)
+            dReg, dOne, sSrc = min(dInc, vM["IncomeRegular"]), min(dRout, vM["OneOff"]), "closed"
+        return {"Income": dInc, "IncomeRegular": dReg, "PartnerNet": to_dec(vSnap.get("MPARTNERNET")),
+                "RoutineExpense": dRout, "OneOff": dOne, "RoutineCore": dRout - dOne, "Source": sSrc}
     if pGoLiveCode and pCode >= pGoLiveCode:
         vM = period_metrics(pDb, pUserId, pCode)
-        return {"Income": vM["Income"], "PartnerNet": vM["PartnerNet"], "RoutineExpense": vM["RoutineExpense"],
-                "Source": "recorded"}
+        return {"Income": vM["Income"], "IncomeRegular": vM["IncomeRegular"], "PartnerNet": vM["PartnerNet"],
+                "RoutineExpense": vM["RoutineExpense"], "OneOff": vM["OneOff"],
+                "RoutineCore": vM["RoutineExpense"] - vM["OneOff"], "Source": "recorded"}
     return None
 
 
@@ -100,6 +172,11 @@ def go_live_code(pDb) -> str | None:
 
 
 def average_surplus(pDb, pUserId: int, pCode: str) -> dict:
+    # dipanggil berkali-kali dalam satu request (cap, partner, analyzer, advisor, proyeksi) → dihitung sekali
+    return cached(("avg", pUserId, pCode), lambda: _average_surplus(pDb, pUserId, pCode))
+
+
+def _average_surplus(pDb, pUserId: int, pCode: str) -> dict:
     """Formula F.1-F.3: rata-rata maks. 3 periode LENGKAP terakhir sebelum pCode.
     Periode berjalan (belum selesai) dilewati, sehingga rencana periode depan memakai 3 periode lengkap terakhir."""
     sGoLive = go_live_code(pDb)
@@ -116,9 +193,15 @@ def average_surplus(pDb, pUserId: int, pCode: str) -> dict:
             break
     iN = len(aRows)
     if iN == 0:
-        return {"Periods": [], "Count": 0, "AvgIncome": None, "AvgRoutine": None, "AvgSurplus": None, "Limited": True}
-    dInc = sum((r["Income"] + r["PartnerNet"] for r in aRows), dZERO) / iN
-    dRout = sum((r["RoutineExpense"] for r in aRows), dZERO) / iN
-    q = Decimal("0.01")
+        return {"Periods": [], "Count": 0, "AvgIncome": None, "AvgRoutine": None, "AvgSurplus": None, "Limited": True,
+                "AvgRegular": None, "AvgPartner": None}
+    # Rata-rata memakai income TETAP (Regular) dan belanja TANPA one-off: THR / allowance / belanja sekali bayar
+    # tidak membuat rata-rata (dan saran tabungan / cicilan) terlihat lebih longgar atau lebih ketat dari biasanya.
+    q = Decimal(1)  # rata-rata dibulatkan ke rupiah
+    dReg = sum((r["IncomeRegular"] for r in aRows), dZERO) / iN
+    dPar = sum((r["PartnerNet"] for r in aRows), dZERO) / iN
+    dRout = sum((r["RoutineCore"] for r in aRows), dZERO) / iN
+    dInc = dReg + dPar
     return {"Periods": aRows, "Count": iN, "AvgIncome": dInc.quantize(q), "AvgRoutine": dRout.quantize(q),
-            "AvgSurplus": (dInc - dRout).quantize(q), "Limited": iN < nAVG_PERIODS}
+            "AvgSurplus": (dInc - dRout).quantize(q), "Limited": iN < nAVG_PERIODS,
+            "AvgRegular": dReg.quantize(q), "AvgPartner": dPar.quantize(q)}

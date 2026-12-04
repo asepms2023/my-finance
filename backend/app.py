@@ -95,6 +95,12 @@ def create_app() -> FastAPI:
             if oCache is not None:
                 reqcache.stop(oCache)
 
+        # Header keamanan: data keuangan tidak boleh disimpan cache browser/proxy
+        vResponse.headers.setdefault("Cache-Control", "no-store")
+        vResponse.headers.setdefault("X-Content-Type-Options", "nosniff")
+        vResponse.headers.setdefault("X-Frame-Options", "DENY")
+        vResponse.headers.setdefault("Referrer-Policy", "same-origin")
+
         # Sliding session: pasang cookie baru / hapus cookie yang tidak valid
         sNewToken = getattr(vRequest.state, "sNewToken", None)
         if sNewToken and vResponse.status_code < 400:

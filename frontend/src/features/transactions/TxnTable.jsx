@@ -188,6 +188,9 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                   </td>
                   <td className={`${sTD} whitespace-nowrap`}>{walletLabel(v)}</td>
                   <td className={`${sTD} max-w-[220px] text-xs text-slate-600`}>
+                    {v.OneOff && (
+                      <span className="mr-1 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-600 uppercase">one-off</span>
+                    )}
                     {v.Note}
                     {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
                   </td>

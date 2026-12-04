@@ -5,12 +5,16 @@
 #   Tabungan = MAX(target tabungan F.4, kebutuhan setoran goal ber-deadline periode itu) agar goal tidak terlewat
 #   (penyempurnaan BRD F.5: sebelumnya hanya target tabungan)
 # Emergency Fund hanya memberi peringatan (WARNING); Safe Limit tidak diubah.
+# Surplus untuk berutang (paling hati-hati):
+#   income  = MIN(Expected income rencana, rata-rata income TETAP/Regular 3 periode) → THR/allowance tidak menaikkan
+#   partner = rata-rata partner jika biasanya MENGIRIM (negatif), selain itu 0 (uang yang belum masuk tidak dihitung)
+#   belanja = rata-rata belanja rutin TANPA one-off
 # =========================
 from decimal import Decimal
 
 from core.money import dZERO, out, to_dec
 from services.period import period_service as prd
-from services.budget.budget_service import expense_cap
+from services.budget.budget_service import expense_cap, plan_values
 from services.goal.goal_service import goal_balances, goal_need_by_period, share_of
 from services.installment.installment_common import debt_plan, outstanding
 from services.budget.plan_metrics import average_surplus
@@ -47,7 +51,16 @@ class SafeLimitCalc:
     def __init__(self, pDb, pUserId: int):
         self.sCur = prd.current_period(pDb)["VPERIODCD"]
         self.vAvg = average_surplus(pDb, pUserId, self.sCur)
-        self.dSurplus = self.vAvg["AvgSurplus"] if self.vAvg["AvgSurplus"] is not None else dZERO
+        self.dExpected = plan_values(pDb, pUserId, self.sCur)["ExpectedIncome"]
+        if self.vAvg["Count"]:
+            dReg = self.vAvg["AvgRegular"]
+            self.dIncome = min(self.dExpected, dReg) if self.dExpected > 0 else dReg
+            self.sIncomeFrom = "expected" if self.dExpected > 0 and self.dExpected < dReg else "average"
+            self.dPartner = min(dZERO, self.vAvg["AvgPartner"])
+            self.dSurplus = self.dIncome + self.dPartner - self.vAvg["AvgRoutine"]
+        else:
+            self.dIncome = self.dPartner = self.dSurplus = dZERO
+            self.sIncomeFrom = "none"
         self.vDebt = debt_plan_map(pDb, pUserId)
         self.vSave = {v["VPERIODCD"]: to_dec(v["MSAVETGT"]) for v in pDb[sCOL_PLAN].find({"IUSERID": pUserId})
                       if v.get("MSAVETGT") is not None}
@@ -193,9 +206,14 @@ def advisor_view(pDb, pUser: dict) -> dict:
         "Period": vCalc.sCur,
         "HasData": vAvg["Count"] > 0, "Limited": vAvg["Limited"], "Count": vAvg["Count"],
         "Periods": [_label(pDb, r["Period"]) for r in vAvg["Periods"]],
-        "AvgIncome": out(vAvg["AvgIncome"]) if vAvg["AvgIncome"] is not None else None,
+        # AvgIncome = uang masuk yang dipakai Advisor (income + partner, versi hati-hati); rinciannya ikut dikirim
+        "AvgIncome": out(vCalc.dIncome + vCalc.dPartner) if vAvg["Count"] else None,
         "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
-        "AvgSurplus": out(vAvg["AvgSurplus"]) if vAvg["AvgSurplus"] is not None else None,
+        "AvgSurplus": out(vCalc.dSurplus) if vAvg["Count"] else None,
+        "IncomeBasis": {"Expected": out(vCalc.dExpected), "AvgRegular": out(vAvg["AvgRegular"])
+                        if vAvg["AvgRegular"] is not None else None, "Used": out(vCalc.dIncome),
+                        "From": vCalc.sIncomeFrom, "AvgPartner": out(vAvg["AvgPartner"])
+                        if vAvg["AvgPartner"] is not None else None, "PartnerUsed": out(vCalc.dPartner)},
         "SaveTarget": out(vNow["SaveTarget"]), "SaveFrom": vNow["SaveFrom"], "GoalNeed": out(vNow["GoalNeed"]),
         "Reserve": out(vNow["Reserve"]), "ReserveFrom": vNow["ReserveFrom"],
         "Ceiling": out(vNow["Ceiling"]), "SafeLimitNow": out(vNow["SafeLimit"]),

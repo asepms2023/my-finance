@@ -63,9 +63,11 @@ def _clean(pDb, pUser: dict, pIn: dict) -> dict:
     if sDead:
         try:
             nY, nM = int(sDead[:4]), int(sDead[5:7])
-            assert len(sDead) == 7 and 1 <= nM <= 12 and nY > 2000
-        except (ValueError, AssertionError):
-            raise TxnError(422, "Deadline is invalid (YYYY-MM)") from None
+            bOk = len(sDead) == 7 and sDead[4] == "-" and 1 <= nM <= 12 and nY > 2000
+        except ValueError:
+            bOk = False
+        if not bOk:  # bukan assert: assert hilang bila Python dijalankan dengan -O
+            raise TxnError(422, "Deadline is invalid (YYYY-MM)")
         if sDead < prd.current_period(pDb)["VPERIODCD"]:
             raise TxnError(422, "Deadline cannot be in the past")
 

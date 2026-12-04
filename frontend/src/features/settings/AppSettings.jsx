@@ -96,7 +96,7 @@ function GlobalForm({ vGlobal, onSaved }) {
         <select
           value={nEF}
           onChange={(e) => setEF(e.target.value)}
-          className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="mt-1 block w-full max-w-full sm:w-auto rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
         >
           {[3, 6, 9, 12].map((n) => (
             <option key={n} value={n}>

@@ -124,6 +124,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             <p className="truncate text-xs text-slate-500">
               {v.Wallet || 'No wallet'}
               {v.Note && ` · ${v.Note}`}
+              {v.OneOff && ' · one-off'}
               {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
             </p>
           </div>

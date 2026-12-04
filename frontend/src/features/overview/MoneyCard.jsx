@@ -1,6 +1,7 @@
 // ③ Uang kita: Total Kita, per orang, Net, rincian uang bebas, dana darurat
 import { Link } from 'react-router-dom'
 import { rp } from './chartFormat.js'
+import InfoTip from '../../shared/InfoTip.jsx'
 
 function Line({ sLabel, nValue, sSign = '', bTotal }) {
   return (
@@ -15,16 +16,19 @@ function Line({ sLabel, nValue, sSign = '', bTotal }) {
 }
 
 // Perubahan total uang: M-1 = tanggal yang sama bulan lalu (angka utama); D-1 & D-7 info kecil.
-// Arahkan kursor untuk melihat tanggal pembanding.
+// Arahkan kursor (laptop) / ketuk (HP) untuk melihat tanggal pembanding.
 const fmtShort = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
 
 function Delta({ v, sLabel, bPct }) {
   const n = Number(v.Amount)
   const sCls = n > 0 ? 'text-success' : n < 0 ? 'text-danger' : 'text-slate-500'
   return (
-    <span className={sCls} title={`${sLabel} = ${fmtShort(v.Date)}`}>
+    <span className={sCls}>
       {n > 0 ? '▲' : n < 0 ? '▼' : '='} {rp(Math.abs(n))}
-      {bPct && v.Pct != null && ` (${Number(v.Pct) > 0 ? '+' : ''}${v.Pct}%)`} vs {sLabel}
+      {bPct && v.Pct != null && ` (${Number(v.Pct) > 0 ? '+' : ''}${v.Pct}%)`} vs{' '}
+      <InfoTip sTitle={`${sLabel}: compared with ${fmtShort(v.Date)}`} aLines={[`Change of your total money since ${fmtShort(v.Date)}.`]}>
+        {sLabel}
+      </InfoTip>
     </span>
   )
 }

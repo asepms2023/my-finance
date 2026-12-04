@@ -10,6 +10,10 @@
 #   Savings Goals    : sinking fund PBB / pajak motor / service motor (setoran tgl 28, service dibayar dari goal)
 #   Budgets          : Plan + budget kategori tiap periode (jika belum disimpan)
 #   Period Closing   : cek saldo hari terakhir periode, lalu Close keesokan harinya
+#   Rancangan budget baru (untuk dianalisis):
+#     Kategori sama dengan Prod (Rokok, Family, THR, Allowance, Incentive, Transport) + tanda Regular / Fixed
+#     Family tiap gajian (Fixed), pengeluaran One-off (service motor, HP), income tidak tetap (Allowance, Incentive),
+#     transfer pasangan dua arah, dan plan slot 1 sengaja TIDAK disimpan di Jan & Feb 27 (terbawa dari Dec 26)
 # =========================
 import random
 from datetime import date, timedelta
@@ -31,6 +35,7 @@ from services.installment.installment_common import outstanding
 from services.period import period_service as prd
 from services.recurring import recurring_item as ri
 from services.recurring import recurring_template as rt
+from services.settings import category_service as cats
 from services.split import split_partner as sp
 from services.split import split_service as ss
 from services.transaction import transaction_service as ts
@@ -61,6 +66,20 @@ aCONTRACTS = [(1, "Kredit Motor", "LOAN", 760_000, 12, 10, 1), (1, "Shopee PayLa
 aSINKING = [("Sinking: PBB", 350_000, "2027-08"), ("Sinking: Pajak motor", 300_000, "2027-11"),
             ("Sinking: Service motor", 600_000, "2027-02")]
 dSERVICE_PAID = date(2027, 2, 10)
+# kategori yang ada di Prod (nama, tipe, tanda): Regular untuk income tetap, Fixed untuk pengeluaran tetap
+aPROD_CATS = [("Salary", "INCOME", "regular"), ("THR", "INCOME", None), ("Allowance", "INCOME", None),
+              ("Incentive", "INCOME", None), ("Transport", "INCOME", None), ("Rokok", "EXPENSE", None),
+              ("Family", "EXPENSE", "fixed"), ("Subscriptions", "EXPENSE", "fixed"),
+              ("Bills & Utilities", "EXPENSE", "fixed")]
+# kejadian khusus: (tanggal, slot, jenis, kategori, nominal, one-off, catatan)
+aEVENTS = [(date(2026, 12, 15), 1, "EXPENSE", "Transportation", 450_000, True, "Service motor besar"),
+           (date(2026, 12, 30), 2, "INCOME", "Incentive", 1_500_000, False, "Insentif"),
+           (date(2027, 1, 28), 1, "EXPENSE", "Shopping", 1_250_000, True, "HP baru"),
+           (date(2027, 1, 27), 1, "INCOME", "Allowance", 1_000_000, False, "Allowance"),
+           (date(2027, 2, 14), 2, "EXPENSE", "Shopping", 600_000, True, "Hadiah")]
+nFAMILY = 800_000          # slot 1 kirim ke keluarga setiap gajian (Fixed)
+dPARTNER_BACK = date(2027, 2, 10)   # slot 2 transfer balik ke slot 1 (partner dua arah)
+vSKIP_PLAN = {(1, "2027-01"), (1, "2027-02")}   # plan tidak disimpan -> terbawa dari plan tersimpan terakhir
 
 
 class Sim:
@@ -113,7 +132,20 @@ class Sim:
             self._recurring(dStart)
             self._contracts(dStart)
         self._goals()
+        self._categories()
         ri.generate_items(self.db)
+
+    def _categories(self) -> None:
+        """Samakan kategori Dev dengan Prod + tanda Regular / Fixed."""
+        u = self.aUsers[0]
+        for sName, sType, sFlag in aPROD_CATS:
+            if sName not in self.vCat:
+                self._try("category added", cats.create, self.db, u, sName, sType)
+                vC = self.db["MYFFAFIN_MSTCATEGRS"].find_one({"VCATNM": sName, "VCATTYPE": sType})
+                if vC:
+                    self.vCat[sName] = vC["ICATID"]
+            if sFlag and sName in self.vCat:
+                self._try("category flag", cats.set_flag, self.db, u, self.vCat[sName], sFlag, True)
 
     def _recurring(self, dStart: date) -> None:
         for u in self.aUsers:
@@ -175,8 +207,8 @@ class Sim:
 
     def plan(self, pCode: str) -> None:
         for u in self.aUsers:
-            if bs._plan_doc(self.db, u["IUSERID"], pCode):
-                continue  # rencana yang sudah disimpan user tidak ditimpa
+            if bs._plan_doc(self.db, u["IUSERID"], pCode) or (u.get("ISLOTNO"), pCode) in vSKIP_PLAN:
+                continue  # rencana yang sudah disimpan user tidak ditimpa; vSKIP_PLAN sengaja tidak disimpan
             c = self._slot(u)
             dMin = gs.min_save_this_period(self.db, u["IUSERID"], pCode)
             vOpt = bs.savings_options(self.db, u["IUSERID"], pCode, dMin)
@@ -279,6 +311,27 @@ class Sim:
                             "amount": nAmt, "date": dDay.isoformat(), "note": sNOTE}, run_txn,
                             bLog=i == len(aTry) - 1):
                         break
+
+    def events(self, dDay: date) -> None:
+        """Family tiap gajian, income tidak tetap, pengeluaran one-off, transfer balik dari pasangan."""
+        vBySlot = {u.get("ISLOTNO"): u for u in self.aUsers}
+        u1 = vBySlot.get(1)
+        if u1 and "Family" in self.vCat and dDay.day == self._slot(u1)["PayDay"] and self._main(u1):
+            self._try("family", ts.create, self.db, u1, {
+                "type": "EXPENSE", "walletId": self._main(u1)["IWALLETID"], "categoryId": self.vCat["Family"],
+                "amount": nFAMILY, "date": dDay.isoformat(), "note": f"{sNOTE} Kirim keluarga"}, run_txn)
+        for dE, nSlot, sType, sCat, nAmt, bOne, sLbl in aEVENTS:
+            u = vBySlot.get(nSlot)
+            if dE == dDay and u and sCat in self.vCat and self._main(u):
+                self._try("one-off" if bOne else "extra income", ts.create, self.db, u, {
+                    "type": sType, "walletId": self._main(u)["IWALLETID"], "categoryId": self.vCat[sCat],
+                    "amount": nAmt, "date": dDay.isoformat(), "oneOff": bOne, "note": f"{sNOTE} {sLbl}"}, run_txn)
+        vP = self._pair()
+        if vP and dDay == dPARTNER_BACK and self._main(vP[0]) and self._main(vP[1]):
+            self._try("partner back", tfs.create, self.db, vP[1], {
+                "type": "PARTNER", "fromWalletId": self._main(vP[1])["IWALLETID"],
+                "toWalletId": self._main(vP[0])["IWALLETID"], "amount": 500_000, "date": dDay.isoformat(),
+                "note": f"{sNOTE} Transfer balik"}, run_txn)
 
     def goals(self, dDay: date, sCode: str) -> None:
         u = self.aUsers[0]

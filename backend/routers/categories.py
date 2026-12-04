@@ -26,6 +26,11 @@ class ActiveIn(BaseModel):
     active: bool
 
 
+class FlagIn(BaseModel):
+    flag: str = Field(max_length=10)   # regular | fixed
+    value: bool
+
+
 def _run(fnAction, sOk: str):
     try:
         fnAction()
@@ -53,3 +58,8 @@ def rename_category(iId: int, vBody: RenameIn, vUser: dict = Depends(get_current
 def activate_category(iId: int, vBody: ActiveIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: svc.set_active(get_db(), vUser, iId, vBody.active),
                 "Category activated" if vBody.active else "Category deactivated")
+
+
+@router.post("/{iId}/flag")
+def flag_category(iId: int, vBody: FlagIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: svc.set_flag(get_db(), vUser, iId, vBody.flag, vBody.value), "Category updated")
