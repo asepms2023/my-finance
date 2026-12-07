@@ -30,7 +30,36 @@ function TimelineTable({ aRows }) {
   const { aPage, footer } = usePaged(aRows, 3)
   return (
     <>
-      <div className="overflow-x-auto">
+      {/* HP: satu kartu per periode (6 kolom tidak muat di layar sempit) */}
+      <ul className="divide-y divide-slate-100 sm:hidden">
+        {aPage.map((r) => (
+          <li key={r.Period} className="py-2.5 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-medium text-slate-700">{r.Label}</span>
+              <span className={`shrink-0 font-semibold tabular-nums ${r.SafeLimit > 0 ? 'text-accent' : 'text-danger'}`}>
+                <span className="mr-1 text-[11px] font-normal text-slate-500">Safe limit</span>
+                {fmt(r.SafeLimit)}
+              </span>
+            </div>
+            <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
+              <span>
+                <span className="block text-slate-500">Savings{r.ReserveFrom === 'goals' ? ' (goals)' : ''}</span>
+                {fmt(r.Reserve)}
+              </span>
+              <span>
+                <span className="block text-slate-500">Installments</span>
+                {fmt(r.DebtPlan)}
+              </span>
+              <span>
+                <span className="block text-slate-500">Debt ceiling</span>
+                {fmt(r.Ceiling)}
+              </span>
+            </div>
+            {r.Ending.length > 0 && <p className="mt-1 text-xs text-success">✓ Paid off: {r.Ending.join(', ')}</p>}
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
           <thead className="text-xs text-slate-500">
             <tr>
@@ -50,8 +79,8 @@ function TimelineTable({ aRows }) {
                   {fmt(r.Reserve)}
                   {r.ReserveFrom === 'goals' && <span className="ml-1 text-xs text-warning">goals</span>}
                 </td>
-                <td className="text-right">{fmt(r.DebtPlan)}</td>
-                <td className="text-right">{fmt(r.Ceiling)}</td>
+                <td className="text-right whitespace-nowrap">{fmt(r.DebtPlan)}</td>
+                <td className="text-right whitespace-nowrap">{fmt(r.Ceiling)}</td>
                 <td className={`text-right font-semibold ${r.SafeLimit > 0 ? 'text-accent' : 'text-danger'}`}>{fmt(r.SafeLimit)}</td>
                 <td className="pl-3 text-xs text-success">{r.Ending.length ? `✓ ${r.Ending.join(', ')}` : ''}</td>
               </tr>

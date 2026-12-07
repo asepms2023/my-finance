@@ -7,6 +7,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import GoalForm from './GoalForm.jsx'
 import GoalMoveForm from './GoalMoveForm.jsx'
+import NoteText from '../../shared/NoteText.jsx'
 
 function moveLabel(x) {
   const sHold = x.HoldWallet || '?'
@@ -130,8 +131,9 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
                 {' · '}
                 {moveLabel(x)}
                 {x.Historic && ' · before go-live'}
-                {x.Note && ` · ${x.Note}`}
-                {x.Status === 'VOID' && ` · VOID (${x.VoidReason})`}
+                {x.Status === 'VOID' && ' · VOID'}
+                <NoteText sText={x.Note} bBlock />
+                {x.Status === 'VOID' && <NoteText sText={x.VoidReason} sLabel="Void reason" bBlock />}
               </span>
               {x.CanVoid && (
                 <span className="ml-auto">

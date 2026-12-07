@@ -22,18 +22,32 @@ function periodLabel(sCode) {
 
 const sSELECT = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5'
 
+// Lebih dari Safe Limit tapi tipis (≤ 5% dari cicilan): kuning "slightly over", bukan merah.
+// Hitungan tidak berubah; hanya cara menampilkannya agar selisih kecil tidak terlihat sama gentingnya.
+const nSLIGHT = 0.05
+const isSlight = (m) => m.Status === 'OVER' && -Number(m.Diff) <= Number(m.Plan) * nSLIGHT
+function monthTag(m) {
+  if (m.Status === 'PASS') return { sText: 'PASS', sCls: 'text-success' }
+  if (isSlight(m)) return { sText: 'Slightly over', sCls: 'text-warning' }
+  return { sText: 'OVER', sCls: 'text-danger' }
+}
+
 // Hasil dibuat ringkas: kesimpulan selalu terlihat, rincian (bunga, per bulan, cek kas) bisa dibuka-tutup
 function Result({ r }) {
   const i = r.Interest
   const { aPage, footer } = usePaged(r.Months, 3)
+  const aOver = r.Months.filter((m) => m.Status === 'OVER')
+  const bSlight = !r.Safe && aOver.length > 0 && aOver.every(isSlight)
+  const nWorstPct = aOver.length ? Math.max(...aOver.map((m) => (-Number(m.Diff) / Number(m.Plan)) * 100)) : 0
+  const sBox = r.Safe ? 'bg-green-50 text-success' : bSlight ? 'bg-amber-50 text-warning' : 'bg-red-50 text-danger'
   return (
     <div className="space-y-3">
-      <div className={`rounded-xl p-3 text-sm ${r.Safe ? 'bg-green-50 text-success' : 'bg-red-50 text-danger'}`}>
-        <p className="text-base font-bold">{r.Safe ? 'PASS' : 'OVER'}</p>
+      <div className={`rounded-xl p-3 text-sm ${sBox}`}>
+        <p className="text-base font-bold">{r.Safe ? 'PASS' : bSlight ? 'SLIGHTLY OVER' : 'OVER'}</p>
         <p className="text-slate-700">
           {r.Safe
             ? `Fits within your safe limit every month (lowest margin ${fmt(r.WorstDiff)}/month).`
-            : `Over the safe limit in ${r.OverMonths} of ${r.Months.length} months, first in ${r.FirstOver} (worst ${fmt(r.WorstDiff)}/month).`}
+            : `${bSlight ? 'Just above' : 'Over'} the safe limit in ${r.OverMonths} of ${r.Months.length} months, first in ${r.FirstOver}: up to ${fmt(-Number(r.WorstDiff))}/month more than your income can carry (${nWorstPct.toFixed(1)}% of the installment).`}
           {r.LongTerm && ' Long-term projection: assumes income and spending stay at today’s average.'}
           {!r.HasData && ' No history yet, so the safe limit is 0.'}
           {r.Limited && ' Limited data.'}
@@ -87,7 +101,39 @@ function Result({ r }) {
       </Collapsible>
 
       <Collapsible bPlain sTitle="Month by month" sSub={`${r.Months.length} month(s) · ${r.OverMonths || 0} over the limit`}>
-      <table className="w-full text-sm">
+      <p className="mb-1 text-xs text-slate-500">Margin = safe limit − installment. Minus = the part not covered by your monthly income.</p>
+      {/* HP: kartu per bulan */}
+      <ul className="divide-y divide-slate-100 sm:hidden">
+        {aPage.map((m) => {
+          const t = monthTag(m)
+          return (
+            <li key={m.No} className="py-2 text-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-slate-700">
+                  <span className="mr-1 text-xs text-slate-400">{m.No}.</span>
+                  {m.Label}
+                </span>
+                <span className={`shrink-0 text-xs font-semibold ${t.sCls}`}>{t.sText}</span>
+              </div>
+              <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                <span>
+                  <span className="block text-slate-500">Safe limit</span>
+                  {fmt(m.SafeLimit)}
+                </span>
+                <span>
+                  <span className="block text-slate-500">Installment</span>
+                  {fmt(m.Plan)}
+                </span>
+                <span className={`text-right font-semibold ${t.sCls}`}>
+                  <span className="block font-normal text-slate-500">Margin</span>
+                  {fmt(m.Diff, { bSign: true })}
+                </span>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <table className="hidden w-full text-sm sm:table">
         <thead className="text-xs text-slate-500">
           <tr>
             <th className="py-1 text-left font-normal">#</th>
@@ -104,8 +150,8 @@ function Result({ r }) {
               <td>{m.Label}</td>
               <td className="text-right">{fmt(m.SafeLimit)}</td>
               <td className="text-right">{fmt(m.Plan)}</td>
-              <td className={`text-right font-semibold ${m.Status === 'PASS' ? 'text-success' : 'text-danger'}`}>
-                {m.Status} {fmt(m.Diff, { bSign: true })}
+              <td className={`text-right font-semibold whitespace-nowrap ${monthTag(m).sCls}`}>
+                {monthTag(m).sText} {fmt(m.Diff, { bSign: true })}
               </td>
             </tr>
           ))}

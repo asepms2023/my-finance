@@ -13,6 +13,7 @@ import TransactionForm from './TransactionForm.jsx'
 import { bIn, useTxnFilter, vSOURCE } from './txnFilter.jsx'
 import { vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import TxnTable from './TxnTable.jsx'
+import NoteText from '../../shared/NoteText.jsx'
 
 function TxnList({ aItems, sResetKey, renderRow }) {
   const { aPage, footer } = usePaged(aItems, 3, sResetKey)
@@ -123,9 +124,11 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             </div>
             <p className="truncate text-xs text-slate-500">
               {v.Wallet || 'No wallet'}
-              {v.Note && ` · ${v.Note}`}
               {v.OneOff && ' · one-off'}
-              {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
+            </p>
+            <p className="text-xs">
+              <NoteText sText={v.Note} />
+              {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel="Void reason" />}
             </p>
           </div>
           <span className={`font-semibold whitespace-nowrap ${bIn(v) ? 'text-success' : 'text-danger'}`}>

@@ -11,6 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
+import NoteText from '../../shared/NoteText.jsx'
 
 const vTYPE = {
   INCOME: 'bg-emerald-50 text-success',
@@ -136,7 +137,9 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
                 <p className="text-xs text-slate-500">
                   {fmtDate(v.DueDate)} · {v.Wallet}
                   {v.ToWallet && ` → ${v.ToWallet}`}
-                  {v.Note && ` · ${v.Note}`}
+                </p>
+                <p className="text-xs">
+                  <NoteText sText={v.Note} />
                 </p>
               </div>
               <span className="font-semibold whitespace-nowrap text-slate-800">

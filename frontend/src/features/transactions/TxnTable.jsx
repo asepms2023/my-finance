@@ -18,6 +18,7 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import ColumnFilterMenu from './ColumnFilterMenu.jsx'
 import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive, vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
+import NoteText from '../../shared/NoteText.jsx'
 
 const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase whitespace-nowrap'
 const sTD = 'px-2 py-2 align-top'
@@ -191,8 +192,8 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                     {v.OneOff && (
                       <span className="mr-1 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-600 uppercase">one-off</span>
                     )}
-                    {v.Note}
-                    {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
+                    <NoteText sText={v.Note} />
+                    {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel="Void reason" />}
                   </td>
                   <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-success`}>
                     {bIn(v) ? formatRp(v.Amount) : ''}

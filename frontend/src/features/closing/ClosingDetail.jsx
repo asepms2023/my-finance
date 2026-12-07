@@ -89,16 +89,16 @@ function Summary({ aRows, bSaved }) {
           <tr className="text-left text-xs text-slate-500">
             <th className="py-1 font-medium">At period end (Rp)</th>
             {aRows.map((r) => (
-              <th key={r.UserId} className={`py-1 text-right font-medium ${r.UserId === 0 ? 'text-primary' : ''}`}>{r.UserId === 0 ? 'Kita' : r.Name}</th>
+              <th key={r.UserId} className={`py-1 pl-3 text-right align-bottom font-medium ${r.UserId === 0 ? 'text-primary' : ''}`}>{r.UserId === 0 ? 'Kita' : r.Name}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {aCols.map(([k, s]) => (
             <tr key={k} className="border-t border-slate-100">
-              <td className="py-1.5 text-slate-600">{s}</td>
+              <td className="py-1.5 pr-1 text-slate-600">{s}</td>
               {aRows.map((r) => (
-                <td key={r.UserId} className={`py-1.5 text-right ${r.UserId === 0 ? 'font-semibold text-primary' : ''}`}>{nFmt.format(r[k] ?? 0)}</td>
+                <td key={r.UserId} className={`py-1.5 pl-3 text-right whitespace-nowrap tabular-nums ${r.UserId === 0 ? 'font-semibold text-primary' : ''}`}>{nFmt.format(r[k] ?? 0)}</td>
               ))}
             </tr>
           ))}
