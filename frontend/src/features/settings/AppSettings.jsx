@@ -8,6 +8,8 @@ import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import CategoryManager from './CategoryManager.jsx'
 import ExportExcel from './ExportExcel.jsx'
+import StorageCard from './StorageCard.jsx'
+import ArchiveCard from './ArchiveCard.jsx'
 import InitialSetup from './InitialSetup.jsx'
 import ReminderPreview from './ReminderPreview.jsx'
 
@@ -285,6 +287,12 @@ export default function AppSettings({ Section }) {
       </Section>
       <Section sTitle="Export to Excel">
         <ExportExcel />
+      </Section>
+      <Section sTitle="Storage">
+        <StorageCard />
+      </Section>
+      <Section sTitle="Free up space (archive old data)">
+        <ArchiveCard />
       </Section>
     </>
   )

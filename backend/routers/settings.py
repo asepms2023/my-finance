@@ -11,6 +11,8 @@ from core.database import get_db, run_txn
 from core.response import res
 from services.period import period_service as prd
 from services.settings import settings_service as svc
+from services.settings import storage_service as stg
+from services.transaction.txn_common import TxnError
 
 router = APIRouter(prefix="/api", tags=["settings"])
 
@@ -87,3 +89,27 @@ def shift_end(sCode: str, vBody: ShiftIn, vUser: dict = Depends(get_current_user
         vResult = prd.shift_boundary(get_db(), vUser, sCode, vBody.newEnd, vBody.reason, run_txn)
         return dict(vResult, **prd.list_periods(get_db()))
     return _run(act, "Period dates updated")
+
+
+# =========================
+# STORAGE (pemakaian database) & BERSIH-BERSIH MANUAL
+# =========================
+class CleanupIn(BaseModel):
+    option: str = Field(max_length=20)
+
+
+def _run_stg(fnAction, sOk: str):
+    try:
+        return res(1, sOk, fnAction())
+    except TxnError as vError:
+        return res(0, vError.sMessage, None, vError.nHttp)
+
+
+@router.get("/settings/storage")
+def storage(vUser: dict = Depends(get_current_user)):
+    return _run_stg(lambda: stg.view(get_db()), "OK")
+
+
+@router.post("/settings/storage/cleanup")
+def storage_cleanup(vBody: CleanupIn, vUser: dict = Depends(get_current_user)):
+    return _run_stg(lambda: stg.cleanup(get_db(), vUser, vBody.option), "Cleanup done")
