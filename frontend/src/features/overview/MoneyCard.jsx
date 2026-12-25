@@ -21,14 +21,14 @@ function Line({ sLabel, nValue, sSign = '', bTotal }) {
 // Arahkan kursor (laptop) / ketuk (HP) untuk melihat tanggal pembanding.
 const fmtShort = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString(sLOCALE, { day: '2-digit', month: 'short' })
 
-function Delta({ v, sLabel, bPct }) {
+function Delta({ v, sLabel, bPct, sHelp }) {
   const n = Number(v.Amount)
   const sCls = n > 0 ? 'text-success' : n < 0 ? 'text-danger' : 'text-muted'
   return (
     <span className={sCls}>
       {n > 0 ? '▲' : n < 0 ? '▼' : '='} {rp(Math.abs(n))}
       {bPct && v.Pct != null && ` (${Number(v.Pct) > 0 ? '+' : ''}${v.Pct}%)`} {t('vs')}{' '}
-      <InfoTip sTitle={t('labelComparedWithV2', { label: sLabel, v2: fmtShort(v.Date) })} aLines={[t('changeOfYourTotalMoneySince', { v1: fmtShort(v.Date) })]}>
+      <InfoTip sTitle={t('labelComparedWithV2', { label: sLabel, v2: fmtShort(v.Date) })} aLines={[sHelp || t('changeOfYourTotalMoneySince', { v1: fmtShort(v.Date) })]}>
         {sLabel}
       </InfoTip>
     </span>
@@ -134,11 +134,35 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
           </div>
         ))}
         <div className="tile">
-          <p className="text-xs text-muted">{t('netKita')}</p>
-          <p className={`mt-1 text-lg font-bold tracking-tight ${Number(m.NetKita) < 0 ? 'text-danger' : 'text-ink'}`}>{rp(m.NetKita)}</p>
+          <p className="text-xs text-muted">
+            <InfoTip sTitle={t('netKita')} aLines={[t('netWorthHelp1'), t('netWorthHelp2'), m.DebtKita != null && t('netWorthHelp3', { v1: rp(m.DebtKita) })]}>
+              {t('netKita')}
+            </InfoTip>
+          </p>
+          <p className="mt-1 text-lg font-bold tracking-tight text-ink">{rp(m.NetKita)}</p>
+          {m.NetChange && (
+            <p className="text-xs">
+              <Delta v={m.NetChange} sLabel={t('m1')} sHelp={t('netChangeHelpV1', { v1: fmtShort(m.NetChange.Date) })} />
+            </p>
+          )}
           <p className="text-xs text-muted">{t('afterInstallmentsCardBills')}</p>
         </div>
       </div>
+
+      {m.Surplus && (
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl bg-sunken px-3 py-2 text-sm">
+          <InfoTip sTitle={t('surplusThisPeriod')} aLines={[t('surplusHelp')]}>
+            <span className="text-muted">{t('surplusThisPeriod')}</span>
+          </InfoTip>
+          <b className={Number(m.Surplus.Amount) < 0 ? 'text-danger' : 'text-success'}>
+            {Number(m.Surplus.Amount) > 0 ? '+' : ''}
+            {rp(m.Surplus.Amount)}
+          </b>
+          <span className="text-xs text-faint">
+            {t('surplusFormulaV1', { inc: rp(m.Surplus.Income), spend: rp(m.Surplus.Spending), inst: rp(m.Surplus.Installments) })}
+          </span>
+        </div>
+      )}
 
       <div className="mt-5 grid gap-6 text-sm lg:grid-cols-2">
         <div>

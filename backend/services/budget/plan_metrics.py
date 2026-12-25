@@ -14,7 +14,8 @@
 from decimal import Decimal
 
 from core.money import dZERO, to_dec
-from core.reqcache import active as reqcache_active, cached
+from core.reqcache import active as reqcache_active
+from core.reqcache import cached
 from core.timeutil import wib_date
 from services.period import period_service as prd
 

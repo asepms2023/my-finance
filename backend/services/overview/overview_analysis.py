@@ -9,10 +9,20 @@ from decimal import Decimal
 
 from core.money import dZERO, out, to_dec
 from core.timeutil import today_wib, wib_date
-from services.period import period_service as prd
-from services.advisor.advisor_service import SafeLimitCalc, _ending_in, debt_plan_map, label_map
+from services.advisor.advisor_service import (
+    SafeLimitCalc,
+    _ending_in,
+    debt_plan_map,
+    label_map,
+)
 from services.budget.budget_service import expense_cap
-from services.budget.plan_metrics import _base_values, aROUTINE, go_live_code, period_metrics
+from services.budget.plan_metrics import (
+    _base_values,
+    aROUTINE,
+    go_live_code,
+    period_metrics,
+)
+from services.period import period_service as prd
 from services.transaction.txn_common import partner_of
 
 nMAX_PERIODS = 24
@@ -163,7 +173,9 @@ def debt_ahead(pDb, pUser: dict, aUsers: list, sCur: str) -> dict:
 
 def wealth(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
     """Total & Net per akhir periode (snapshot Close, bukan historis) + titik 'sekarang' (belum di-Close)."""
-    from services.overview.overview_service import person_totals  # hindari import melingkar
+    from services.overview.overview_service import (
+        person_totals,  # hindari import melingkar
+    )
     sFrom = prd.add_months(sCur, -nPeriods)
     vSum = {}
     for v in pDb["MYFFAFIN_HISSNAPS"].find({"IUSERID": {"$in": [u["IUSERID"] for u in aUsers]},

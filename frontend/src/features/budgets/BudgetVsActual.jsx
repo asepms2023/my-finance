@@ -37,6 +37,7 @@ const aSUM = lazy(() => ([
   ['Partner', t('toFromPartner'), t('budgetAverageOfTheLast3')],
   ['Installments', t('installments'), t('budgetBillsOfThisPeriodPaid')],
   ['Savings', t('putIntoSavings'), t('budgetSavingsTargetActualDepositedInto')],
+  ['Adjust', t('adjustRow'), t('adjustRowNote')],
   ['Everyday', t('everydaySpending'), t('budgetSpendingLimitExpenseCapFuture')],
   ['Goals', t('goalBalanceProjected'), t('budgetYourGoalBalanceNowThe')],
   ['NotAssigned', t('notAssigned'), t('spendingLimitMinusAllCategoryLimits')],
@@ -65,13 +66,19 @@ function PeriodHead({ p }) {
   )
 }
 
-function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel' }) {
+function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel', sTitleB }) {
   return [
     <td
       key="b"
       className={`${sTD} ${bAvg ? `${sAVG1} ${sBg}` : `border-l ${bCur ? 'border-accent' : 'border-line'}`} ${bFuture ? 'text-muted' : 'text-muted'}`}
     >
-      {num(b)}
+      {sTitleB ? (
+        <span title={sTitleB} className="cursor-help underline decoration-dotted underline-offset-2">
+          {num(b)}
+        </span>
+      ) : (
+        num(b)
+      )}
     </td>,
     <td
       key="a"
@@ -81,6 +88,21 @@ function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel' }) {
       {sExtra}
     </td>,
   ]
+}
+
+// Rincian sel (tooltip): dari mana angka Penyesuaian & Cicilan berasal
+const aADJ = lazy(() => ({
+  ExtraIncome: t('adjExtraIncome'),
+  Partner: t('adjPartner'),
+  PartnerLater: t('adjPartnerLater'),
+  Penalty: t('adjPenalty'),
+  Carry: t('adjCarry'),
+}))
+function cellNote(sKey, p) {
+  if (sKey === 'Adjust' && p.AdjustParts?.length)
+    return p.AdjustParts.map((x) => `${aADJ[x.Kind] || x.Kind}: ${Number(x.Amount) > 0 ? '+' : ''}${formatRp(x.Amount)}`).join('\n')
+  if (sKey === 'Installments' && Number(p.EarlyPaid) > 0) return t('earlyPaidNoteV1', { v1: formatRp(p.EarlyPaid) })
+  return undefined
 }
 
 function Report({ vData }) {
@@ -120,7 +142,7 @@ function Report({ vData }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-line bg-sunken">
-          {aSUM.map(([sKey, sLabel, sNote]) => (
+          {aSUM.filter(([sKey]) => sKey !== 'Adjust' || aP.some((p) => p.Sum.Adjust?.Budget != null)).map(([sKey, sLabel, sNote]) => (
             <tr key={sKey}>
               <td className={`${sCAT} bg-sunken px-2 py-1.5 text-xs font-semibold text-muted`}>
                 <InfoTip sTitle={sLabel} aLines={sNote.split('. ').map((x) => x.replace(/\.$/, '') + '.')}>
@@ -146,6 +168,7 @@ function Report({ vData }) {
                     bOver={bOver}
                     bFuture={p.Kind === 'future'}
                     bCur={p.IsCurrent}
+                    sTitleB={cellNote(sKey, p)}
                     sExtra={
                       sKey === 'Everyday' && p.CapUsedPct !== null ? (
                         <span className="ml-1 text-xs font-normal text-faint">({p.CapUsedPct}%)</span>

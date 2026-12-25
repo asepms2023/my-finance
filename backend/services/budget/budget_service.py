@@ -10,12 +10,18 @@ from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
-from core.reqcache import active as reqcache_active, cached
+from core.reqcache import active as reqcache_active
+from core.reqcache import cached
 from core.sequence import next_seq
 from core.timeutil import now_utc, today_wib, wib_date
-from services.period import period_service as prd
+from services.budget.plan_metrics import (
+    average_surplus,
+    go_live_code,
+    period_metrics,
+    routine_by_category,
+)
 from services.installment.installment_common import debt_plan, outstanding
-from services.budget.plan_metrics import average_surplus, go_live_code, period_metrics, routine_by_category
+from services.period import period_service as prd
 from services.transaction.txn_common import TxnError
 
 sCOL_PLAN = "MYFFAFIN_TXNPLANS"
@@ -151,11 +157,16 @@ def _expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
     if pDepth > 0 and prd.get_global_config(pDb).get("BPENALTY") == "Y" \
             and (_plan_doc(pDb, pUserId, sPrev) or _last_saved_plan(pDb, pUserId, sPrev)):
         vSnap = pDb["MYFFAFIN_HISSNAPS"].find_one({"IUSERID": pUserId, "VPERIODCD": sPrev, "BHISTORIC": {"$ne": "Y"}})
+        # Target tabungan yang TIDAK disetor tetap ada di dompet dan ikut terbelanjakan; bagian itu bukan
+        # kekurangan uang sungguhan, jadi tidak ikut dijadikan penalti (tidak dihitung dua kali).
         if vSnap and vSnap.get("MEXPCAP") is not None and vSnap.get("MROUTEXP") is not None:
-            dPrevOver = max(dZERO, to_dec(vSnap["MROUTEXP"]) - to_dec(vSnap["MEXPCAP"]))
+            dUnsaved = max(dZERO, to_dec(vSnap.get("MSAVETGT")) - to_dec(
+                vSnap["MSAVEIN"] if vSnap.get("MSAVEIN") is not None else vSnap.get("MSAVEACT")))
+            dPrevOver = max(dZERO, to_dec(vSnap["MROUTEXP"]) - to_dec(vSnap["MEXPCAP"]) - dUnsaved)
         else:
             vPrev = expense_cap(pDb, pUserId, sPrev, pDepth - 1)
-            dPrevOver = max(dZERO, vPrev["RoutineExpense"] - vPrev["Cap"])
+            dUnsaved = max(dZERO, vPrev["SaveTarget"] - vPrev["Deposited"])
+            dPrevOver = max(dZERO, vPrev["RoutineExpense"] - vPrev["Cap"] - dUnsaved)
         dPenalty = dPrevOver
 
     dCarry = vPlan.get("CarryIn") or dZERO

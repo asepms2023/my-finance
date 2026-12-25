@@ -70,6 +70,17 @@ def _future_summary(pDb, pUserId: int, pCode: str, pPlan: dict, pDebt: Decimal) 
             "Deposited": None, "UsedPlanned": None, "FromSnapshot": False}
 
 
+def _early_paid(pDb, pUid: int, pCode: str) -> Decimal:
+    """Pembayaran di periode pCode untuk tagihan yang jatuh tempo di periode sesudahnya."""
+    aPays = list(pDb["MYFFAFIN_TXNPAYMENTS"].find({"IUSERID": pUid, "VPERIODCD": pCode, "VSTATUS": "VALID"},
+                                                  {"ISCHEDID": 1, "MPAYAMT": 1}))
+    if not aPays:
+        return dZERO
+    vLater = {s["ISCHEDID"] for s in pDb["MYFFAFIN_TXNSCHEDS"].find(
+        {"ISCHEDID": {"$in": [p["ISCHEDID"] for p in aPays]}, "VPERIODCD": {"$gt": pCode}}, {"ISCHEDID": 1})}
+    return sum((to_dec(p["MPAYAMT"]) for p in aPays if p["ISCHEDID"] in vLater), dZERO)
+
+
 def history(pDb, pUser: dict, pOwner: str, pCount: int | None = None, pFrom: str | None = None,
             pTo: str | None = None) -> dict:
     sGoLive = go_live_code(pDb)
@@ -123,11 +134,28 @@ def history(pDb, pUser: dict, pOwner: str, pCount: int | None = None, pFrom: str
         vBud, dFactor = fit_to_cap(vPlan["Budgets"], aFixed, vSum["Cap"]) if bFuture else (vPlan["Budgets"], 1)
         dNA = vSum["Cap"] - sum(vBud.values(), dZERO)
         # Periode go-live belum punya periode sebelumnya → budget partner tidak ada (bukan 0, agar rata-rata tidak tertarik ke 0)
-        dB = {"Income": vPlan["ExpectedIncome"], "Partner": None if sCode <= sGoLive else vPlan["PlannedPartner"],
+        dPartnerB = None if sCode <= sGoLive else vPlan["PlannedPartner"]
+        # Penyesuaian = selisih antara Belanja sehari-hari dan (Pemasukan + Pasangan − Cicilan − Tabungan) di kolom
+        # Anggaran, supaya kolomnya bisa dijumlah: pemasukan aktual di atas rencana, kiriman pasangan yang belum
+        # masuk, lebih belanja periode lalu (penalti), sisa periode lalu yang dibawa.
+        dAdj = vSum["Cap"] - (vPlan["ExpectedIncome"] + (dPartnerB or dZERO) - dDebtB - (vSum["SaveTarget"] or dZERO))
+        aAdj = []
+        if bFuture:
+            if dPartnerB and dPartnerB > 0:
+                aAdj.append({"Kind": "PartnerLater", "Amount": out(-dPartnerB)})
+        else:
+            vX = bs.expense_cap(pDb, iUid, sCode)
+            for sKind, dVal in (("ExtraIncome", vX["IncomeBasis"] - vPlan["ExpectedIncome"]),
+                                ("Partner", vX["PartnerBasis"] - (dPartnerB or dZERO)),
+                                ("Penalty", -vX["Penalty"]), ("Carry", vX["CarryIn"])):
+                if dVal != 0:
+                    aAdj.append({"Kind": sKind, "Amount": out(dVal)})
+        dB = {"Income": vPlan["ExpectedIncome"], "Partner": dPartnerB,
               "Installments": dDebtB,
-              "Savings": vSum["SaveTarget"], "Everyday": vSum["Cap"], "NotAssigned": dNA}
+              "Savings": vSum["SaveTarget"], "Adjust": dAdj if dAdj != 0 else None,
+              "Everyday": vSum["Cap"], "NotAssigned": dNA}
         dA = {"Income": vSum["Income"], "Partner": vSum["PartnerNet"], "Installments": vSum["Debt"],
-              "Savings": vSum["Deposited"], "Everyday": vSum["Routine"], "NotAssigned": None}
+              "Savings": vSum["Deposited"], "Adjust": None, "Everyday": vSum["Routine"], "NotAssigned": None}
         vCol = {
             "Code": sCode, "Label": vPer["VLABEL"] if vPer else sCode,
             "Status": vPer["VSTATUS"] if vPer else "OPEN", "IsCurrent": sCode == sCur,
@@ -139,6 +167,9 @@ def history(pDb, pUser: dict, pOwner: str, pCount: int | None = None, pFrom: str
             "Sum": {k: {"Budget": out(dB[k]) if dB[k] is not None else None,
                         "Actual": out(dA[k]) if dA[k] is not None else None} for k in dB},
             "UsedPlanned": out(vSum["UsedPlanned"]) if vSum["UsedPlanned"] is not None else None,
+            "AdjustParts": aAdj,
+            # cicilan periode DEPAN yang dibayar lebih awal di periode ini (ikut di baris Cicilan periode ini)
+            "EarlyPaid": out(_early_paid(pDb, iUid, sCode)) if not bFuture else None,
             "CapUsedPct": float((vSum["Routine"] / vSum["Cap"] * 100).quantize(Decimal(1)))
             if vSum["Routine"] is not None and vSum["Cap"] > 0 else None,
         }
