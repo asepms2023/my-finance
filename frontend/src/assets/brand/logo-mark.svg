@@ -1,26 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" role="img" aria-label="myfinaa">
   <defs>
     <linearGradient id="mfG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/>
+      <stop offset="0" stop-color="#2fd39a"/><stop offset=".55" stop-color="#12a87a"/><stop offset="1" stop-color="#0b8a64"/>
     </linearGradient>
-    <linearGradient id="mfB" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    <linearGradient id="mfB" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#2f6bf0"/><stop offset=".6" stop-color="#2450d0"/><stop offset="1" stop-color="#1e3a9e"/>
     </linearGradient>
     <linearGradient id="mfO" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#fbbf24"/>
+      <stop offset="0" stop-color="#f26a1b"/><stop offset=".5" stop-color="#f7931e"/><stop offset="1" stop-color="#fbb236"/>
     </linearGradient>
     <linearGradient id="mfC" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#fbbf24"/>
+      <stop offset="0" stop-color="#f26a1b"/><stop offset="1" stop-color="#fbb236"/>
     </linearGradient>
+    <!-- bayangan tabung: sisi dalam gelap, kilau dekat sisi luar -->
+    <radialGradient id="mfShadeL" cx="240" cy="250" r="200" gradientUnits="userSpaceOnUse">
+      <stop offset=".65" stop-color="#000" stop-opacity=".28"/><stop offset=".76" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#fff" stop-opacity=".22"/><stop offset=".95" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".08"/>
+    </radialGradient>
+    <radialGradient id="mfShadeR" cx="440" cy="250" r="200" gradientUnits="userSpaceOnUse">
+      <stop offset=".65" stop-color="#000" stop-opacity=".28"/><stop offset=".76" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#fff" stop-opacity=".22"/><stop offset=".95" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".08"/>
+    </radialGradient>
+    <filter id="mfDrop" filterUnits="userSpaceOnUse" x="0" y="0" width="680" height="500">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#0f172a" flood-opacity=".28"/>
+    </filter>
     <mask id="mfCut" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="500">
       <rect width="680" height="500" fill="#fff"/>
       <polyline points="238,246 305,314 436,183" fill="none" stroke="#000" stroke-width="72" stroke-linejoin="miter" stroke-miterlimit="4"/>
     </mask>
   </defs>
   <g mask="url(#mfCut)" fill="none" stroke-width="70">
-    <path d="M 605 250 A 165 165 0 0 1 323.3 366.7" stroke="url(#mfB)"/>
-    <circle cx="240" cy="250" r="165" stroke="url(#mfG)"/>
-    <path d="M 290.5 180.3 A 165 165 0 0 1 605 250" stroke="url(#mfO)"/>
+    <g>
+      <path d="M 605 250 A 165 165 0 0 1 323.3 366.7" stroke="url(#mfB)"/>
+      <path d="M 605 250 A 165 165 0 0 1 323.3 366.7" stroke="url(#mfShadeR)"/>
+    </g>
+    <g filter="url(#mfDrop)">
+      <circle cx="240" cy="250" r="165" stroke="url(#mfG)"/>
+      <circle cx="240" cy="250" r="165" stroke="url(#mfShadeL)"/>
+    </g>
+    <g filter="url(#mfDrop)">
+      <path d="M 290.5 180.3 A 165 165 0 0 1 605 250" stroke="url(#mfO)"/>
+      <path d="M 290.5 180.3 A 165 165 0 0 1 605 250" stroke="url(#mfShadeR)"/>
+    </g>
   </g>
-  <polyline points="248,257 305,314 428,191" fill="none" stroke="url(#mfC)" stroke-width="46" stroke-linejoin="miter" stroke-miterlimit="4"/>
+  <g filter="url(#mfDrop)">
+    <polyline points="248,257 305,314 428,191" fill="none" stroke="url(#mfC)" stroke-width="46" stroke-linejoin="miter" stroke-miterlimit="4"/>
+    <polyline points="262,257 305,300 414,191" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="10" stroke-linejoin="miter"/>
+  </g>
 </svg>

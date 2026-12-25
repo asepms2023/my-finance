@@ -15,11 +15,15 @@ sDEFAULT_ACCENT = "#047857"
 nMIN_CONTRAST = 4.5
 aPRESETS = [
     {"Name": "Emerald", "Hex": "#047857"},
-    {"Name": "Ocean", "Hex": "#1d4ed8"},
+    {"Name": "Blue", "Hex": "#2563eb"},
     {"Name": "Indigo", "Hex": "#4338ca"},
-    {"Name": "Violet", "Hex": "#6d28d9"},
-    {"Name": "Teal", "Hex": "#0f766e"},
-    {"Name": "Graphite", "Hex": "#334155"},
+    {"Name": "Violet", "Hex": "#7c3aed"},
+    {"Name": "Pink", "Hex": "#be185d"},
+    {"Name": "Rust", "Hex": "#b45309"},
+    {"Name": "Gold", "Hex": "#a16207"},
+    {"Name": "Olive", "Hex": "#4d7c0f"},
+    {"Name": "Teal", "Hex": "#0e7490"},
+    {"Name": "Slate", "Hex": "#475569"},
 ]
 _rHEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 

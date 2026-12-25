@@ -7,12 +7,12 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
 import { useAuth } from './AuthContext.jsx'
-import { sSERVICE_LABEL } from './brand.js'
 import { fmtDate } from './dates.js'
 import Icon from './Icon.jsx'
 import { initials } from './initials.js'
 import Logo from './Logo.jsx'
 import { aMENU, aMENU_GROUPS } from './menu.js'
+import StudioBadge from './StudioBadge.jsx'
 import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
 
@@ -92,7 +92,9 @@ function SideMenu({ vUser, onPick, onLogout }) {
             <Icon sName="logout" />
           </button>
         </div>
-        <p className="px-2 pt-3 text-[11px] text-nav-muted">{sSERVICE_LABEL}</p>
+        <p className="px-2 pt-3 text-[11px] text-nav-muted">
+          <StudioBadge />
+        </p>
       </div>
     </div>
   )
@@ -212,7 +214,9 @@ export default function AppLayout() {
 
         <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
           <Outlet />
-          <p className="mt-8 text-center text-[11px] text-faint lg:hidden">{sSERVICE_LABEL}</p>
+          <p className="mt-8 text-center text-[11px] text-faint lg:hidden">
+            <StudioBadge />
+          </p>
         </main>
       </div>
 

@@ -54,3 +54,17 @@
     @apply bg-accent text-on-accent;
   }
 }
+
+/* Geser RGB (Settings → Appearance): jalur bergradasi per warna, kenop putih */
+.rgb-range {
+  @apply h-2 w-full cursor-pointer appearance-none rounded-full;
+  background: var(--track);
+}
+.rgb-range::-webkit-slider-thumb {
+  @apply h-5 w-5 appearance-none rounded-full border-2 border-white shadow;
+  background: var(--thumb);
+}
+.rgb-range::-moz-range-thumb {
+  @apply h-5 w-5 rounded-full border-2 border-white shadow;
+  background: var(--thumb);
+}
