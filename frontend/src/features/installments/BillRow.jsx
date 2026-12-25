@@ -6,6 +6,7 @@ import NoteText from '../../shared/NoteText.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import { ConfirmForm, PayForm } from './BillActions.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 function Badge({ sCls, children, sTitle }) {
   return (
@@ -81,7 +82,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
           {t('pay')} {v.BlockedBy}/{v.Tenor} {t('first')}
         </p>
       )}
-      {sOpen === '' && (v.CanConfirm || v.CanPay || v.CanUnconfirm) && (
+      {(v.CanConfirm || v.CanPay || v.CanUnconfirm) && (
         <div className="mt-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
           {/* Salah Confirm: kembalikan ke belum dikonfirmasi (kontrak tanpa aktivitas lain bisa dihapus lagi) */}
           {v.CanUnconfirm && (
@@ -116,8 +117,16 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
           )}
         </div>
       )}
-      {sOpen === 'confirm' && <ConfirmForm vBill={v} onDone={done} onCancel={() => setOpen('')} />}
-      {sOpen === 'pay' && <PayForm vBill={v} aWallets={aWallets} onDone={done} onCancel={() => setOpen('')} />}
+      {sOpen === 'confirm' && (
+        <Sheet sTitle={`${v.Provider} ${v.Seq}/${v.Tenor} · ${t('confirmAmount')}`} onClose={() => setOpen('')}>
+          <ConfirmForm vBill={v} onDone={done} onCancel={() => setOpen('')} />
+        </Sheet>
+      )}
+      {sOpen === 'pay' && (
+        <Sheet sTitle={`${v.Provider} ${v.Seq}/${v.Tenor} · ${t('pay')}`} onClose={() => setOpen('')}>
+          <PayForm vBill={v} aWallets={aWallets} onDone={done} onCancel={() => setOpen('')} />
+        </Sheet>
+      )}
 
       {aShownPay.length > 0 && (
         <ul className="mt-2 space-y-1 border-l-2 border-line pl-3 text-xs text-muted">

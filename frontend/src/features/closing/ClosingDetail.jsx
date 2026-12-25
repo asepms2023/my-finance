@@ -9,6 +9,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import ReconcileCard from './ReconcileCard.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 function Step({ n, sTitle, sState, children }) {
   const sCls = { ok: 'bg-success text-white', warn: 'bg-warning text-white' }[sState] || 'bg-line-strong text-muted'
@@ -132,18 +133,15 @@ function CloseBox({ s, onDone }) {
     }
   }
   if (s.CloseBlock) return <p className="rounded-xl bg-sunken p-3 text-sm text-muted">{s.CloseBlock}.</p>
-  if (!bAsk)
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setAsk(true)} className="btn btn-strong">
-          {t('close')} {s.Label}
-        </button>
-        {s.AutoCloseOn && <span className="text-xs text-muted">{t('ifNobodyClosesItItCloses')} {fmtDate(s.AutoCloseOn)}.</span>}
-      </div>
-    )
   return (
-    <div className="space-y-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm">
-      <p className="font-semibold text-ink">{t('close')} {s.Label}?</p>
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" onClick={() => setAsk(true)} className="btn btn-strong">
+        {t('close')} {s.Label}
+      </button>
+      {s.AutoCloseOn && <span className="text-xs text-muted">{t('ifNobodyClosesItItCloses')} {fmtDate(s.AutoCloseOn)}.</span>}
+      {bAsk && (
+    <Sheet sTitle={`${t('close')} ${s.Label}?`} onClose={() => setAsk(false)}>
+    <div className="space-y-3 text-sm">
       <ul className="list-disc space-y-1 pl-5 text-body">
         <li>{t('allTransactionsTransfersBillPaymentsGoal')}</li>
         {nSkip > 0 && <li>{nSkip} {t('unconfirmedItemSWillBeSkipped')}</li>}
@@ -151,14 +149,17 @@ function CloseBox({ s, onDone }) {
         {r.Mismatch > 0 && <li className="text-warning">{r.Mismatch} {t('walletSDonTMatchThe')}</li>}
         <li>{t('youCanReopenItLaterUp')}</li>
       </ul>
-      <div className="flex gap-2">
-        <button type="button" onClick={close} disabled={bBusy} className="btn btn-strong">
-          {bBusy ? t('closing') : t('yesCloseIt')}
-        </button>
+      <div className="flex justify-end gap-2">
         <button type="button" onClick={() => setAsk(false)} className="btn">
           {t('cancel')}
         </button>
+        <button type="button" onClick={close} disabled={bBusy} className="btn btn-strong">
+          {bBusy ? t('closing') : t('yesCloseIt')}
+        </button>
       </div>
+    </div>
+    </Sheet>
+      )}
     </div>
   )
 }
@@ -181,29 +182,32 @@ function ReopenBox({ s, onDone }) {
       setBusy(false)
     }
   }
-  if (!bOpen)
-    return (
+  return (
+    <>
       <button type="button" onClick={() => setOpen(true)} className="btn">
         {t('reopenToCorrect')}
       </button>
-    )
-  return (
-    <form onSubmit={reopen} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4 text-sm">
+      {bOpen && (
+    <Sheet sTitle={t('reopenToCorrect')} onClose={() => setOpen(false)}>
+    <form onSubmit={reopen} noValidate className="space-y-3 text-sm">
       {s.WillReopen.length > 1 && (
         <p className="text-warning">
           {t('thesePeriodsWillBeReopenedToo')} {s.WillReopen.map((p) => p.Label).join(', ')}.
         </p>
       )}
       <FormField sLabel={t('reason')} value={sReason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder={t('eGForgotToRecordA')} required />
-      <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className="btn btn-primary">
-          {bBusy ? t('reopening') : t('reopen')}
-        </button>
+      <div className="flex justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="btn">
           {t('cancel')}
         </button>
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
+          {bBusy ? t('reopening') : t('reopen')}
+        </button>
       </div>
     </form>
+    </Sheet>
+      )}
+    </>
   )
 }
 

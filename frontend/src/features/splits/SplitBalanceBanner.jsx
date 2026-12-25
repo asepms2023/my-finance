@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
+import Sheet from '../../shared/Sheet.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
 
@@ -29,14 +30,14 @@ function WriteOff({ vBalance, onDone }) {
       setBusy(false)
     }
   }
-  if (!bOpen)
-    return (
+  return (
+    <>
       <button type="button" onClick={() => setOpen(true)} className="btn btn-outline btn-sm">
         {t('writeOff')}
       </button>
-    )
-  return (
-    <form onSubmit={submit} noValidate className="mt-2 w-full space-y-2 rounded-lg bg-panel p-3 text-body">
+      {bOpen && (
+    <Sheet sTitle={t('writeOff')} onClose={() => setOpen(false)}>
+    <form onSubmit={submit} noValidate className="space-y-3 text-body">
       <p className="text-xs">
         {t('treatPartOfWhat')} {vBalance.PartnerName} {t('owesAsSettledThatAmountMoves')} {vBalance.PartnerName}{t('sExpenseToYoursAndNo')}
       </p>
@@ -53,6 +54,9 @@ function WriteOff({ vBalance, onDone }) {
       </div>
       {nAmount > vBalance.Amount && <p className="text-xs text-danger">{t('max')} {formatRp(vBalance.Amount)}</p>}
     </form>
+    </Sheet>
+      )}
+    </>
   )
 }
 

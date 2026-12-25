@@ -12,6 +12,7 @@ import { Collapsible } from '../../shared/Collapsible.jsx'
 import AppSettings from './AppSettings.jsx'
 import AppearanceCard from './AppearanceCard.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 // Semua bagian bisa dibuka-tutup, tertutup saat halaman dibuka
 function Section({ sTitle, children }) {
@@ -193,47 +194,36 @@ export default function SettingsPage() {
       <Section sTitle={t('resetPartnerPassword')}>
         {!vPartner && !sError && <p className="text-sm text-muted">{t('noPartnerAccountYet')}</p>}
         {vPartner && !sTemp && (
-          <form onSubmit={resetPartner} className="space-y-3">
+          <div className="space-y-3">
             <p className="text-sm text-muted">
               {t('useThisIf')} <b>{vPartner.DisplayName}</b> {t('forgotTheirPasswordAndCannotUse')} {vPartner.DisplayName} {t('willBeSignedOutOnAll')}
             </p>
-            {!bConfirm ? (
-              <button
-                type="button"
-                onClick={() => setConfirm(true)}
-                className="btn btn-danger-outline"
-              >
-                {t('reset')} {vPartner.DisplayName}{t('sPassword')}
-              </button>
-            ) : (
-              <>
-                <FormField
-                  sLabel={t('confirmWithYourPassword')}
-                  type="password"
-                  autoComplete="current-password"
-                  value={sMyPassword}
-                  onChange={(e) => setMyPassword(e.target.value)}
-                  required
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={bBusy || !sMyPassword}
-                    className="btn btn-danger"
-                  >
-                    {bBusy ? t('pleaseWait') : t('confirmReset')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => (setConfirm(false), setMyPassword(''))}
-                    className="btn"
-                  >
-                    {t('cancel')}
-                  </button>
-                </div>
-              </>
+            <button type="button" onClick={() => setConfirm(true)} className="btn btn-danger-outline">
+              {t('reset')} {vPartner.DisplayName}{t('sPassword')}
+            </button>
+            {bConfirm && (
+              <Sheet sTitle={`${t('reset')} ${vPartner.DisplayName}${t('sPassword')}`} onClose={() => (setConfirm(false), setMyPassword(''))}>
+                <form onSubmit={resetPartner} className="space-y-3">
+                  <FormField
+                    sLabel={t('confirmWithYourPassword')}
+                    type="password"
+                    autoComplete="current-password"
+                    value={sMyPassword}
+                    onChange={(e) => setMyPassword(e.target.value)}
+                    required
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => (setConfirm(false), setMyPassword(''))} className="btn">
+                      {t('cancel')}
+                    </button>
+                    <button type="submit" disabled={bBusy || !sMyPassword} className="btn btn-danger">
+                      {bBusy ? t('pleaseWait') : t('confirmReset')}
+                    </button>
+                  </div>
+                </form>
+              </Sheet>
             )}
-          </form>
+          </div>
         )}
         {sTemp && (
           <div className="space-y-2">

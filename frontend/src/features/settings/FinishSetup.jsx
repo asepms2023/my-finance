@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 export function FinishInfo({ vSetup }) {
   if (vSetup.SetupDone) return <p className="text-sm text-success">{t('finishedGoLive')} {vSetup.GoLive}.</p>
@@ -51,25 +52,26 @@ export default function FinishSetup({ vSetup, onDone }) {
           ))}
         </ul>
       )}
-      {!bConfirm ? (
-        <button
-          type="button"
-          disabled={vSetup.FinishBlockers?.length > 0}
-          onClick={() => setConfirm(true)}
-          className="btn btn-strong"
-        >
-          {t('finishSetup')}
-        </button>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-danger">{t('sureThisCannotBeUndone')}</span>
-          <button type="button" disabled={bBusy} onClick={finish} className="btn btn-danger">
-            {bBusy ? t('pleaseWait') : t('yesFinish')}
-          </button>
-          <button type="button" onClick={() => setConfirm(false)} className="btn">
-            {t('cancel')}
-          </button>
-        </div>
+      <button
+        type="button"
+        disabled={vSetup.FinishBlockers?.length > 0}
+        onClick={() => setConfirm(true)}
+        className="btn btn-strong"
+      >
+        {t('finishSetup')}
+      </button>
+      {bConfirm && (
+        <Sheet sTitle={t('finishSetup')} onClose={() => setConfirm(false)}>
+          <p className="text-sm font-semibold text-danger">{t('sureThisCannotBeUndone')}</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => setConfirm(false)} className="btn">
+              {t('cancel')}
+            </button>
+            <button type="button" disabled={bBusy} onClick={finish} className="btn btn-danger">
+              {bBusy ? t('pleaseWait') : t('yesFinish')}
+            </button>
+          </div>
+        </Sheet>
       )}
     </div>
   )

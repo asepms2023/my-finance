@@ -9,6 +9,7 @@ import GoalForm from './GoalForm.jsx'
 import GoalMoveForm from './GoalMoveForm.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 function moveLabel(x) {
   const sHold = x.HoldWallet || '?'
@@ -115,7 +116,9 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
       </div>
 
       {(sMode === 'deposit' || sMode === 'withdraw') && (
-        <GoalMoveForm vGoal={g} sDir={sMode} aWallets={vData.Wallets} aCategories={vData.Categories} vOutlook={vData.Outlook} onDone={done} onCancel={() => setMode('')} />
+        <Sheet sTitle={`${sMode === 'deposit' ? t('deposit') : t('withdraw')} · ${g.Name}`} onClose={() => setMode('')}>
+          <GoalMoveForm vGoal={g} sDir={sMode} aWallets={vData.Wallets} aCategories={vData.Categories} vOutlook={vData.Outlook} onDone={done} onCancel={() => setMode('')} />
+        </Sheet>
       )}
       {sMode === 'history' && (
         <ul className="mt-2 space-y-1 border-l-2 border-line pl-3 text-xs text-muted">

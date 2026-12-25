@@ -8,6 +8,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 const vLEVEL = {
   green: { sBar: 'bg-success', sText: 'text-success', sBg: 'bg-success-soft' },
@@ -41,35 +42,33 @@ function CleanupRow({ o, onDone }) {
             {o.Count} {t('recordSAbout')} {fmtBytes(o.Bytes)}
           </p>
         </div>
-        {!bAsk && (
-          <button
-            type="button"
-            disabled={o.Count === 0}
-            onClick={() => setAsk(true)}
-            className="shrink-0 btn btn-sm"
-          >
-            {o.Count === 0 ? t('nothingToClean') : t('cleanUp')}
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={o.Count === 0}
+          onClick={() => setAsk(true)}
+          className="shrink-0 btn btn-sm"
+        >
+          {o.Count === 0 ? t('nothingToClean') : t('cleanUp')}
+        </button>
       </div>
       <p className="mt-1 text-xs text-muted">
         <span className="font-semibold">{t('ifYouRunThis')} </span>
         {o.Effect}
       </p>
       {bAsk && (
-        <div className="mt-2 rounded-lg bg-warning-soft p-2 text-xs text-body">
-          <p>
+        <Sheet sTitle={t('cleanUp')} onClose={() => setAsk(false)}>
+          <p className="text-sm text-body">
             {t('remove')} {o.Count} {t('recordSPermanentlyThisCannotBe')}
           </p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" disabled={bBusy} onClick={run} className="btn btn-danger btn-sm">
-              {bBusy ? t('removing') : t('yesRemove')}
-            </button>
-            <button type="button" onClick={() => setAsk(false)} className="btn btn-sm">
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => setAsk(false)} className="btn">
               {t('cancel')}
             </button>
+            <button type="button" disabled={bBusy} onClick={run} className="btn btn-danger">
+              {bBusy ? t('removing') : t('yesRemove')}
+            </button>
           </div>
-        </div>
+        </Sheet>
       )}
     </li>
   )

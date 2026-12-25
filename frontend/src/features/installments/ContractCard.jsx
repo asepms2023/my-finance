@@ -11,6 +11,7 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import BillRow from './BillRow.jsx'
 import ContractForm from './ContractForm.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
@@ -35,7 +36,7 @@ function CloseEarlyForm({ vC, onDone, onCancel }) {
     }
   }
   return (
-    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       <p className="text-sm text-muted">
         {t('upcomingBillsThatAreNotConfirmed')}
       </p>
@@ -177,7 +178,11 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
         )}
       </div>
 
-      {sMode === 'close' && <CloseEarlyForm vC={vC} onDone={changed} onCancel={() => setMode('')} />}
+      {sMode === 'close' && (
+        <Sheet sTitle={`${t('closeEarly')} · ${vC.Provider}`} onClose={() => setMode('')}>
+          <CloseEarlyForm vC={vC} onDone={changed} onCancel={() => setMode('')} />
+        </Sheet>
+      )}
 
       {bOpen && !vDetail && <p className="mt-2 border-t border-line py-2 text-sm text-muted">{t('loading')}</p>}
       {bOpen && vDetail && (

@@ -13,6 +13,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 const vTYPE = {
   INCOME: 'bg-success-soft text-success',
@@ -44,7 +45,7 @@ function ConfirmForm({ vItem, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <MoneyInput
           sLabel={vItem.Mode === 'ADJUSTMENT' ? t('actualAmountThisMonth') : t('amount')}
@@ -148,7 +149,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
               </span>
             </div>
 
-            {v.Status === 'PENDING' && nOpen !== v.ItemId && (
+            {v.Status === 'PENDING' && (
               <div className="mt-1 flex items-center justify-end gap-4 text-sm">
                 <button type="button" onClick={() => act(v, 'skip', { note: null })} className="text-muted hover:underline">
                   {t('skipThisMonth')}
@@ -162,7 +163,11 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
                 </button>
               </div>
             )}
-            {nOpen === v.ItemId && <ConfirmForm vItem={v} onDone={changed} onCancel={() => setOpen(0)} />}
+            {nOpen === v.ItemId && (
+              <Sheet sTitle={`${t('confirm')} · ${v.Name}`} onClose={() => setOpen(0)}>
+                <ConfirmForm vItem={v} onDone={changed} onCancel={() => setOpen(0)} />
+              </Sheet>
+            )}
             {v.Status === 'SKIPPED' && (
               <div className="mt-1 flex justify-end text-sm">
                 <button type="button" onClick={() => act(v, 'unskip')} className="text-link hover:underline">

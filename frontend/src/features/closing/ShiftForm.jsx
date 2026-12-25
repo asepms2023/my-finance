@@ -31,7 +31,7 @@ export default function ShiftForm({ vPeriod, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-4">
+    <form onSubmit={submit} noValidate className="space-y-3">
       <p className="text-sm text-muted">
         {t('moveTheEndOf')} <b>{vPeriod.Label}</b>{t('theNextPeriodStartsTheDay')}
       </p>

@@ -12,6 +12,7 @@ import { fmtDate } from '../../shared/dates.js'
 import ClosingDetail from './ClosingDetail.jsx'
 import ShiftForm from './ShiftForm.jsx'
 import { t } from '../../i18n/index.js'
+import Sheet from '../../shared/Sheet.jsx'
 
 const vBADGE = {
   OPEN: 'bg-success-soft text-success',
@@ -124,7 +125,9 @@ export default function ClosingPage() {
           )}
         </div>
         {sShift === s.Code && vInfo[s.Code] && (
-          <ShiftForm vPeriod={vInfo[s.Code]} onCancel={() => setShift('')} onDone={() => (setShift(''), load())} />
+          <Sheet sTitle={`${t('shiftEndDate')} · ${s.Label}`} onClose={() => setShift('')}>
+            <ShiftForm vPeriod={vInfo[s.Code]} onCancel={() => setShift('')} onDone={() => (setShift(''), load())} />
+          </Sheet>
         )}
         <ClosingDetail s={s} onChanged={load} />
       </div>

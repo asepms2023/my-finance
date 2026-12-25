@@ -19,7 +19,7 @@ export default function Sheet({ sTitle, onClose, children, sWidth = 'sm:max-w-lg
   }, [onClose])
   // dipasang di <body> agar tidak terpengaruh tempat tombolnya (mis. sel tabel rata kanan)
   return createPortal(
-    <div className="fixed inset-0 z-50 text-left flex items-end justify-center bg-black/50 sm:items-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 text-left flex items-end justify-center bg-black/50 sm:items-center sm:p-6" onClick={(e) => (e.stopPropagation(), onClose())}>
       <div
         role="dialog"
         aria-modal="true"

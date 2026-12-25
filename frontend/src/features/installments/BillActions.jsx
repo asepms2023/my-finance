@@ -37,7 +37,7 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       <div className="flex gap-2">
         {[
           ['FLAT', t('sameAsUsualV1', { v1: formatRp(vBill.BaseAmount) })],
@@ -121,7 +121,7 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
     return <p className="mt-2 text-sm text-warning">{t('addACashOrBankE')}</p>
   }
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <MoneyInput
           sLabel={t('amountRemainingV1', { v1: formatRp(nLeft) })}

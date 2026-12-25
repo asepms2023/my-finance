@@ -132,7 +132,7 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
     : aHeld.map((h) => [h.WalletId, t('walletGoalV2', { wallet: h.Wallet, v2: formatRp(h.Amount) })])
 
   return (
-    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       {bDeposit && <OutlookBox vOutlook={vOutlook} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <WalletSelect sLabel={bDeposit ? t('fromWallet') : t('takeFromWhereItIsKept')} sValue={sFrom} onChange={changeFrom} aOptions={aFromOpts} sHint={sFromHint} sHintCls={sFromCls} />
