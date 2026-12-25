@@ -10,6 +10,7 @@ import { useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
 import { formatRp } from './money.js'
 import Icon from './Icon.jsx'
+import { t } from '../i18n/index.js'
 
 const nMAX_PARTS = 3
 
@@ -42,13 +43,13 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
 
   let node = null
   if (nMainBal <= 0) {
-    node = <p className="rounded-lg bg-danger-soft p-2 text-sm text-danger">{vMain.Name} has no balance ({formatRp(nMainBal)}). Choose another wallet.</p>
+    node = <p className="rounded-lg bg-danger-soft p-2 text-sm text-danger">{vMain.Name} {t('hasNoBalance')}{formatRp(nMainBal)}{t('chooseAnotherWallet2')}</p>
   } else if (nMainNeed > nMainBal || aValid.length > 0) {
     node = (
       <div className="space-y-2 rounded-lg bg-warning-soft p-3 text-sm">
         <p className={nMainNeed > nMainBal ? 'text-warning' : 'text-body'}>
-          {vMain.Name}: {formatRp(nMainBal)} available · pays {formatRp(Math.max(0, nMainNeed))}
-          {nShort > 0 && <b> · short {formatRp(nShort)}</b>}
+          {vMain.Name}: {formatRp(nMainBal)} {t('availablePays')} {formatRp(Math.max(0, nMainNeed))}
+          {nShort > 0 && <b> {t('short')} {formatRp(nShort)}</b>}
         </p>
         {aValid.map((p, k) => {
           const vW = vById[p.id]
@@ -56,7 +57,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
           return (
             <div key={p.id} className="grid grid-cols-[1fr_9rem_auto] items-end gap-2">
               <label className="block">
-                <span className="text-xs text-muted">Rest from</span>
+                <span className="text-xs text-muted">{t('restFrom')}</span>
                 <select
                   value={p.id}
                   onChange={(e) => setPart(k, { id: e.target.value })}
@@ -69,23 +70,23 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
                   ))}
                 </select>
               </label>
-              <MoneyInput aria-label={`Amount from ${vW.Name}`} sValue={p.amount} onChange={(s) => setPart(k, { amount: s })} />
-              <button type="button" onClick={() => setParts(aValid.filter((_, i) => i !== k))} className="pb-2 text-faint hover:text-danger" aria-label="Remove">
+              <MoneyInput aria-label={t('amountFromName', { name: vW.Name })} sValue={p.amount} onChange={(s) => setPart(k, { amount: s })} />
+              <button type="button" onClick={() => setParts(aValid.filter((_, i) => i !== k))} className="pb-2 text-faint hover:text-danger" aria-label={t('remove')}>
                 <Icon sName="close" className="h-4 w-4" />
               </button>
-              {bOver && <p className="col-span-3 text-xs text-danger">More than {vW.Name} has ({formatRp(vW.Balance)}).</p>}
+              {bOver && <p className="col-span-3 text-xs text-danger">{t('moreThan')} {vW.Name} {t('has2')}{formatRp(vW.Balance)}).</p>}
             </div>
           )
         })}
         {nShort > 0 && bAllowParts && aFree.length > 0 && aValid.length < nMAX_PARTS && (
           <button type="button" onClick={addPart} className="text-sm font-semibold text-link hover:underline">
-            + Pay the rest {formatRp(nShort)} from another wallet
+            {t('payTheRest')} {formatRp(nShort)} {t('fromAnotherWallet')}
           </button>
         )}
         {nShort > 0 && (!bAllowParts || aFree.length === 0) && (
-          <p className="text-xs text-danger">No other wallet with balance. Lower the amount or record missing income first.</p>
+          <p className="text-xs text-danger">{t('noOtherWalletWithBalanceLower')}</p>
         )}
-        {nMainNeed <= 0 && <p className="text-xs text-danger">The other wallets already cover everything; remove one.</p>}
+        {nMainNeed <= 0 && <p className="text-xs text-danger">{t('theOtherWalletsAlreadyCoverEverything')}</p>}
       </div>
     )
   }

@@ -5,7 +5,9 @@
 import { aLOGIN_POINTS } from './edition.js'
 import Icon from './Icon.jsx'
 import Logo, { sTAGLINE } from './Logo.jsx'
+import LangToggle from './LangToggle.jsx'
 import StudioBadge from './StudioBadge.jsx'
+import { t } from '../i18n/index.js'
 
 export default function AuthCard({ sSubtitle, children }) {
   return (
@@ -30,6 +32,9 @@ export default function AuthCard({ sSubtitle, children }) {
       </aside>
       <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-sm">
+          <div className="mb-3 flex justify-end">
+            <LangToggle />
+          </div>
           <div className="card p-6 sm:p-7">
             <Logo bTagline className="mb-6" />
             <h1 className="text-xl font-bold tracking-tight text-heading">{sSubtitle || 'myfinaa'}</h1>
@@ -57,7 +62,7 @@ export function Notice({ sType = 'error', children }) {
 export function PrimaryButton({ bBusy, children, ...vProps }) {
   return (
     <button type="submit" {...vProps} disabled={bBusy || vProps.disabled} className="btn btn-primary h-11 w-full">
-      {bBusy ? 'Please wait…' : children}
+      {bBusy ? t('pleaseWait') : children}
     </button>
   )
 }

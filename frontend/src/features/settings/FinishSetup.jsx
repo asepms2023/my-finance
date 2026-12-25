@@ -3,18 +3,19 @@
 import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 export function FinishInfo({ vSetup }) {
-  if (vSetup.SetupDone) return <p className="text-sm text-success">Finished. Go-live {vSetup.GoLive}.</p>
+  if (vSetup.SetupDone) return <p className="text-sm text-success">{t('finishedGoLive')} {vSetup.GoLive}.</p>
   return (
     <div className="text-sm text-muted">
-      <p>Locks the starting data so it cannot change silently. Click it once, after everything above is correct. After finishing:</p>
+      <p>{t('locksTheStartingDataSoIt')}</p>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
-        <li>The go-live date can no longer be changed.</li>
-        <li>Opening wallet balances are locked.</li>
-        <li>New goals cannot get a “balance before go-live”; use Deposit instead.</li>
-        <li>Summaries of the 3 periods can only be edited while those periods are inside the 3-period window.</li>
-        <li>This applies to both of you and cannot be undone.</li>
+        <li>{t('theGoLiveDateCanNo')}</li>
+        <li>{t('openingWalletBalancesAreLocked')}</li>
+        <li>{t('newGoalsCannotGetABalance')}</li>
+        <li>{t('summariesOfThe3PeriodsCan')}</li>
+        <li>{t('thisAppliesToBothOfYou')}</li>
       </ul>
     </div>
   )
@@ -26,14 +27,14 @@ export default function FinishSetup({ vSetup, onDone }) {
   const [bBusy, setBusy] = useState(false)
 
   if (vSetup.SetupDone) {
-    return <p className="text-sm text-success">Initial Setup is finished. Go-live {vSetup.GoLive}.</p>
+    return <p className="text-sm text-success">{t('initialSetupIsFinishedGoLive')} {vSetup.GoLive}.</p>
   }
 
   async function finish() {
     setBusy(true)
     try {
       const vData = await apiFetch('/setup/finish', { sMethod: 'POST' })
-      toast.success('Initial Setup finished')
+      toast.success(t('initialSetupFinished2'))
       onDone(vData)
     } catch (vErr) {
       toast.error(vErr.message)
@@ -57,16 +58,16 @@ export default function FinishSetup({ vSetup, onDone }) {
           onClick={() => setConfirm(true)}
           className="btn btn-strong"
         >
-          Finish Setup
+          {t('finishSetup')}
         </button>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-danger">Sure? This cannot be undone.</span>
+          <span className="font-semibold text-danger">{t('sureThisCannotBeUndone')}</span>
           <button type="button" disabled={bBusy} onClick={finish} className="btn btn-danger">
-            {bBusy ? 'Please wait…' : 'Yes, finish'}
+            {bBusy ? t('pleaseWait') : t('yesFinish')}
           </button>
           <button type="button" onClick={() => setConfirm(false)} className="btn">
-            Cancel
+            {t('cancel')}
           </button>
         </div>
       )}

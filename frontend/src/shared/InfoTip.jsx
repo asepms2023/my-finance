@@ -6,6 +6,7 @@
 // =========================
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../i18n/index.js'
 
 const bHover = () => typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 
@@ -88,7 +89,7 @@ export default function InfoTip({ sTitle, aLines = [], children, className = '' 
                 onClick={() => setSheet(false)}
                 className="mt-4 w-full rounded-lg border border-line-strong py-2 text-sm text-body"
               >
-                Close
+                {t('close')}
               </button>
             </div>
           </div>,

@@ -1,5 +1,6 @@
 // Input Rupiah dengan pemisah ribuan otomatis. value/onChange memakai string angka mentah ("1250000").
 import { groupRp, parseRp } from './money.js'
+import { t } from '../i18n/index.js'
 
 export default function MoneyInput({ sLabel, sHint, sValue, onChange, bAllowNegative = false, ...vProps }) {
   function handle(e) {
@@ -12,7 +13,7 @@ export default function MoneyInput({ sLabel, sHint, sValue, onChange, bAllowNega
     <label className="block">
       {sLabel && <span className="text-sm font-medium text-body">{sLabel}</span>}
       <div className="relative mt-1">
-        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted">Rp</span>
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted">{t('rp')}</span>
         <input
           {...vProps}
           type="text"

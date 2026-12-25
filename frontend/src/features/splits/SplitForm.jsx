@@ -8,6 +8,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
+import { t } from '../../i18n/index.js'
 
 const sSELECT = 'input mt-1 w-full'
 
@@ -63,7 +64,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
         sMethod: vItem ? 'PUT' : 'POST',
         vBody: { ...vF, total: vF.total || '0', myShare: vF.myShare || '0', categoryId: Number(vF.categoryId) || null, walletId: Number(vF.walletId) || null },
       })
-      toast.success(vItem ? 'Split bill updated' : 'Split bill saved')
+      toast.success(vItem ? t('splitBillUpdated') : t('splitBillSaved'))
       vRes?.Warnings?.forEach((s) => toast.info(s))
       onSaved()
     } catch (vErr) {
@@ -75,11 +76,11 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <p className="text-sm font-semibold text-heading">{vItem ? 'Edit split bill' : `Split a bill with ${sPartner}`}</p>
+      <p className="text-sm font-semibold text-heading">{vItem ? t('editSplitBill') : t('splitABillWithPartner', { partner: sPartner })}</p>
       <div className="flex gap-2">
         {[
-          ['ONEPAYS', 'I paid the full bill', `${sPartner}'s share becomes money ${sPartner} owes you`],
-          ['EACH', 'Each pays own share', `${sPartner} confirms and pays from their own wallet`],
+          ['ONEPAYS', t('iPaidTheFullBill'), t('partnerSShareBecomesMoneyPartner2', { partner: sPartner, partner2: sPartner })],
+          ['EACH', t('eachPaysOwnShare'), t('partnerConfirmsAndPaysFromTheir', { partner: sPartner })],
         ].map(([k, s, sDesc]) => (
           <button
             key={k}
@@ -96,18 +97,18 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <MoneyInput sLabel="Total bill" sValue={vF.total} onChange={setTotal} />
+        <MoneyInput sLabel={t('totalBill')} sValue={vF.total} onChange={setTotal} />
         <MoneyInput
-          sLabel="My share"
+          sLabel={t('myShare')}
           sValue={vF.myShare}
           onChange={(v) => (setAutoHalf(false), set('myShare')(v))}
-          sHint={bBad ? 'Must be between 0 and the total' : `${sPartner}'s share: ${formatRp(Math.max(0, nPartner))}`}
+          sHint={bBad ? t('mustBeBetween0AndThe') : t('partnerSShareV2', { partner: sPartner, v2: formatRp(Math.max(0, nPartner)) })}
         />
         <label className="block">
-          <span className="text-sm font-medium text-body">{vF.mode === 'ONEPAYS' ? 'Paid from' : 'My share paid from'}</span>
+          <span className="text-sm font-medium text-body">{vF.mode === 'ONEPAYS' ? t('paidFrom') : t('mySharePaidFrom')}</span>
           <select value={vF.walletId} onChange={set('walletId')} className={sSELECT}>
             <option value="" disabled>
-              Choose…
+              {t('choose')}
             </option>
             {aSpend.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
@@ -121,25 +122,25 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
           sValue={vF.categoryId}
           onChange={set('categoryId')}
         />
-        <FormField sLabel="Date" type="date" value={vF.date} max={todayWib()} onChange={set('date')} />
-        <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
+        <FormField sLabel={t('date')} type="date" value={vF.date} max={todayWib()} onChange={set('date')} />
+        <FormField sLabel={t('noteOptional')} value={vF.note} maxLength={200} onChange={set('note')} />
       </div>
       {nTotal > 0 && !bBad && (
         <p className="text-xs text-muted">
           {vF.mode === 'ONEPAYS'
-            ? `Your wallet −${formatRp(nTotal)}: your expense ${formatRp(nMine)} + ${formatRp(nPartner)} paid for ${sPartner} (to be paid back, not your expense).`
-            : `Your expense ${formatRp(nMine)} now. ${sPartner} gets a request for ${formatRp(nPartner)}.`}
+            ? t('yourWalletV1YourExpenseV2', { v1: formatRp(nTotal), v2: formatRp(nMine), v3: formatRp(nPartner), partner: sPartner })
+            : t('yourExpenseV1NowPartnerGets', { v1: formatRp(nMine), partner: sPartner, v3: formatRp(nPartner) })}
         </p>
       )}
       {vCover.node}
       <div className="flex gap-2">
         {vCover.bOk && (
           <button type="submit" disabled={bBusy || bBad} className="btn btn-primary">
-            {bBusy ? 'Saving…' : 'Save'}
+            {bBusy ? t('saving') : t('save')}
           </button>
         )}
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

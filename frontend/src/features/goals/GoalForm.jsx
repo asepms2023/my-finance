@@ -5,6 +5,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWallets = [], vEFSuggest, onSaved, onCancel }) {
   const toast = useToast()
@@ -50,7 +51,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           initialWalletId: !vGoal && vF.initialBalance ? Number(vF.initialWalletId) || null : null,
         },
       })
-      toast.success(vGoal ? 'Goal updated' : 'Goal created')
+      toast.success(vGoal ? t('goalUpdated') : t('goalCreated'))
       onSaved()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -60,12 +61,12 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <h4 className="font-semibold text-heading">{vGoal ? 'Edit goal' : 'New goal'}</h4>
+      <h4 className="font-semibold text-heading">{vGoal ? t('editGoal') : t('newGoal')}</h4>
       {!vGoal && (
         <div className="flex gap-2">
           {[
-            ['PERSONAL', 'Personal (only me)'],
-            ['JOINT', `Joint (with ${sPartnerName || 'partner'})`],
+            ['PERSONAL', t('personalOnlyMe')],
+            ['JOINT', t('jointWithV1', { v1: sPartnerName || 'partner' })],
           ].map(([k, s]) => (
             <button
               key={k}
@@ -81,66 +82,65 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           ))}
         </div>
       )}
-      <FormField sLabel="Goal name" value={vF.name} maxLength={50} onChange={set('name')} placeholder="e.g. Emergency Fund, Lebaran, Vehicle tax" />
+      <FormField sLabel={t('goalName')} value={vF.name} maxLength={50} onChange={set('name')} placeholder={t('eGEmergencyFundLebaranVehicle')} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <MoneyInput sLabel="Target amount" sValue={vF.target} onChange={set('target')} />
+        <MoneyInput sLabel={t('targetAmount')} sValue={vF.target} onChange={set('target')} />
         <FormField
-          sLabel="Deadline (optional)"
+          sLabel={t('deadlineOptional')}
           type="month"
           value={vF.deadline}
           onChange={set('deadline')}
-          sHint="Used to calculate how much to save per month"
+          sHint={t('usedToCalculateHowMuchTo')}
         />
       </div>
       {vF.scope === 'JOINT' && (
         <FormField
-          sLabel={`My share of the target (%) — ${sPartnerName}: ${100 - (Number(vF.mySharePct) || 0)}%`}
+          sLabel={t('myShareOfTheTargetPartnername', { partnerName: sPartnerName, v2: 100 - (Number(vF.mySharePct) || 0) })}
           type="number"
           min={1}
           max={99}
-          sHint="Each person needs 1-99%. If only one person saves, make it a personal goal."
+          sHint={t('eachPersonNeeds199If')}
           value={vF.mySharePct}
           onChange={set('mySharePct')}
         />
       )}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={vF.emergency} onChange={toggleEmergency} className="h-4 w-4" />
-        This is an Emergency Fund
+        {t('thisIsAnEmergencyFund')}
       </label>
       {vF.emergency && (
         <p className="text-xs text-muted">
           {nSuggest > 0 ? (
             <>
-              Suggested target {formatRp(nSuggest)} = {vEFSuggest.Months} months × {formatRp(nMonthly)} (everyday
-              spending + installments per month).{' '}
+              {t('suggestedTarget')} {formatRp(nSuggest)} = {vEFSuggest.Months} {t('months3')} {formatRp(nMonthly)} {t('everydaySpendingInstallmentsPerMonth')}{' '}
               {String(nSuggest) !== vF.target && (
                 <button type="button" onClick={() => setF((o) => ({ ...o, target: String(nSuggest) }))} className="font-semibold text-link underline">
-                  Use this
+                  {t('useThis')}
                 </button>
               )}
             </>
           ) : (
-            'A suggested target appears after 1 complete period of data.'
+            t('aSuggestedTargetAppearsAfter1')
           )}
-          <span className="block text-muted">Only for emergencies (job loss, illness, urgent repairs), not daily spending.</span>
+          <span className="block text-muted">{t('onlyForEmergenciesJobLossIllness')}</span>
         </p>
       )}
       {!vGoal && !bSetupDone && sGoLive && (
         <div className="grid gap-3 sm:grid-cols-2">
           <MoneyInput
-            sLabel="Balance already saved before go-live (optional)"
+            sLabel={t('balanceAlreadySavedBeforeGoLive')}
             sValue={vF.initialBalance}
             onChange={set('initialBalance')}
-            sHint={`Recorded on ${sGoLive}. It is already part of that wallet's initial balance, so no wallet changes.`}
+            sHint={t('recordedOnGoliveItIsAlready', { goLive: sGoLive })}
           />
           {vF.initialBalance && (
             <label className="block">
-              <span className="text-sm font-medium text-body">Kept in wallet</span>
+              <span className="text-sm font-medium text-body">{t('keptInWallet')}</span>
               <select value={vF.initialWalletId} onChange={set('initialWalletId')} className="mt-1 w-full input">
-                <option value="" disabled>Choose…</option>
+                <option value="" disabled>{t('choose')}</option>
                 {aWallets.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
-                    {w.Name} (free {formatRp(w.Free)})
+                    {w.Name} {t('free')} {formatRp(w.Free)})
                   </option>
                 ))}
               </select>
@@ -148,13 +148,13 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           )}
         </div>
       )}
-      <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
+      <FormField sLabel={t('noteOptional')} value={vF.note} maxLength={200} onChange={set('note')} />
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
-          {bBusy ? 'Saving…' : 'Save'}
+          {bBusy ? t('saving') : t('save')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

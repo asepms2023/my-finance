@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js'
 // =========================
 // PASSWORD POLICY (sama dengan backend core/security.py)
 // =========================
@@ -7,11 +8,11 @@ const reALLOWED = /^[A-Za-z0-9@_\-!.$#&]+$/
 export function passwordChecks(sPassword) {
   const bNoBanned = ![...sPassword].some((sChar) => sBANNED.includes(sChar))
   return [
-    { sLabel: '8 to 64 characters', bOk: sPassword.length >= 8 && sPassword.length <= 64 },
-    { sLabel: 'Contains letters and numbers', bOk: /[A-Za-z]/.test(sPassword) && /[0-9]/.test(sPassword) },
+    { sLabel: t('n8To64Characters'), bOk: sPassword.length >= 8 && sPassword.length <= 64 },
+    { sLabel: t('containsLettersAndNumbers'), bOk: /[A-Za-z]/.test(sPassword) && /[0-9]/.test(sPassword) },
     { sLabel: `No % * / \\ < > ; ' "`, bOk: bNoBanned },
     {
-      sLabel: 'Only letters, numbers and @ _ - ! . $ # &',
+      sLabel: t('onlyLettersNumbersAnd'),
       bOk: sPassword.length === 0 || (bNoBanned && reALLOWED.test(sPassword)),
     },
   ]

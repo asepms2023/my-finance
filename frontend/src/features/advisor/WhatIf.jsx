@@ -11,8 +11,9 @@ import { formatRp } from '../../shared/money.js'
 const fmt = (n, o) => formatRp(n == null ? n : Math.round(Number(n)), o)
 import { useToast } from '../../shared/Toast.jsx'
 import EmergencyNote from './EmergencyNote.jsx'
+import { t as tr } from '../../i18n/index.js'
 
-const aMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const aMON = ['Jan', tr('feb'), tr('mar'), tr('apr'), tr('may'), tr('jun'), tr('jul'), tr('aug'), tr('sep'), tr('oct'), tr('nov'), tr('dec')]
 // "2027-05" -> "May 2027 – Jun 2027" (sama dengan label periode di backend)
 function periodLabel(sCode) {
   const [y, m] = sCode.split('-').map(Number)
@@ -28,7 +29,7 @@ const nSLIGHT = 0.05
 const isSlight = (m) => m.Status === 'OVER' && -Number(m.Diff) <= Number(m.Plan) * nSLIGHT
 function monthTag(m) {
   if (m.Status === 'PASS') return { sText: 'PASS', sCls: 'text-success' }
-  if (isSlight(m)) return { sText: 'Slightly over', sCls: 'text-warning' }
+  if (isSlight(m)) return { sText: tr('slightlyOver'), sCls: 'text-warning' }
   return { sText: 'OVER', sCls: 'text-danger' }
 }
 
@@ -46,48 +47,47 @@ function Result({ r }) {
         <p className="text-base font-bold">{r.Safe ? 'PASS' : bSlight ? 'SLIGHTLY OVER' : 'OVER'}</p>
         <p className="text-body">
           {r.Safe
-            ? `Fits within your safe limit every month (lowest margin ${fmt(r.WorstDiff)}/month).`
-            : `${bSlight ? 'Just above' : 'Over'} the safe limit in ${r.OverMonths} of ${r.Months.length} months, first in ${r.FirstOver}: up to ${fmt(-Number(r.WorstDiff))}/month more than your income can carry (${nWorstPct.toFixed(1)}% of the installment).`}
-          {r.LongTerm && ' Long-term projection: assumes income and spending stay at today’s average.'}
-          {!r.HasData && ' No history yet, so the safe limit is 0.'}
-          {r.Limited && ' Limited data.'}
+            ? tr('fitsWithinYourSafeLimitEvery', { v1: fmt(r.WorstDiff) })
+            : tr('v1TheSafeLimitInOvermonths', { v1: bSlight ? tr('justAbove') : tr('over'), overMonths: r.OverMonths, length: r.Months.length, firstOver: r.FirstOver, v5: fmt(-Number(r.WorstDiff)), v6: nWorstPct.toFixed(1) })}
+          {r.LongTerm && tr('longTermProjectionAssumesIncomeAnd')}
+          {!r.HasData && tr('noHistoryYetSoTheSafe')}
+          {r.Limited && tr('limitedData2')}
         </p>
       </div>
       {r.Fallback && (
         <div className={`rounded-xl p-3 text-sm ${r.Fallback.Ok ? 'bg-warning-soft text-body' : 'bg-danger-soft text-danger'}`}>
           <p className={`font-semibold ${r.Fallback.Ok ? 'text-warning' : ''}`}>
-            {r.Fallback.Ok ? 'Possible, but paid from your cash, not from monthly income' : 'Your cash cannot cover the gap either'}
+            {r.Fallback.Ok ? tr('possibleButPaidFromYourCash') : tr('yourCashCannotCoverTheGap')}
           </p>
           <div className="mt-1 space-y-0.5 text-body">
             <p>
-              New installment above the safe limit: <b>{fmt(r.Fallback.Shortfall)}</b> in total
+              {tr('newInstallmentAboveTheSafeLimit')} <b>{fmt(r.Fallback.Shortfall)}</b> {tr('inTotal')}
             </p>
             {Number(r.Fallback.Existing) > 0 && (
               <p>
-                + existing installments already above your debt ceiling in the same months: <b>{fmt(r.Fallback.Existing)}</b>
+                {tr('existingInstallmentsAlreadyAboveYourDebt')} <b>{fmt(r.Fallback.Existing)}</b>
               </p>
             )}
             <p>
-              = to be paid from cash: <b>{fmt(r.Fallback.Need)}</b> · your free cash now: <b>{fmt(r.Fallback.FreeCash)}</b> (wallets − goal money
-              − bills due this period)
+              {tr('toBePaidFromCash')} <b>{fmt(r.Fallback.Need)}</b> {tr('yourFreeCashNow')} <b>{fmt(r.Fallback.FreeCash)}</b> {tr('walletsGoalMoneyBillsDueThis')}
             </p>
           </div>
           {r.Fallback.Ok && Number(i.InterestTotal) > 0 && (
             <p className="mt-1 text-body">
-              Since the cash is there, paying {fmt(Number(i.TotalToPay) - Number(i.InterestTotal))} in full avoids {fmt(i.InterestTotal)} interest.
+              {tr('sinceTheCashIsTherePaying')} {fmt(Number(i.TotalToPay) - Number(i.InterestTotal))} {tr('inFullAvoids')} {fmt(i.InterestTotal)} {tr('interest')}
             </p>
           )}
         </div>
       )}
       <EmergencyNote vEF={r.Emergency} />
 
-      <Collapsible bPlain sTitle="Interest details" sSub={`total interest ${fmt(i.InterestTotal)} · total to pay ${fmt(i.TotalToPay)}`}>
+      <Collapsible bPlain sTitle={tr('interestDetails')} sSub={tr('totalInterestV1TotalToPay', { v1: fmt(i.InterestTotal), v2: fmt(i.TotalToPay) })}>
       <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         {[
-          ['Principal / month', i.PrincipalPerMonth],
-          ['Interest / month', i.InterestPerMonth, i.RatePerMonthPct != null ? `${i.RatePerMonthPct}% flat` : ''],
-          ['Total interest', i.InterestTotal, i.RateTotalPct != null ? `${i.RateTotalPct}% of the loan` : ''],
-          ['Total to pay', i.TotalToPay],
+          [tr('principalMonth'), i.PrincipalPerMonth],
+          [tr('interestMonth'), i.InterestPerMonth, i.RatePerMonthPct != null ? tr('ratepermonthpctFlat', { ratePerMonthPct: i.RatePerMonthPct }) : ''],
+          [tr('totalInterest'), i.InterestTotal, i.RateTotalPct != null ? tr('ratetotalpctOfTheLoan', { rateTotalPct: i.RateTotalPct }) : ''],
+          [tr('totalToPay'), i.TotalToPay],
         ].map(([s, n, sHint]) => (
           <div key={s} className="rounded-lg bg-sunken p-2">
             <p className="text-xs text-muted">{s}</p>
@@ -96,12 +96,12 @@ function Result({ r }) {
           </div>
         ))}
       </div>
-      {i.LowInstallment && <p className="text-xs text-warning">Installment is lower than the principal per month. Check the numbers.</p>}
-      {r.Mode === 'ADJUSTMENT' && <p className="text-xs text-muted">Counted as {fmt(r.PlanPerMonth)}/month (+ buffer, amount may change).</p>}
+      {i.LowInstallment && <p className="text-xs text-warning">{tr('installmentIsLowerThanThePrincipal')}</p>}
+      {r.Mode === 'ADJUSTMENT' && <p className="text-xs text-muted">{tr('countedAs')} {fmt(r.PlanPerMonth)}{tr('monthBufferAmountMayChange')}</p>}
       </Collapsible>
 
-      <Collapsible bPlain sTitle="Month by month" sSub={`${r.Months.length} month(s) · ${r.OverMonths || 0} over the limit`}>
-      <p className="mb-1 text-xs text-muted">Margin = safe limit − installment. Minus = the part not covered by your monthly income.</p>
+      <Collapsible bPlain sTitle={tr('monthByMonth')} sSub={tr('lengthMonthSV2OverThe', { length: r.Months.length, v2: r.OverMonths || 0 })}>
+      <p className="mb-1 text-xs text-muted">{tr('marginSafeLimitInstallmentMinusThe')}</p>
       {/* HP: kartu per bulan */}
       <ul className="divide-y divide-line sm:hidden">
         {aPage.map((m) => {
@@ -117,15 +117,15 @@ function Result({ r }) {
               </div>
               <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
                 <span>
-                  <span className="block text-muted">Safe limit</span>
+                  <span className="block text-muted">{tr('safeLimit')}</span>
                   {fmt(m.SafeLimit)}
                 </span>
                 <span>
-                  <span className="block text-muted">Installment</span>
+                  <span className="block text-muted">{tr('installment')}</span>
                   {fmt(m.Plan)}
                 </span>
                 <span className={`text-right font-semibold ${t.sCls}`}>
-                  <span className="block font-normal text-muted">Margin</span>
+                  <span className="block font-normal text-muted">{tr('margin')}</span>
                   {fmt(m.Diff, { bSign: true })}
                 </span>
               </div>
@@ -137,10 +137,10 @@ function Result({ r }) {
         <thead className="text-xs text-muted">
           <tr>
             <th className="py-1 text-left font-normal">#</th>
-            <th className="text-left font-normal">Period</th>
-            <th className="text-right font-normal">Safe limit</th>
-            <th className="text-right font-normal">Installment</th>
-            <th className="text-right font-normal">Margin</th>
+            <th className="text-left font-normal">{tr('period')}</th>
+            <th className="text-right font-normal">{tr('safeLimit')}</th>
+            <th className="text-right font-normal">{tr('installment')}</th>
+            <th className="text-right font-normal">{tr('margin')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -161,15 +161,14 @@ function Result({ r }) {
       </Collapsible>
 
       {r.Cover && (
-        <Collapsible bPlain sTitle={`Cash check until payday (${fmtDate(r.Cover.NextPayday)})`} sSub={r.Cover.Ok ? 'enough cash' : 'not enough cash'}>
+        <Collapsible bPlain sTitle={tr('cashCheckUntilPaydayV1', { v1: fmtDate(r.Cover.NextPayday) })} sSub={r.Cover.Ok ? tr('enoughCash') : tr('notEnoughCash')}>
         <div className={`rounded-xl p-3 text-sm ${r.Cover.Ok ? 'bg-sunken text-body' : 'bg-danger-soft text-danger'}`}>
           <p className="text-xs text-muted">
-            Bank / e-wallet {fmt(r.Cover.Cashless)} − bills due before payday {fmt(r.Cover.BillsBeforePayday)} − this new
-            installment {fmt(r.Cover.NewInstallment)}
-            {r.Cover.CardBillsBeforePayday > 0 && ` − credit card bills ${fmt(r.Cover.CardBillsBeforePayday)}`} ={' '}
+            {tr('bankEWallet')} {fmt(r.Cover.Cashless)} {tr('billsDueBeforePayday')} {fmt(r.Cover.BillsBeforePayday)} {tr('thisNewInstallment')} {fmt(r.Cover.NewInstallment)}
+            {r.Cover.CardBillsBeforePayday > 0 && tr('creditCardBillsV1', { v1: fmt(r.Cover.CardBillsBeforePayday) })} ={' '}
             <b>{fmt(r.Cover.Cover)}</b>
           </p>
-          <p className="text-xs">{r.Cover.Ok ? 'Enough cash until payday.' : 'Not enough cash before payday.'}</p>
+          <p className="text-xs">{r.Cover.Ok ? tr('enoughCashUntilPayday') : tr('notEnoughCashBeforePayday')}</p>
         </div>
         </Collapsible>
       )}
@@ -207,12 +206,12 @@ export default function WhatIf({ vAdvisor }) {
   }
 
   return (
-    <Collapsible sTitle="What-if: can I take this installment?" sSub="Enter the numbers shown in the PayLater / loan app. Interest is calculated for you.">
+    <Collapsible sTitle={tr('whatIfCanITakeThis')} sSub={tr('enterTheNumbersShownInThe')}>
       <form onSubmit={submit} noValidate className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
-          <MoneyInput sLabel="Loan / item price" sValue={vF.principal} onChange={set('principal')} />
+          <MoneyInput sLabel={tr('loanItemPrice')} sValue={vF.principal} onChange={set('principal')} />
           <div>
-            <FormField sLabel="Tenor (months)" type="number" min={1} max={120} value={vF.tenor} onChange={set('tenor')} />
+            <FormField sLabel={tr('tenorMonths')} type="number" min={1} max={120} value={vF.tenor} onChange={set('tenor')} />
             <div className="mt-1 flex gap-1">
               {[3, 6, 12, 24].map((n) => (
                 <button
@@ -226,31 +225,31 @@ export default function WhatIf({ vAdvisor }) {
               ))}
             </div>
           </div>
-          <MoneyInput sLabel="Installment / month" sValue={vF.installment} onChange={set('installment')} sHint="incl. interest, as shown in the app" />
+          <MoneyInput sLabel={tr('installmentMonth')} sValue={vF.installment} onChange={set('installment')} sHint={tr('inclInterestAsShownInThe')} />
           <label className="block">
-            <span className="text-sm font-medium text-body">Amount type</span>
+            <span className="text-sm font-medium text-body">{tr('amountType')}</span>
             <select value={vF.mode} onChange={set('mode')} className={sSELECT}>
-              <option value="FLAT">Fixed (FLAT)</option>
-              <option value="ADJUSTMENT">May change (ADJUSTMENT, +{vAdvisor.BufferPct}%)</option>
+              <option value="FLAT">{tr('fixedFlat')}</option>
+              <option value="ADJUSTMENT">{tr('mayChangeAdjustment')}{vAdvisor.BufferPct}%)</option>
             </select>
           </label>
           <label className="block">
-            <span className="text-sm font-medium text-body">First installment in</span>
+            <span className="text-sm font-medium text-body">{tr('firstInstallmentIn')}</span>
             <select value={vF.startPeriod} onChange={set('startPeriod')} className={sSELECT}>
               {aStarts.map((s, k) => (
                 <option key={s} value={s}>
                   {vAdvisor.Timeline.find((t) => t.Period === s)?.Label || periodLabel(s)}
-                  {k === 0 ? ' (this period)' : ''}
+                  {k === 0 ? tr('thisPeriod') : ''}
                 </option>
               ))}
             </select>
           </label>
           {vF.startPeriod === aStarts[0] && (
-            <FormField sLabel="First due date (optional)" type="date" value={vF.firstDueDate} onChange={set('firstDueDate')} sHint="for the cash check until payday" />
+            <FormField sLabel={tr('firstDueDateOptional')} type="date" value={vF.firstDueDate} onChange={set('firstDueDate')} sHint={tr('forTheCashCheckUntilPayday')} />
           )}
         </div>
         <button type="submit" disabled={bBusy} className="btn btn-primary">
-          {bBusy ? 'Checking…' : 'Check'}
+          {bBusy ? tr('checking') : tr('check')}
         </button>
       </form>
       {vRes && (

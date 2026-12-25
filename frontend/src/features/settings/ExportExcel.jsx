@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { useToast } from '../../shared/Toast.jsx'
 import Icon from '../../shared/Icon.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function ExportExcel() {
   const toast = useToast()
@@ -14,15 +15,15 @@ export default function ExportExcel() {
       .then((d) => (setPeriods(d.Periods), setCode(d.Periods[0]?.Code || '')))
       .catch(() => setPeriods([]))
   }, [])
-  if (!aPeriods) return <p className="text-sm text-muted">Loading…</p>
-  if (!aPeriods.length) return <p className="text-sm text-muted">Set the go-live date first.</p>
+  if (!aPeriods) return <p className="text-sm text-muted">{t('loading')}</p>
+  if (!aPeriods.length) return <p className="text-sm text-muted">{t('setTheGoLiveDateFirst3')}</p>
 
   const vSel = aPeriods.find((p) => p.Code === sCode)
   async function download() {
     setBusy(true)
     try {
       const sName = await apiDownload(`/export/${sCode}`, `myfinaa_${sCode}.xlsx`)
-      toast.success(`Downloaded ${sName}`)
+      toast.success(t('downloadedName', { name: sName }))
     } catch (e) {
       toast.error(e.message)
     } finally {
@@ -33,27 +34,26 @@ export default function ExportExcel() {
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        One Excel file per period for both of you: Summary, Transactions, Transfers, Installments, Savings Goals and Plan vs
-        Actual. It is a report to read or share, not a backup.
+        {t('oneExcelFilePerPeriodFor')}
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
-          <span className="text-sm font-medium text-body">Period</span>
+          <span className="text-sm font-medium text-body">{t('period')}</span>
           <select value={sCode} onChange={(e) => setCode(e.target.value)} className="mt-1 block input">
             {aPeriods.map((p) => (
               <option key={p.Code} value={p.Code}>
                 {p.Label}
-                {p.Status === 'OPEN' ? ' (open, DRAFT)' : ''}
+                {p.Status === 'OPEN' ? t('openDraft') : ''}
               </option>
             ))}
           </select>
         </label>
         <button type="button" onClick={download} disabled={bBusy || !sCode} className="btn btn-primary">
           {!bBusy && <Icon sName="download" className="h-4 w-4" />}
-          {bBusy ? 'Preparing…' : 'Download Excel'}
+          {bBusy ? t('preparing') : t('downloadExcel')}
         </button>
       </div>
-      {vSel?.Status === 'OPEN' && <p className="text-xs text-warning">This period is still open, so the numbers can still change (the file is marked DRAFT).</p>}
+      {vSel?.Status === 'OPEN' && <p className="text-xs text-warning">{t('thisPeriodIsStillOpenSo')}</p>}
     </div>
   )
 }

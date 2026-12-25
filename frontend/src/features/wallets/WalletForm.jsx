@@ -4,6 +4,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, onSaved, onCancel }) {
   const toast = useToast()
@@ -32,7 +33,7 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
           reason: vForm.reason || null,
         },
       })
-      toast.success(iWalletId ? 'Wallet updated' : 'Wallet created')
+      toast.success(iWalletId ? t('walletUpdated') : t('walletCreated'))
       onSaved(vData)
     } catch (vErr) {
       toast.error(vErr.message)
@@ -42,54 +43,54 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <h4 className="font-semibold text-heading">{iWalletId ? 'Edit wallet' : 'Add wallet'}</h4>
-      <FormField sLabel="Name" value={vForm.name} maxLength={40} onChange={set('name')} placeholder="e.g. BCA, GoPay, Cash" />
+      <h4 className="font-semibold text-heading">{iWalletId ? t('editWallet') : t('addWallet')}</h4>
+      <FormField sLabel={t('name')} value={vForm.name} maxLength={40} onChange={set('name')} placeholder={t('eGBcaGopayCash')} />
       <label className="block">
-        <span className="text-sm font-medium text-body">Type</span>
+        <span className="text-sm font-medium text-body">{t('type')}</span>
         <select
           value={vForm.type}
           onChange={set('type')}
           disabled={bHasActivity}
           className="mt-1 w-full input"
         >
-          <option value="CASHLESS">Bank / E-wallet</option>
-          <option value="CASH">Cash</option>
-          <option value="CREDIT">Credit card</option>
+          <option value="CASHLESS">{t('bankEWallet2')}</option>
+          <option value="CASH">{t('cash')}</option>
+          <option value="CREDIT">{t('creditCard')}</option>
         </select>
       </label>
       <MoneyInput
-        sLabel={bCredit ? 'Current unpaid bill' : 'Initial balance'}
+        sLabel={bCredit ? t('currentUnpaidBill') : t('initialBalance')}
         sValue={vForm.initialBalance}
         onChange={set('initialBalance')}
         sHint={
           bCredit
-            ? 'Total card bill not yet paid on the open date (0 if none). Stored as debt.'
-            : `Real balance on the open date${bSetupDone ? '' : ` (go-live ${sGoLive})`} — check your bank / e-wallet app.`
+            ? t('totalCardBillNotYetPaid')
+            : t('realBalanceOnTheOpenDate', { v1: bSetupDone ? '' : t('goLiveGolive', { goLive: sGoLive }) })
         }
       />
       {bHasActivity && vForm.initialBalance !== vInitial.initialBalance && (
         <FormField
-          sLabel="Reason for correcting the initial balance"
+          sLabel={t('reasonForCorrectingTheInitialBalance')}
           value={vForm.reason || ''}
           maxLength={200}
           onChange={set('reason')}
-          sHint="This wallet already has transactions; every balance since the open date will change."
+          sHint={t('thisWalletAlreadyHasTransactionsEvery')}
         />
       )}
       {bSetupDone && !iWalletId && (
-        <FormField sLabel="Open date" type="date" value={vForm.openDate || ''} onChange={set('openDate')} />
+        <FormField sLabel={t('openDate')} type="date" value={vForm.openDate || ''} onChange={set('openDate')} />
       )}
       {bCredit && (
         <div className="grid grid-cols-2 gap-3">
-          <MoneyInput sLabel="Credit limit (optional)" sValue={vForm.creditLimit} onChange={set('creditLimit')} />
+          <MoneyInput sLabel={t('creditLimitOptional')} sValue={vForm.creditLimit} onChange={set('creditLimit')} />
           <FormField
-            sLabel="Payment due day"
+            sLabel={t('paymentDueDay')}
             type="number"
             min={1}
             max={31}
             value={vForm.dueDay}
             onChange={set('dueDay')}
-            placeholder="1-31"
+            placeholder={t('n131')}
           />
         </div>
       )}
@@ -102,10 +103,9 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
             onChange={(e) => setForm((v) => ({ ...v, isSavings: e.target.checked }))}
           />
           <span>
-            <span className="font-medium text-ink">Savings wallet</span>
+            <span className="font-medium text-ink">{t('savingsWallet')}</span>
             <span className="block text-xs text-muted">
-              Hidden from expenses, split bills, installments and recurring expenses. Income (interest) and Bank Fee
-              (admin fee) can still be recorded. Spend savings from Savings Goals → Withdraw → Spent.
+              {t('hiddenFromExpensesSplitBillsInstallments')}
             </span>
           </span>
         </label>
@@ -116,10 +116,10 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
           disabled={bBusy}
           className="btn btn-primary"
         >
-          {bBusy ? 'Saving…' : 'Save'}
+          {bBusy ? t('saving') : t('save')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

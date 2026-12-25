@@ -6,13 +6,14 @@ import { apiFetch } from '../../shared/api.service.js'
 import { formatRp } from '../../shared/money.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 function DiffBadge({ r }) {
-  if (r.Status === 'NOT_CHECKED') return <span className="text-xs text-faint">not checked</span>
-  if (r.Status === 'MATCH') return <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">✓ matches</span>
+  if (r.Status === 'NOT_CHECKED') return <span className="text-xs text-faint">{t('notChecked')}</span>
+  if (r.Status === 'MATCH') return <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">{t('matches')}</span>
   return (
     <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
-      real is {formatRp(Math.abs(r.Diff))} {r.Diff > 0 ? 'more' : 'less'}
+      {t('realIs')} {formatRp(Math.abs(r.Diff))} {r.Diff > 0 ? t('moreLower') : t('lessLower')}
     </span>
   )
 }
@@ -32,7 +33,7 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
         .filter(([, s]) => s !== '' && s !== undefined)
         .map(([k, s]) => ({ walletId: Number(k), real: s }))
       await apiFetch(`/closing/${sCode}/reconcile`, { sMethod: 'PUT', vBody: { rows } })
-      toast.success('Balances saved')
+      toast.success(t('balancesSaved'))
       setInput({})
       onSaved()
     } catch (e) {
@@ -45,9 +46,7 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        Open your bank / e-wallet app and type the balance you see <b>right now</b>. If it doesn&apos;t match, a
-        transaction is probably missing — <Link to="/transactions" className="text-link">record it</Link> and the
-        difference updates by itself.
+        {t('openYourBankEWalletApp')} <b>{t('rightNow')}</b>{t('ifItDoesnTMatchA')} <Link to="/transactions" className="text-link">{t('recordIt')}</Link> {t('andTheDifferenceUpdatesByItself')}
       </p>
       <div className="divide-y divide-line rounded-xl border border-line">
         {aMine.map((r) => (
@@ -57,17 +56,17 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
                 {r.Wallet} <span className="text-xs font-normal text-faint">{r.Type.toLowerCase()}</span>
               </p>
               <p className="text-xs text-muted">
-                In app: {formatRp(r.App)}
-                {r.Real != null && ` · you entered ${formatRp(r.Real)}`}
+                {t('inApp')} {formatRp(r.App)}
+                {r.Real != null && t('youEnteredV1', { v1: formatRp(r.Real) })}
               </p>
             </div>
             <DiffBadge r={r} />
             <MoneyInput
-              aria-label={`Real balance of ${r.Wallet}`}
+              aria-label={t('realBalanceOfWallet', { wallet: r.Wallet })}
               sValue={vInput[r.WalletId] ?? ''}
               onChange={(s) => setInput((v) => ({ ...v, [r.WalletId]: s }))}
               bAllowNegative={r.Type === 'CREDIT'}
-              placeholder={r.Type === 'CREDIT' ? 'bill as minus' : 'real balance'}
+              placeholder={r.Type === 'CREDIT' ? t('billAsMinus') : t('realBalance')}
             />
           </div>
         ))}
@@ -79,12 +78,12 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
           disabled={!bDirty || bBusy}
           className="btn btn-primary"
         >
-          {bBusy ? 'Saving…' : 'Save & compare'}
+          {bBusy ? t('saving') : t('saveCompare')}
         </button>
       )}
       {aOther.length > 0 && (
         <div className="rounded-xl bg-sunken p-3 text-sm">
-          <p className="mb-1 text-xs font-semibold text-muted">{aOther[0].Owner}&apos;s wallets (checked by {aOther[0].Owner})</p>
+          <p className="mb-1 text-xs font-semibold text-muted">{aOther[0].Owner}{t('sWalletsCheckedBy')} {aOther[0].Owner})</p>
           {aOther.map((r) => (
             <p key={r.WalletId} className="flex items-center gap-2 py-0.5">
               <span className="flex-1 text-muted">{r.Wallet}</span>

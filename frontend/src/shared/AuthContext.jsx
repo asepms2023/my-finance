@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useNavigate } from 'react-router-dom'
 import { apiFetch, setApiHooks } from './api.service.js'
 import { applyAppearance } from './theme.js'
+import { sLANG, setLang, t } from '../i18n/index.js'
 
 const nIDLE_LOGOUT_MS = 30 * 60 * 1000
 const nIDLE_WARN_MS = 28 * 60 * 1000
@@ -19,7 +20,10 @@ export function AuthProvider({ children }) {
   const [vUser, setUserRaw] = useState(undefined) // undefined = sedang dicek, null = belum login
   // setiap data akun masuk: terapkan tema & warna milik pengguna
   const setUser = useCallback((v) => {
-    if (v?.Appearance) applyAppearance(v.Appearance)
+    if (v?.Appearance) {
+      applyAppearance(v.Appearance)
+      if (v.Appearance.Lang && v.Appearance.Lang !== sLANG) setLang(v.Appearance.Lang) // bahasa akun berbeda: muat ulang
+    }
     setUserRaw(v)
   }, [])
   const [nWarnSeconds, setWarnSeconds] = useState(0)
@@ -130,16 +134,16 @@ export function AuthProvider({ children }) {
       {nWarnSeconds > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-panel p-6 text-center shadow-xl">
-            <h3 className="text-lg font-semibold text-heading">Are you still there?</h3>
+            <h3 className="text-lg font-semibold text-heading">{t('areYouStillThere')}</h3>
             <p className="mt-2 text-sm text-muted">
-              You will be signed out in <b className="text-warning">{nWarnSeconds}s</b> due to inactivity.
+              {t('youWillBeSignedOutIn')} <b className="text-warning">{nWarnSeconds}s</b> {t('dueToInactivity')}
             </p>
             <button
               type="button"
               onClick={staySignedIn}
               className="btn btn-primary mt-4 w-full"
             >
-              Stay signed in
+              {t('staySignedIn')}
             </button>
           </div>
         </div>

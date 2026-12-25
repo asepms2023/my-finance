@@ -1,6 +1,7 @@
 # =========================
 # TAMPILAN PER PENGGUNA: tema (light / dark) + warna aksen
-# - Disimpan di konfigurasi user (MYFFAFIN_MSTCONFIGS: VTHEME, VACCENT), jadi ikut ke semua perangkat.
+# - Disimpan di konfigurasi user (MYFFAFIN_MSTCONFIGS: VTHEME, VACCENT, VLANG), jadi ikut ke semua perangkat.
+# - VLANG: bahasa tampilan (EN bawaan / ID); pesan dari server ikut bahasa ini lewat header X-MYF-Lang.
 # - Warna aksen dipakai untuk tombol (tulisan putih) dan tautan (di atas latar putih), sehingga kontrasnya
 #   terhadap putih wajib >= 4.5 : 1 (WCAG AA). Warna status (merah/kuning/hijau) tidak bisa diubah.
 # =========================
@@ -12,6 +13,8 @@ from services.settings.settings_service import SettingsError, _user_config, sCOL
 
 sDEFAULT_THEME = "light"
 sDEFAULT_ACCENT = "#047857"
+sDEFAULT_LANG = "EN"
+aLANGS = ("EN", "ID")
 nMIN_CONTRAST = 4.5
 aPRESETS = [
     {"Name": "Emerald", "Hex": "#047857"},
@@ -43,10 +46,11 @@ def contrast_with_white(sHex: str) -> float:
 def get_appearance(pDb, pUserId: int) -> dict:
     vCfg = _user_config(pDb, pUserId)
     return {"Theme": vCfg.get("VTHEME") or sDEFAULT_THEME, "Accent": vCfg.get("VACCENT") or sDEFAULT_ACCENT,
+            "Lang": vCfg.get("VLANG") if vCfg.get("VLANG") in aLANGS else sDEFAULT_LANG,
             "Presets": aPRESETS, "MinContrast": nMIN_CONTRAST}
 
 
-def update_appearance(pDb, pUser: dict, pTheme: str, pAccent: str) -> dict:
+def update_appearance(pDb, pUser: dict, pTheme: str, pAccent: str, pLang: str | None = None) -> dict:
     sTheme = str(pTheme or "").lower()
     if sTheme not in ("light", "dark"):
         raise SettingsError(422, "Theme must be light or dark")
@@ -58,7 +62,10 @@ def update_appearance(pDb, pUser: dict, pTheme: str, pAccent: str) -> dict:
         raise SettingsError(422, f"White text on this colour is hard to read (contrast {nRatio} : 1, minimum "
                                  f"{nMIN_CONTRAST} : 1). Choose a darker colour.")
     vOld = _user_config(pDb, pUser["IUSERID"])
-    vNew = {"VTHEME": sTheme, "VACCENT": sAccent}
+    sLang = str(pLang or vOld.get("VLANG") or sDEFAULT_LANG).upper()
+    if sLang not in aLANGS:
+        raise SettingsError(422, "Language must be EN or ID")
+    vNew = {"VTHEME": sTheme, "VACCENT": sAccent, "VLANG": sLang}
     vDiff = {k: [vOld.get(k), v] for k, v in vNew.items() if vOld.get(k) != v}
     if vDiff:
         pDb[sCOL].update_one({"IUSERID": pUser["IUSERID"]}, {"$set": dict(vNew, DUPDATED=now_utc())})

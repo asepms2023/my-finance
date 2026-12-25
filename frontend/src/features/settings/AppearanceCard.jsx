@@ -10,11 +10,14 @@ import { Notice } from '../../shared/AuthCard.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { applyAppearance, contrastWithWhite, currentAccent, currentTheme, isHex, nMIN_CONTRAST, sDEFAULT_ACCENT } from '../../shared/theme.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { aLANGS, sLANG, t } from '../../i18n/index.js'
+import { changeLang } from '../../shared/langSwitch.js'
+import Segmented from '../../shared/Segmented.jsx'
 
 const aRGB = [
-  ['r', 'Red', '#f1d4d4', '#dc2626'],
-  ['g', 'Green', '#d4eadb', '#16a34a'],
-  ['b', 'Blue', '#d6e2f3', '#2563eb'],
+  ['r', t('red'), '#f1d4d4', '#dc2626'],
+  ['g', t('green'), '#d4eadb', '#16a34a'],
+  ['b', t('blue'), '#d6e2f3', '#2563eb'],
 ]
 
 export default function AppearanceCard() {
@@ -63,7 +66,7 @@ export default function AppearanceCard() {
     try {
       const d = await apiFetch('/settings/appearance', { sMethod: 'PUT', vBody: { theme: sTheme, accent: sAccent } })
       setSaved({ Theme: d.Theme, Accent: d.Accent })
-      toast.success('Appearance saved')
+      toast.success(t('appearanceSaved'))
     } catch (e) {
       setError(e.message)
     } finally {
@@ -71,16 +74,16 @@ export default function AppearanceCard() {
     }
   }
 
-  if (!vSaved) return sError ? <Notice>{sError}</Notice> : <p className="text-sm text-muted">Loading…</p>
+  if (!vSaved) return sError ? <Notice>{sError}</Notice> : <p className="text-sm text-muted">{t('loading')}</p>
 
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-2 text-sm font-semibold text-body">Theme</p>
+        <p className="mb-2 text-sm font-semibold text-body">{t('theme')}</p>
         <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
           {[
-            ['light', 'Light', 'sun'],
-            ['dark', 'Dark', 'moon'],
+            ['light', t('light'), 'sun'],
+            ['dark', t('dark'), 'moon'],
           ].map(([k, s, sIcon]) => (
             <button
               key={k}
@@ -97,8 +100,14 @@ export default function AppearanceCard() {
       </div>
 
       <div>
-        <p className="text-sm font-semibold text-body">Accent colour</p>
-        <p className="mb-3 text-xs text-muted">Only for you. Used for buttons, links and the active menu; the whole app previews the colour as you change it.</p>
+        <p className="mb-2 text-sm font-semibold text-body">{t('language')}</p>
+        <Segmented aOptions={aLANGS} sValue={sLANG} onChange={(k) => changeLang(k, true)} sLabel={t('language')} />
+        <p className="mt-1 text-xs text-muted">{t('languageHint')}</p>
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold text-body">{t('accentColour')}</p>
+        <p className="mb-3 text-xs text-muted">{t('onlyForYouUsedForButtons')}</p>
         <div className="flex flex-wrap items-center gap-2.5">
           {aPresets.map((p) => {
             const bOn = sAccent.toLowerCase() === p.Hex
@@ -142,14 +151,14 @@ export default function AppearanceCard() {
                 inputMode="numeric"
                 value={aVal[i]}
                 onChange={(e) => setChannel(i, e.target.value)}
-                aria-label={`${sLabel} value`}
+                aria-label={t('labelValue', { label: sLabel })}
                 className="w-full text-right input input-sm"
               />
             </div>
           ))}
           <div className="grid grid-cols-[3.5rem_1fr_4.5rem] items-center gap-3">
             <label htmlFor="rgb-hex" className="text-sm text-body">
-              HEX
+              {t('hex')}
             </label>
             <input
               id="rgb-hex"
@@ -164,32 +173,32 @@ export default function AppearanceCard() {
         <div className="mt-3">
           {bHex && (
             <span className={`pill ${bValid ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}>
-              Contrast {nRatio.toLocaleString('en-US', { maximumFractionDigits: 2 })} : 1 {bValid ? '· easy to read' : `· needs ${nMIN_CONTRAST} : 1`}
+              {t('contrast')} {nRatio.toLocaleString('en-US', { maximumFractionDigits: 2 })} : 1 {bValid ? t('easyToRead') : t('needsMinContrast1', { mIN_CONTRAST: nMIN_CONTRAST })}
             </span>
           )}
         </div>
-        {!bHex && <Notice>Colour code must look like #047857.</Notice>}
+        {!bHex && <Notice>{t('colourCodeMustLookLike047857')}</Notice>}
         {bHex && !bValid && (
           <div className="mt-2">
-            <Notice>White text on this colour is hard to read. Choose a darker colour; Save stays off until the contrast is at least {nMIN_CONTRAST} : 1.</Notice>
+            <Notice>{t('whiteTextOnThisColourIs')} {nMIN_CONTRAST} : 1.</Notice>
           </div>
         )}
-        <p className="mt-3 text-xs text-muted">Red, amber and green always mean the same thing (over / warning / OK), so they cannot be changed.</p>
+        <p className="mt-3 text-xs text-muted">{t('redAmberAndGreenAlwaysMean')}</p>
       </div>
 
       <Notice>{sError}</Notice>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={save} disabled={!bDirty || !bValid || bBusy} className="btn btn-primary">
-          {bBusy ? 'Please wait…' : 'Save'}
+          {bBusy ? t('pleaseWait') : t('save')}
         </button>
         {bDirty && (
           <button type="button" onClick={() => (setTheme(vSaved.Theme), setAccent(vSaved.Accent))} className="btn">
-            Undo changes
+            {t('undoChanges')}
           </button>
         )}
-        <button type="button" onClick={() => setAccent(sDEFAULT_ACCENT)} disabled={sAccent.toLowerCase() === sDEFAULT_ACCENT} className="btn ml-auto" title={`Default colour ${sDEFAULT_ACCENT.toUpperCase()}`}>
+        <button type="button" onClick={() => setAccent(sDEFAULT_ACCENT)} disabled={sAccent.toLowerCase() === sDEFAULT_ACCENT} className="btn ml-auto" title={t('defaultColourV1', { v1: sDEFAULT_ACCENT.toUpperCase() })}>
           <Icon sName="refresh" className="h-4 w-4" />
-          Reset to default
+          {t('resetToDefault')}
         </button>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import ReconcileCard from './ReconcileCard.jsx'
 import Icon from '../../shared/Icon.jsx'
+import { t } from '../../i18n/index.js'
 
 function Step({ n, sTitle, sState, children }) {
   const sCls = { ok: 'bg-success text-white', warn: 'bg-warning text-white' }[sState] || 'bg-line-strong text-muted'
@@ -24,46 +25,46 @@ function Step({ n, sTitle, sState, children }) {
 
 function Checklist({ c, sCode }) {
   const nAll = c.Recurring.length + c.Splits.length + c.Bills.length
-  if (!nAll) return <p className="text-sm text-success">Nothing left to confirm in this period.</p>
+  if (!nAll) return <p className="text-sm text-success">{t('nothingLeftToConfirmInThis')}</p>
   return (
     <div className="space-y-3 text-sm">
       {c.Recurring.length > 0 && (
         <div>
           <p className="font-medium text-body">
-            {c.Recurring.length} recurring item(s) not confirmed — <span className="text-warning">will be skipped</span>
+            {c.Recurring.length} {t('recurringItemSNotConfirmed')} <span className="text-warning">{t('willBeSkipped')}</span>
           </p>
           {c.Recurring.map((r, i) => (
             <p key={i} className="text-muted">
               {r.Owner} · {r.Name} · {fmtDate(r.Due)} · {formatRp(r.Amount)}
             </p>
           ))}
-          <Link to={`/transactions?period=${sCode}`} className="text-xs text-link">Confirm them first →</Link>
+          <Link to={`/transactions?period=${sCode}`} className="text-xs text-link">{t('confirmThemFirst')}</Link>
         </div>
       )}
       {c.Splits.length > 0 && (
         <div>
           <p className="font-medium text-body">
-            {c.Splits.length} split bill share(s) not confirmed — <span className="text-warning">will be skipped</span>
+            {c.Splits.length} {t('splitBillShareSNotConfirmed')} <span className="text-warning">{t('willBeSkipped')}</span>
           </p>
           {c.Splits.map((r, i) => (
             <p key={i} className="text-muted">
-              {r.Owner}&apos;s share from {r.From} · {r.Category} · {fmtDate(r.Date)} · {formatRp(r.Amount)}
+              {r.Owner}{t('sShareFrom')} {r.From} · {r.Category} · {fmtDate(r.Date)} · {formatRp(r.Amount)}
             </p>
           ))}
-          <Link to={`/transactions?period=${sCode}&type=SPLIT`} className="text-xs text-link">Open split bills →</Link>
+          <Link to={`/transactions?period=${sCode}&type=SPLIT`} className="text-xs text-link">{t('openSplitBills')}</Link>
         </div>
       )}
       {c.Bills.length > 0 && (
         <div>
-          <p className="font-medium text-body">{c.Bills.length} installment bill(s) due in this period not fully paid</p>
+          <p className="font-medium text-body">{c.Bills.length} {t('installmentBillSDueInThis')}</p>
           {c.Bills.map((r, i) => (
             <p key={i} className="text-muted">
-              {r.Owner} · {r.Provider} {r.Seq}/{r.Tenor} · due {fmtDate(r.Due)} · left {formatRp(r.Left)}
-              {r.NeedConfirm && <span className="text-warning"> · amount not confirmed</span>}
+              {r.Owner} · {r.Provider} {r.Seq}/{r.Tenor} {t('due')} {fmtDate(r.Due)} {t('left2')} {formatRp(r.Left)}
+              {r.NeedConfirm && <span className="text-warning"> {t('amountNotConfirmed')}</span>}
             </p>
           ))}
-          <p className="text-xs text-muted">They stay unpaid after closing and can still be paid in a later period.</p>
-          <Link to={`/installments?period=${sCode}`} className="text-xs text-link">Open bills →</Link>
+          <p className="text-xs text-muted">{t('theyStayUnpaidAfterClosingAnd')}</p>
+          <Link to={`/installments?period=${sCode}`} className="text-xs text-link">{t('openBills')}</Link>
         </div>
       )}
     </div>
@@ -74,23 +75,23 @@ const nFmt = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
 function Summary({ aRows, bSaved }) {
   const aCols = [
-    ['Total', 'Total money'],
-    ['Debt', 'Debt left'],
-    ['Net', 'Net'],
-    ['Income', 'Income'],
-    ['Routine', 'Routine spending'],
-    ['Cap', 'Expense cap'],
-    ['Deposited', 'Put into savings'],
-    ['UsedPlanned', 'Used from savings (planned)'],
+    ['Total', t('totalMoney')],
+    ['Debt', t('debtLeft')],
+    ['Net', t('net2')],
+    ['Income', t('income2')],
+    ['Routine', t('routineSpending')],
+    ['Cap', t('expenseCap2')],
+    ['Deposited', t('putIntoSavings')],
+    ['UsedPlanned', t('usedFromSavingsPlanned')],
   ]
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs sm:text-sm">
         <thead>
           <tr className="text-left text-xs text-muted">
-            <th className="py-1 font-medium">At period end (Rp)</th>
+            <th className="py-1 font-medium">{t('atPeriodEndRp')}</th>
             {aRows.map((r) => (
-              <th key={r.UserId} className={`py-1 pl-3 text-right align-bottom font-medium ${r.UserId === 0 ? 'text-heading' : ''}`}>{r.UserId === 0 ? 'Kita' : r.Name}</th>
+              <th key={r.UserId} className={`py-1 pl-3 text-right align-bottom font-medium ${r.UserId === 0 ? 'text-heading' : ''}`}>{r.UserId === 0 ? t('kita') : r.Name}</th>
             ))}
           </tr>
         </thead>
@@ -106,7 +107,7 @@ function Summary({ aRows, bSaved }) {
         </tbody>
       </table>
       <p className="mt-2 text-xs text-muted">
-        {bSaved ? 'Saved when the period was closed.' : 'Preview of what will be saved. Balances are counted up to the last day of the period.'}
+        {bSaved ? t('savedWhenThePeriodWasClosed') : t('previewOfWhatWillBeSaved')}
       </p>
     </div>
   )
@@ -123,7 +124,7 @@ function CloseBox({ s, onDone }) {
     setBusy(true)
     try {
       await apiFetch(`/closing/${s.Code}/close`, { sMethod: 'POST' })
-      toast.success(`${s.Label} closed`)
+      toast.success(t('labelClosed', { label: s.Label }))
       onDone()
     } catch (e) {
       toast.error(e.message)
@@ -135,27 +136,27 @@ function CloseBox({ s, onDone }) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => setAsk(true)} className="btn btn-strong">
-          Close {s.Label}
+          {t('close')} {s.Label}
         </button>
-        {s.AutoCloseOn && <span className="text-xs text-muted">If nobody closes it, it closes automatically on {fmtDate(s.AutoCloseOn)}.</span>}
+        {s.AutoCloseOn && <span className="text-xs text-muted">{t('ifNobodyClosesItItCloses')} {fmtDate(s.AutoCloseOn)}.</span>}
       </div>
     )
   return (
     <div className="space-y-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm">
-      <p className="font-semibold text-ink">Close {s.Label}?</p>
+      <p className="font-semibold text-ink">{t('close')} {s.Label}?</p>
       <ul className="list-disc space-y-1 pl-5 text-body">
-        <li>All transactions, transfers, bill payments, goal moves and the plan dated in this period become read-only.</li>
-        {nSkip > 0 && <li>{nSkip} unconfirmed item(s) will be skipped.</li>}
-        {r.Checked < r.Total && <li className="text-warning">{r.Total - r.Checked} wallet(s) not checked against the real balance.</li>}
-        {r.Mismatch > 0 && <li className="text-warning">{r.Mismatch} wallet(s) don&apos;t match the real balance.</li>}
-        <li>You can reopen it later (up to 3 periods back) with a reason.</li>
+        <li>{t('allTransactionsTransfersBillPaymentsGoal')}</li>
+        {nSkip > 0 && <li>{nSkip} {t('unconfirmedItemSWillBeSkipped')}</li>}
+        {r.Checked < r.Total && <li className="text-warning">{r.Total - r.Checked} {t('walletSNotCheckedAgainstThe')}</li>}
+        {r.Mismatch > 0 && <li className="text-warning">{r.Mismatch} {t('walletSDonTMatchThe')}</li>}
+        <li>{t('youCanReopenItLaterUp')}</li>
       </ul>
       <div className="flex gap-2">
         <button type="button" onClick={close} disabled={bBusy} className="btn btn-strong">
-          {bBusy ? 'Closing…' : 'Yes, close it'}
+          {bBusy ? t('closing') : t('yesCloseIt')}
         </button>
         <button type="button" onClick={() => setAsk(false)} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </div>
@@ -173,7 +174,7 @@ function ReopenBox({ s, onDone }) {
     setBusy(true)
     try {
       const d = await apiFetch(`/closing/${s.Code}/reopen`, { sMethod: 'POST', vBody: { reason: sReason } })
-      toast.success(`Reopened ${d.Reopened.length} period(s)`)
+      toast.success(t('reopenedLengthPeriodS', { length: d.Reopened.length }))
       onDone()
     } catch (e2) {
       toast.error(e2.message)
@@ -183,23 +184,23 @@ function ReopenBox({ s, onDone }) {
   if (!bOpen)
     return (
       <button type="button" onClick={() => setOpen(true)} className="btn">
-        Reopen to correct
+        {t('reopenToCorrect')}
       </button>
     )
   return (
     <form onSubmit={reopen} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4 text-sm">
       {s.WillReopen.length > 1 && (
         <p className="text-warning">
-          These periods will be reopened too, because each starts from the one before: {s.WillReopen.map((p) => p.Label).join(', ')}.
+          {t('thesePeriodsWillBeReopenedToo')} {s.WillReopen.map((p) => p.Label).join(', ')}.
         </p>
       )}
-      <FormField sLabel="Reason" value={sReason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Forgot to record a receipt" required />
+      <FormField sLabel={t('reason')} value={sReason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder={t('eGForgotToRecordA')} required />
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
-          {bBusy ? 'Reopening…' : 'Reopen'}
+          {bBusy ? t('reopening') : t('reopen')}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>
@@ -212,9 +213,9 @@ export default function ClosingDetail({ s, onChanged }) {
       <section className="card space-y-4 p-5">
         <div>
           <p className="text-sm font-medium text-muted">
-            {s.Status === 'LOCKED' ? 'Locked permanently' : s.AutoClosed ? 'Closed automatically (balances not checked)' : 'Closed'}
-            {s.ClosedBy && ` by ${s.ClosedBy}`}
-            {s.Closed && ` on ${fmtDate(s.Closed.slice(0, 10))}`}
+            {s.Status === 'LOCKED' ? t('lockedPermanently') : s.AutoClosed ? t('closedAutomaticallyBalancesNotChecked') : t('closed')}
+            {s.ClosedBy && t('byClosedby', { closedBy: s.ClosedBy })}
+            {s.Closed && t('onV1', { v1: fmtDate(s.Closed.slice(0, 10)) })}
           </p>
         </div>
         <Summary aRows={s.Summary} bSaved={s.SummarySaved} />
@@ -229,16 +230,16 @@ export default function ClosingDetail({ s, onChanged }) {
     <div className="space-y-4">
       {s.ReopenReason && (
         <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
-          Reopened by {s.ReopenedBy}: “{s.ReopenReason}”
+          {t('reopenedBy')} {s.ReopenedBy}: “{s.ReopenReason}”
         </p>
       )}
-      <Step n={1} sTitle="Finish what's left" sState={nOpen ? 'warn' : 'ok'}>
+      <Step n={1} sTitle={t('finishWhatSLeft')} sState={nOpen ? 'warn' : 'ok'}>
         <Checklist c={c} sCode={s.Code} />
       </Step>
-      <Step n={2} sTitle={`Check balances (${r.Checked}/${r.Total})`} sState={r.Checked === r.Total && !r.Mismatch ? 'ok' : r.Mismatch ? 'warn' : ''}>
+      <Step n={2} sTitle={t('checkBalancesCheckedTotal', { checked: r.Checked, total: r.Total })} sState={r.Checked === r.Total && !r.Mismatch ? 'ok' : r.Mismatch ? 'warn' : ''}>
         <ReconcileCard key={s.Code} sCode={s.Code} vRec={r} onSaved={onChanged} />
       </Step>
-      <Step n={3} sTitle={`Close ${s.Label}`}>
+      <Step n={3} sTitle={t('closeLabel', { label: s.Label })}>
         <Summary aRows={s.Summary} bSaved={false} />
         <div className="mt-4">
           <CloseBox s={s} onDone={onChanged} />

@@ -1,6 +1,7 @@
 // Rincian "uang saya sekarang" langkah demi langkah, agar angka di Wallets, Advisor & Budgets mudah dipahami
 import { Link } from 'react-router-dom'
 import { formatRp } from '../../shared/money.js'
+import { t } from '../../i18n/index.js'
 
 const fmt = (n) => formatRp(n == null ? n : Math.round(Number(n)))
 
@@ -23,26 +24,25 @@ export default function MoneyNow({ m, nPlanLeft }) {
   if (!m) return null
   return (
     <section className="card p-5 text-sm">
-      <h3 className="mb-1 text-base font-semibold text-heading">Your money right now</h3>
-      <Row sLabel="All your wallets" sHint={<Link to="/wallets" className="text-link hover:underline">cash + bank / e-wallet (Wallets)</Link>} nValue={m.Wallets} />
-      <Row sLabel="Kept for savings goals" sHint="money labelled for goals" nValue={m.Goals} sSign="− " />
-      <Row sLabel="Free in your wallets" nValue={m.FreeInWallets} bTotal />
-      <Row sLabel="Installment bills due this period" sHint="not paid yet, including overdue" nValue={m.Bills} sSign="− " />
-      {m.CardDebt > 0 && <Row sLabel="Credit card bills" nValue={m.CardDebt} sSign="− " />}
-      <Row sLabel="Free cash" sHint="what the what-if uses when monthly income is not enough" nValue={m.FreeCash} bTotal />
+      <h3 className="mb-1 text-base font-semibold text-heading">{t('yourMoneyRightNow')}</h3>
+      <Row sLabel={t('allYourWallets')} sHint={<Link to="/wallets" className="text-link hover:underline">{t('cashBankEWalletWallets')}</Link>} nValue={m.Wallets} />
+      <Row sLabel={t('keptForSavingsGoals')} sHint={t('moneyLabelledForGoals')} nValue={m.Goals} sSign="− " />
+      <Row sLabel={t('freeInYourWallets')} nValue={m.FreeInWallets} bTotal />
+      <Row sLabel={t('installmentBillsDueThisPeriod')} sHint={t('notPaidYetIncludingOverdue')} nValue={m.Bills} sSign="− " />
+      {m.CardDebt > 0 && <Row sLabel={t('creditCardBills')} nValue={m.CardDebt} sSign="− " />}
+      <Row sLabel={t('freeCash')} sHint={t('whatTheWhatIfUsesWhen')} nValue={m.FreeCash} bTotal />
       {m.LaterBills > 0 && (
         <p className="mt-2 rounded-lg bg-sunken p-2 text-xs text-muted">
-          Installments in later periods: <b>{fmt(m.LaterBills)}</b>. Not deducted here: they are paid from future income and are
-          already counted in the safe limit (and in Net on the Overview).
+          {t('installmentsInLaterPeriods')} <b>{fmt(m.LaterBills)}</b>{t('notDeductedHereTheyArePaid')}
         </p>
       )}
       {nPlanLeft != null && (
         <p className="mt-2 rounded-lg bg-sunken p-2 text-xs text-muted">
-          Different number, different question: this period&apos;s plan in{' '}
+          {t('differentNumberDifferentQuestionThisPeriod')}{' '}
           <Link to="/budgets" className="text-link hover:underline">
-            Budgets
+            {t('budgets')}
           </Link>{' '}
-          still has <b>{fmt(nPlanLeft)}</b> left. That counts only this period&apos;s income and spending, not money you already had before.
+          {t('stillHas')} <b>{fmt(nPlanLeft)}</b> {t('leftThatCountsOnlyThisPeriod')}
         </p>
       )}
     </section>

@@ -15,9 +15,10 @@ import CategoryBudgets from './CategoryBudgets.jsx'
 import PlanForm from './PlanForm.jsx'
 import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
 import Segmented from '../../shared/Segmented.jsx'
+import { t } from '../../i18n/index.js'
 
 // "2026-11" → "Nov 26" (periode dinamai dari bulan awalnya)
-const aMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const aMON = ['Jan', t('feb'), t('mar'), t('apr'), t('may'), t('jun'), t('jul'), t('aug'), t('sep'), t('oct'), t('nov'), t('dec')]
 function codeLabel(sCode) {
   const [sY, sM] = String(sCode).split('-')
   return aMON[Number(sM) - 1] ? `${aMON[Number(sM) - 1]} ${sY.slice(2)}` : sCode
@@ -44,11 +45,11 @@ export default function BudgetsPage() {
   useEffect(load, [load])
 
   if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
-  if (!vData) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
   if (!vData.GoLive)
     return (
       <p className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
-        Set the go-live date first (<Link to="/settings" className="underline">Initial Setup</Link>).
+        {t('setTheGoLiveDateFirst')}<Link to="/settings" className="underline">{t('initialSetup')}</Link>).
       </p>
     )
 
@@ -58,34 +59,32 @@ export default function BudgetsPage() {
   return (
     <div className="page">
       <div className="flex flex-wrap items-center gap-2">
-        <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} sFutureLabel="plan ahead" />
+        <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} sFutureLabel={t('planAhead')} />
         {vData.PartnerName && (
-          <Segmented aOptions={[['me', 'Me'], ['partner', vData.PartnerName]]} sValue={sOwner} onChange={(k) => setOwner(k)} />
+          <Segmented aOptions={[['me', t('me')], ['partner', vData.PartnerName]]} sValue={sOwner} onChange={(k) => setOwner(k)} />
         )}
         <span className="text-xs text-muted">
           {fmtDate(vData.PeriodInfo.Start)} – {fmtDate(vData.PeriodInfo.End)}
         </span>
       </div>
 
-      {!bMine && <p className="text-sm text-muted">{vData.OwnerName}&apos;s plan (view only).</p>}
+      {!bMine && <p className="text-sm text-muted">{vData.OwnerName}{t('sPlanViewOnly')}</p>}
       {bMine && !vData.Plan.Saved && (
         <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
-          This period&apos;s plan is not saved yet.{' '}
+          {t('thisPeriodSPlanIsNot')}{' '}
           {vData.Plan.CopiedFrom
-            ? `Savings target, partner transfer and category budgets are carried over from your last saved plan (${codeLabel(vData.Plan.CopiedFrom)}). Check them and press Save plan.`
-            : 'The numbers below use suggestions; check them and press Save plan.'}
+            ? t('savingsTargetPartnerTransferAndCategory', { v1: codeLabel(vData.Plan.CopiedFrom) })
+            : t('theNumbersBelowUseSuggestionsCheck')}
         </p>
       )}
       {bMine && vData.IncomeShort && (
         <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
-          Income received {formatRp(vData.IncomeShort.Received)} is {formatRp(vData.IncomeShort.Short)} below your
-          plan ({formatRp(vData.IncomeShort.Expected)}). The spending limit still uses the plan. If no more income is
-          coming this period, lower Expected income below and press Save plan.
+          {t('incomeReceived')} {formatRp(vData.IncomeShort.Received)} {t('is')} {formatRp(vData.IncomeShort.Short)} {t('belowYourPlan')}{formatRp(vData.IncomeShort.Expected)}{t('theSpendingLimitStillUsesThe')}
         </p>
       )}
       {vData.Plan.SavingsTarget === null && (
         <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
-          No savings target yet, so the Expense Cap assumes you save nothing. Pick one in the plan below.
+          {t('noSavingsTargetYetSoThe')}
         </p>
       )}
 
@@ -96,7 +95,7 @@ export default function BudgetsPage() {
           <DepositTarget key={`dt-${vData.Period}-${c.Deposited}`} nTarget={Number(c.SaveTarget)} nDeposited={Number(c.Deposited)} onDone={load} />
         </>
       )}
-      <Collapsible sTitle="How the Expense Cap is calculated" className="text-sm">
+      <Collapsible sTitle={t('howTheExpenseCapIsCalculated')} className="text-sm">
         <div className="-mx-5 -mb-4">
           <CapBreakdown c={c} vPlan={vData.Plan} bPenaltyOn={vData.PenaltyOn} />
         </div>

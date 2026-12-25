@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { fmtDate } from '../../shared/dates.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 function AutoClosed({ p, onChanged }) {
   const toast = useToast()
@@ -24,26 +25,26 @@ function AutoClosed({ p, onChanged }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-warning/40 bg-warning-soft p-4 text-sm">
       <p className="min-w-0 flex-1 text-body">
-        <b>{p.Label}</b> was closed automatically. Wallet balances were not checked.
+        <b>{p.Label}</b> {t('wasClosedAutomaticallyWalletBalancesWere')}
       </p>
       <Link to={`/closing?period=${p.Code}`} className="btn btn-sm">
-        Review
+        {t('review')}
       </Link>
       <button
         type="button"
         disabled={bBusy}
-        onClick={() => act(`/closing/${p.Code}/reopen`, { reason: 'Correction after auto-close' }, `${p.Label} reopened`)}
+        onClick={() => act(`/closing/${p.Code}/reopen`, { reason: t('correctionAfterAutoClose') }, t('labelReopened', { label: p.Label }))}
         className="btn btn-outline btn-sm"
       >
-        Reopen to correct
+        {t('reopenToCorrect')}
       </button>
       <button
         type="button"
         disabled={bBusy}
-        onClick={() => act(`/closing/${p.Code}/ack`, undefined, 'Noted')}
+        onClick={() => act(`/closing/${p.Code}/ack`, undefined, t('noted'))}
         className="btn btn-strong btn-sm"
       >
-        Numbers are fine
+        {t('numbersAreFine')}
       </button>
     </div>
   )
@@ -56,10 +57,10 @@ export default function ClosingBanner({ c, onChanged }) {
       {c.ToClose.map((p) => (
         <div key={p.Code} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-info-soft p-4 text-sm">
           <p className="min-w-0 flex-1 text-body">
-            <b>{p.Label}</b> has ended. Check balances and close it; otherwise it closes automatically on {fmtDate(p.AutoCloseOn)}.
+            <b>{p.Label}</b> {t('hasEndedCheckBalancesAndClose')} {fmtDate(p.AutoCloseOn)}.
           </p>
           <Link to={`/closing?period=${p.Code}`} className="btn btn-strong btn-sm">
-            Close period →
+            {t('closePeriod')}
           </Link>
         </div>
       ))}

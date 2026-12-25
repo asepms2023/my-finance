@@ -15,6 +15,7 @@ import { vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import TxnTable from './TxnTable.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import Icon from '../../shared/Icon.jsx'
+import { t } from '../../i18n/index.js'
 
 function TxnList({ aItems, sResetKey, renderRow }) {
   const { aPage, footer } = usePaged(aItems, 3, sResetKey)
@@ -49,11 +50,11 @@ function readView() {
 
 function ViewToggle({ sView, onChange }) {
   return (
-    <div className="mt-3 flex items-center justify-end gap-1 text-xs" role="group" aria-label="View">
-      <span className="mr-1 text-muted">View</span>
+    <div className="mt-3 flex items-center justify-end gap-1 text-xs" role="group" aria-label={t('view')}>
+      <span className="mr-1 text-muted">{t('view')}</span>
       {[
-        ['list', 'List'],
-        ['table', 'Table'],
+        ['list', t('list')],
+        ['table', t('table')],
       ].map(([k, sLabel]) => (
         <button
           key={k}
@@ -121,17 +122,17 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
                 ))}
               {v.Status === 'VOID' && (
                 <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
-                  VOID
+                  {t('void2')}
                 </span>
               )}
             </div>
             <p className="truncate text-xs text-muted">
-              {v.Wallet || 'No wallet'}
-              {v.OneOff && ' · one-off'}
+              {v.Wallet || t('noWallet2')}
+              {v.OneOff && t('oneOff')}
             </p>
             <p className="text-xs">
               <NoteText sText={v.Note} />
-              {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel="Void reason" />}
+              {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel={t('voidReason')} />}
             </p>
           </div>
           <span className={`font-semibold whitespace-nowrap ${bIn(v) ? 'text-success' : 'text-danger'}`}>
@@ -142,7 +143,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
         {v.CanEdit && (
           <div className="mt-1 flex justify-end gap-3 text-sm">
             <button type="button" onClick={() => setEditing(v)} className="text-link hover:underline">
-              Edit
+              {t('edit')}
             </button>
             <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={load} />
           </div>
@@ -151,8 +152,8 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
     )
   return (
     <Collapsible
-      sTitle={bMine ? 'My transactions' : `${vData.PartnerName}'s transactions (view only)`}
-      sSub={`${vData.Items.length} in this period`}
+      sTitle={bMine ? t('myTransactions') : t('partnernameSTransactionsViewOnly', { partnerName: vData.PartnerName })}
+      sSub={t('lengthInThisPeriod', { length: vData.Items.length })}
       bForceOpen={vEditing !== null}
       aside={
         bMine &&
@@ -166,7 +167,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
                 onClick={() => setEditing('split')}
                 className="btn btn-outline btn-sm"
               >
-                ⅟₂ Split bill
+                {t('splitBill')}
               </button>
             )}
             <button
@@ -174,30 +175,30 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
               onClick={() => setEditing('new')}
               className="btn btn-primary btn-sm"
             >
-              + Add
+              {t('add2')}
             </button>
           </>
         )
       }
     >
       {bMine && vData.StartsOn && (
-        <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
+        <p className="mt-2 text-sm text-warning">{t('recordingStartsOn')} {fmtDate(vData.StartsOn)} {t('goLive2')}</p>
       )}
       {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start > todayWib() && (
         <p className="mt-2 text-xs text-muted">
-          Upcoming period (view only). Installment bills confirmed in advance appear here.
+          {t('upcomingPeriodViewOnlyInstallmentBills')}
         </p>
       )}
       {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start <= todayWib() && (
         <p className="mt-2 text-xs text-muted">
-          This period is {vData.PeriodInfo.Status.toLowerCase()}; it cannot be changed.
+          {t('thisPeriodIs')} {vData.PeriodInfo.Status.toLowerCase()}{t('itCannotBeChanged')}
         </p>
       )}
       {bMine && vData.CanAdd && vOptions.Wallets.length === 0 && (
         <p className="mt-2 text-sm text-muted">
-          Add a wallet first in{' '}
+          {t('addAWalletFirstIn')}{' '}
           <Link to="/wallets" className="text-link underline">
-            Wallets
+            {t('wallets')}
           </Link>
           .
         </p>
@@ -228,9 +229,9 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
 
       {vData.Items.length > 0 && <ViewToggle sView={sView} onChange={setView} />}
       {sView === 'list' && vFilter.bar}
-      {vData.Items.length === 0 && <p className="mt-4 text-sm text-muted">No transactions in this period.</p>}
+      {vData.Items.length === 0 && <p className="mt-4 text-sm text-muted">{t('noTransactionsInThisPeriod')}</p>}
       {sView === 'list' && vData.Items.length > 0 && vFilter.aShown.length === 0 && (
-        <p className="mt-4 text-sm text-muted">No transactions match the filter.</p>
+        <p className="mt-4 text-sm text-muted">{t('noTransactionsMatchTheFilter')}</p>
       )}
       {sView === 'table' ? (
         <TxnTable

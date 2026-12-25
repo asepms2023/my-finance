@@ -9,6 +9,7 @@ import FormField from '../../shared/FormField.jsx'
 import PasswordChecklist from '../../shared/PasswordChecklist.jsx'
 import { isPasswordValid } from '../../shared/passwordPolicy.js'
 import useCountdown, { formatMmSs } from '../../shared/useCountdown.js'
+import { t } from '../../i18n/index.js'
 
 export default function ForgotPasswordPage() {
   const vNavigate = useNavigate()
@@ -43,7 +44,7 @@ export default function ForgotPasswordPage() {
       setValid(vData.ValidSeconds)
       setResend(vData.ResendSeconds)
       setOtp('')
-      setInfo(`If ${sEmail} is registered, a 4-digit code has been sent. Check Inbox and Spam.`)
+      setInfo(t('ifEmailIsRegisteredA4', { email: sEmail }))
       setStep(2)
     })
 
@@ -65,11 +66,11 @@ export default function ForgotPasswordPage() {
     })
 
   return (
-    <AuthCard sSubtitle="Reset your password">
+    <AuthCard sSubtitle={t('resetYourPassword')}>
       {nStep === 1 && (
         <form onSubmit={(e) => (e.preventDefault(), sendCode())} className="space-y-4">
           <FormField
-            sLabel="Registered email (primary or secondary)"
+            sLabel={t('registeredEmailPrimaryOrSecondary')}
             type="email"
             autoComplete="email"
             autoCapitalize="none"
@@ -79,7 +80,7 @@ export default function ForgotPasswordPage() {
           />
           <Notice>{sError}</Notice>
           <PrimaryButton bBusy={bBusy} disabled={nResend > 0}>
-            {nResend > 0 ? `Send code (${nResend}s)` : 'Send code'}
+            {nResend > 0 ? t('sendCodeResendS', { resend: nResend }) : t('sendCode')}
           </PrimaryButton>
         </form>
       )}
@@ -88,19 +89,19 @@ export default function ForgotPasswordPage() {
         <form onSubmit={(e) => (e.preventDefault(), verifyCode())} className="space-y-4">
           <Notice sType="ok">{sInfo}</Notice>
           <FormField
-            sLabel="4-digit code"
+            sLabel={t('n4DigitCode')}
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={4}
             value={sOtp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-            sHint={nValid > 0 ? `Code expires in ${formatMmSs(nValid)}` : 'Code has expired. Send a new code.'}
+            sHint={nValid > 0 ? t('codeExpiresInV1', { v1: formatMmSs(nValid) }) : t('codeHasExpiredSendANew')}
             required
           />
           <Notice>{sError}</Notice>
           <PrimaryButton bBusy={bBusy} disabled={sOtp.length !== 4 || nValid <= 0}>
-            Verify
+            {t('verify')}
           </PrimaryButton>
           <button
             type="button"
@@ -108,7 +109,7 @@ export default function ForgotPasswordPage() {
             disabled={nResend > 0 || bBusy}
             className="w-full text-center text-sm text-link hover:underline disabled:text-faint disabled:no-underline"
           >
-            {nResend > 0 ? `Resend code in ${nResend}s` : 'Resend code'}
+            {nResend > 0 ? t('resendCodeInResendS', { resend: nResend }) : t('resendCode')}
           </button>
         </form>
       )}
@@ -117,7 +118,7 @@ export default function ForgotPasswordPage() {
         <form onSubmit={(e) => (e.preventDefault(), savePassword())} className="space-y-4">
           <div>
             <FormField
-              sLabel="New password"
+              sLabel={t('newPassword')}
               type="password"
               autoComplete="new-password"
               value={sNew}
@@ -127,24 +128,24 @@ export default function ForgotPasswordPage() {
             <PasswordChecklist sPassword={sNew} />
           </div>
           <FormField
-            sLabel="Confirm new password"
+            sLabel={t('confirmNewPassword')}
             type="password"
             autoComplete="new-password"
             value={sConfirm}
             onChange={(e) => setConfirm(e.target.value)}
-            sHint={sConfirm && sConfirm !== sNew ? 'Passwords do not match' : ''}
+            sHint={sConfirm && sConfirm !== sNew ? t('passwordsDoNotMatch') : ''}
             required
           />
           <Notice>{sError}</Notice>
           <PrimaryButton bBusy={bBusy} disabled={!isPasswordValid(sNew) || sNew !== sConfirm}>
-            Save new password
+            {t('saveNewPassword')}
           </PrimaryButton>
-          <p className="text-center text-xs text-muted">You have 5 minutes to set the new password.</p>
+          <p className="text-center text-xs text-muted">{t('youHave5MinutesToSet')}</p>
         </form>
       )}
 
       <Link to="/login" className="mt-4 block text-center text-sm text-muted hover:underline">
-        Back to sign in
+        {t('backToSignIn')}
       </Link>
     </AuthCard>
   )

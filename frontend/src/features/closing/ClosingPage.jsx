@@ -11,6 +11,7 @@ import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { fmtDate } from '../../shared/dates.js'
 import ClosingDetail from './ClosingDetail.jsx'
 import ShiftForm from './ShiftForm.jsx'
+import { t } from '../../i18n/index.js'
 
 const vBADGE = {
   OPEN: 'bg-success-soft text-success',
@@ -39,11 +40,11 @@ export default function ClosingPage() {
   useEffect(load, [load])
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-muted">Loading periods…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loadingPeriods')}</p>
   if (!vData.GoLive)
     return (
       <Notice sType="warn">
-        Set the go-live date first in <Link to="/settings" className="underline">Users &amp; Settings → Initial Setup</Link>.
+        {t('setTheGoLiveDateFirst2')} <Link to="/settings" className="underline">{t('usersSettingsInitialSetup')}</Link>.
       </Notice>
     )
 
@@ -60,19 +61,18 @@ export default function ClosingPage() {
     <div className="page page-wide">
       {vData.TestToday && (
         <p className="rounded-xl bg-danger-soft p-3 text-sm font-semibold text-danger">
-          TEST MODE: the backend treats today as {fmtDate(vData.TestToday)} (TEST_TODAY in .env, DVMYFIN only). Remove it after testing.
+          {t('testModeTheBackendTreatsToday')} {fmtDate(vData.TestToday)} {t('testTodayInEnvDvmyfinOnly')}
         </p>
       )}
     <div className="grid gap-4 xl:grid-cols-[18rem_1fr]">
       <div className="h-fit min-w-0">
-        <Collapsible sTitle="Periods" sSub={`${aRows.length} period(s) · selected ${s.Label}`}>
+        <Collapsible sTitle={t('periods2')} sSub={t('lengthPeriodSSelectedLabel', { length: aRows.length, label: s.Label })}>
           <p className="text-xs text-muted">
-            Close each period after it ends, in order. The current period and the 3 before it can still be corrected. HISTORY =
-            before go-live (summary only).
+            {t('closeEachPeriodAfterItEnds')}
           </p>
           {sNext && sNext.Code !== s.Code && (
             <button type="button" onClick={() => setSel(sNext.Code)} className="mt-2 w-full rounded-lg bg-warning-soft p-2 text-left text-xs text-warning">
-              {sNext.Label} is ready to close →
+              {sNext.Label} {t('isReadyToClose')}
             </button>
           )}
           <PagedList
@@ -100,7 +100,7 @@ export default function ClosingPage() {
                     {vInfo[p.Code]?.ManualDate && (
                       <span className="text-warning" title={vInfo[p.Code].DateChangeReason}>
                         {' '}
-                        · dates edited
+                        {t('datesEdited')}
                       </span>
                     )}
                   </span>
@@ -119,7 +119,7 @@ export default function ClosingPage() {
           </span>
           {s.Status === 'OPEN' && vInfo[s.Code]?.InWindow && sShift !== s.Code && (
             <button type="button" onClick={() => setShift(s.Code)} className="ml-auto text-sm text-link hover:underline">
-              Shift end date
+              {t('shiftEndDate')}
             </button>
           )}
         </div>

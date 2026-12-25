@@ -11,20 +11,21 @@ import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import WalletForm from './WalletForm.jsx'
 import { vEMPTY, vTYPE } from './walletTypes.js'
+import { t } from '../../i18n/index.js'
 
 function SummaryCard({ sTitle, vSummary }) {
   return (
     <div className="card p-4">
       <p className="text-sm text-muted">{sTitle}</p>
       <p className="mt-1 text-xl font-bold text-heading">{formatRp(vSummary.Liquid)}</p>
-      <p className="text-xs text-muted">Cash + bank / e-wallet</p>
+      <p className="text-xs text-muted">{t('cashBankEWallet')}</p>
       {vSummary.Reserved > 0 && (
         <p className="mt-1 text-xs text-muted">
-          incl. {formatRp(vSummary.Reserved)} kept for savings goals · free {formatRp(vSummary.Liquid - vSummary.Reserved)}
+          {t('incl')} {formatRp(vSummary.Reserved)} {t('keptForSavingsGoalsFree')} {formatRp(vSummary.Liquid - vSummary.Reserved)}
         </p>
       )}
       {vSummary.CreditDebt > 0 && (
-        <p className="mt-2 text-sm text-danger">Credit card debt: {formatRp(vSummary.CreditDebt)}</p>
+        <p className="mt-2 text-sm text-danger">{t('creditCardDebt')} {formatRp(vSummary.CreditDebt)}</p>
       )}
     </div>
   )
@@ -39,32 +40,32 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           <span className="font-medium text-ink">{vW.Name}</span>
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vT.sCls}`}>{vT.sLabel}</span>
           {vW.Status === 'ARCHIVED' && (
-            <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">Archived</span>
+            <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('archived')}</span>
           )}
           {vW.IsSavings && (
-            <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Savings</span>
+            <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">{t('savings')}</span>
           )}
           {vW.OverLimit && (
-            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">Over limit</span>
+            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">{t('overLimit')}</span>
           )}
         </div>
         <p className="text-xs text-muted">
-          Opened {vW.OpenDate} · initial {formatRp(vW.InitialBalance)}
+          {t('opened')} {vW.OpenDate} {t('initial')} {formatRp(vW.InitialBalance)}
           {vW.Balance !== vW.InitialBalance && (
             <span className={vW.Balance > vW.InitialBalance ? 'text-success' : 'text-danger'}>
               {' '}
-              ({formatRp(vW.Balance - vW.InitialBalance, { bSign: true })} since open)
+              ({formatRp(vW.Balance - vW.InitialBalance, { bSign: true })} {t('sinceOpen')}
             </span>
           )}
-          {vW.Type === 'CREDIT' && vW.CreditLimit !== null && ` · limit ${formatRp(vW.CreditLimit)}`}
-          {vW.Type === 'CREDIT' && vW.DueDay && ` · due day ${vW.DueDay}`}
+          {vW.Type === 'CREDIT' && vW.CreditLimit !== null && t('limitV1', { v1: formatRp(vW.CreditLimit) })}
+          {vW.Type === 'CREDIT' && vW.DueDay && t('dueDayDueday', { dueDay: vW.DueDay })}
         </p>
       </div>
       <span className="text-right">
         <span className={`block font-semibold ${vW.Balance < 0 ? 'text-danger' : 'text-ink'}`}>{formatRp(vW.Balance)}</span>
         {vW.Reserved !== 0 && (
           <span className={`block text-xs ${vW.Free < 0 ? 'text-danger' : 'text-muted'}`}>
-            {formatRp(vW.Reserved)} for goals · free {formatRp(vW.Free)}
+            {formatRp(vW.Reserved)} {t('forGoalsFree')} {formatRp(vW.Free)}
           </span>
         )}
       </span>
@@ -73,15 +74,15 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           {vW.Status === 'ACTIVE' ? (
             <>
               <button type="button" onClick={onEdit} className="text-link hover:underline">
-                Edit
+                {t('edit')}
               </button>
               <button type="button" onClick={onArchive} className="text-muted hover:underline">
-                Archive
+                {t('archive')}
               </button>
             </>
           ) : (
             <button type="button" onClick={onRestore} className="text-link hover:underline">
-              Restore
+              {t('restore')}
             </button>
           )}
         </div>
@@ -106,7 +107,7 @@ export default function WalletsPage() {
   async function changeStatus(vW, sAction) {
     try {
       await apiFetch(`/wallets/${vW.WalletId}/${sAction}`, { sMethod: 'POST' })
-      toast.success(sAction === 'archive' ? `${vW.Name} archived` : `${vW.Name} restored`)
+      toast.success(sAction === 'archive' ? t('nameArchived', { name: vW.Name }) : t('nameRestored', { name: vW.Name }))
       load()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -114,7 +115,7 @@ export default function WalletsPage() {
   }
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-muted">Loading wallets…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loadingWallets')}</p>
 
   const onSaved = () => {
     setEditing(null)
@@ -125,35 +126,35 @@ export default function WalletsPage() {
     <div className="page">
       {!vData.GoLive && (
         <div className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
-          Set the go-live date first in{' '}
+          {t('setTheGoLiveDateFirst2')}{' '}
           <Link to="/settings" className="font-semibold underline">
-            Users &amp; Settings → Initial Setup
+            {t('usersSettingsInitialSetup')}
           </Link>
-          . Wallets open on that date.
+          {t('walletsOpenOnThatDate')}
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SummaryCard sTitle="My money" vSummary={vData.MySummary} />
-        {vData.Partner.Name && <SummaryCard sTitle={`${vData.Partner.Name}'s money`} vSummary={vData.Partner.Summary} />}
+        <SummaryCard sTitle={t('myMoney')} vSummary={vData.MySummary} />
+        {vData.Partner.Name && <SummaryCard sTitle={t('nameSMoney', { name: vData.Partner.Name })} vSummary={vData.Partner.Summary} />}
       </div>
 
       <Collapsible
-        sTitle="My Wallets"
-        sSub={`${vData.Mine.length} wallet(s)`}
+        sTitle={t('myWallets2')}
+        sSub={t('lengthWalletS', { length: vData.Mine.length })}
         bForceOpen={vEditing !== null}
         aside={
           vData.GoLive &&
           vEditing === null && (
             <button type="button" onClick={() => setEditing('new')} className="btn btn-primary btn-sm">
-              + Add wallet
+              {t('addWallet2')}
             </button>
           )
         }
       >
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={bArchived} onChange={(e) => setArchived(e.target.checked)} />
-          Show archived
+          {t('showArchived')}
         </label>
 
         {vEditing === 'new' && (
@@ -169,7 +170,7 @@ export default function WalletsPage() {
         )}
 
         {vData.Mine.length === 0 && vEditing !== 'new' && (
-          <p className="mt-3 text-sm text-muted">No wallets yet. Add your bank accounts, e-wallets, cash and credit cards.</p>
+          <p className="mt-3 text-sm text-muted">{t('noWalletsYetAddYourBank')}</p>
         )}
         <PagedList
           aItems={vData.Mine}
@@ -209,11 +210,11 @@ export default function WalletsPage() {
       </Collapsible>
 
       {vData.Partner.Name && (
-        <Collapsible sTitle={`${vData.Partner.Name}'s Wallets`} sSub={`View only · ${vData.Partner.Wallets.length} wallet(s)`}>
+        <Collapsible sTitle={t('nameSWallets', { name: vData.Partner.Name })} sSub={t('viewOnlyLengthWalletS', { length: vData.Partner.Wallets.length })}>
           <PagedList
             aItems={vData.Partner.Wallets}
             sTag="ul"
-            sEmpty="No wallets yet."
+            sEmpty={t('noWalletsYet')}
             className="divide-y divide-line"
             renderItem={(vW) => <WalletRow key={vW.WalletId} vW={vW} />}
           />

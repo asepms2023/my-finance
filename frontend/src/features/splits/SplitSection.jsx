@@ -12,6 +12,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitBalanceBanner from './SplitBalanceBanner.jsx'
 import SplitForm from './SplitForm.jsx'
+import { t } from '../../i18n/index.js'
 
 const vSTATE_CLS = {
   WAITING: 'bg-warning-soft text-warning',
@@ -22,21 +23,21 @@ const vSTATE_CLS = {
   VOID: 'bg-sunken text-muted',
 }
 const aFILTERS = [
-  ['ALL', 'All'],
-  ['ACTION', 'Needs action'],
-  ['DONE', 'Settled'],
-  ['REJECTED', 'Rejected / skipped'],
-  ['VOID', 'Void'],
+  ['ALL', t('all')],
+  ['ACTION', t('needsAction')],
+  ['DONE', t('settled')],
+  ['REJECTED', t('rejectedSkipped')],
+  ['VOID', t('void')],
 ]
 
 function stateLabel(v) {
   const sOther = v.IsMine ? v.Partner : v.Creator
-  if (v.State === 'WAITING') return v.IsMine ? `waiting for ${v.Partner} to confirm` : 'waiting for you to confirm'
-  if (v.State === 'UNPAID') return v.IsMine ? `${v.Partner} hasn't paid back ${formatRp(v.Unpaid)}` : `you haven't paid back ${formatRp(v.Unpaid)}`
-  if (v.State === 'REJECTED') return v.IsMine ? `rejected by ${v.Partner}` : 'rejected by you'
-  if (v.State === 'SKIPPED') return v.IsMine ? `not confirmed by ${v.Partner} before closing` : 'not confirmed before closing'
+  if (v.State === 'WAITING') return v.IsMine ? t('waitingForPartnerToConfirm', { partner: v.Partner }) : t('waitingForYouToConfirm')
+  if (v.State === 'UNPAID') return v.IsMine ? t('partnerHasnTPaidBackV2', { partner: v.Partner, v2: formatRp(v.Unpaid) }) : t('youHavenTPaidBackV1', { v1: formatRp(v.Unpaid) })
+  if (v.State === 'REJECTED') return v.IsMine ? t('rejectedByPartner', { partner: v.Partner }) : t('rejectedByYou')
+  if (v.State === 'SKIPPED') return v.IsMine ? t('notConfirmedByPartnerBeforeClosing', { partner: v.Partner }) : t('notConfirmedBeforeClosing')
   if (v.State === 'VOID') return 'void'
-  return v.Mode === 'ONEPAYS' ? 'paid back' : `confirmed by ${v.IsMine ? sOther : 'you'}`
+  return v.Mode === 'ONEPAYS' ? t('paidBack') : t('confirmedByV1', { v1: v.IsMine ? sOther : 'you' })
 }
 
 const fmtTime = (s) => new Date(s).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
@@ -49,7 +50,7 @@ function ReminderButton({ vRem, sPartner, onDone }) {
     setBusy(true)
     try {
       await apiFetch('/splits/remind', { sMethod: 'POST' })
-      toast.success(`Reminder emailed to ${sPartner}`)
+      toast.success(t('reminderEmailedToPartner', { partner: sPartner }))
       onDone()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -61,7 +62,7 @@ function ReminderButton({ vRem, sPartner, onDone }) {
     <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted">
       {vRem.LastSent && (
         <span>
-          Last reminder {fmtTime(vRem.LastSent)} · {vRem.SentRecently}/{vRem.Max} in the last 6 hours
+          {t('lastReminder')} {fmtTime(vRem.LastSent)} · {vRem.SentRecently}/{vRem.Max} {t('inTheLast6Hours')}
         </span>
       )}
       <button
@@ -71,11 +72,11 @@ function ReminderButton({ vRem, sPartner, onDone }) {
         onClick={send}
         className="btn btn-outline btn-sm"
       >
-        ✉ {bBusy ? 'Sending…' : `Remind ${sPartner} by email`}
+        ✉ {bBusy ? t('sending') : t('remindPartnerByEmail', { partner: sPartner })}
       </button>
       {!vRem.CanRemind && vRem.Reason && (
         <span className="w-full text-right">
-          {vRem.NextAt ? `Limit reached (${vRem.Max} emails in 6 hours). You can send again at ${fmtTime(vRem.NextAt)}.` : vRem.Reason}
+          {vRem.NextAt ? t('limitReachedMaxEmailsIn6', { max: vRem.Max, v2: fmtTime(vRem.NextAt) }) : vRem.Reason}
         </span>
       )}
     </div>
@@ -93,7 +94,7 @@ function InboxRow({ v, aWallets, onDone }) {
     setBusy(true)
     try {
       await apiFetch(`/splits/${v.SplitId}/confirm`, { sMethod: 'POST', vBody: { walletId: Number(sWallet) || null } })
-      toast.success('Share confirmed')
+      toast.success(t('shareConfirmed'))
       onDone()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -105,7 +106,7 @@ function InboxRow({ v, aWallets, onDone }) {
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-medium text-danger">{v.Category}</span>
         <span className="text-xs text-muted">
-          {fmtDate(v.Date)} · from {v.Creator} · total {formatRp(v.Total)}
+          {fmtDate(v.Date)} {t('from3')} {v.Creator} {t('total2')} {formatRp(v.Total)}
           {v.Note && ` · ${v.Note}`}
         </span>
         <span className="ml-auto font-semibold text-danger">−{formatRp(v.MyShare)}</span>
@@ -118,13 +119,13 @@ function InboxRow({ v, aWallets, onDone }) {
             </option>
           ))}
         </select>
-        <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel="Reject" sConfirm="Confirm reject" sSuccess="Share rejected" onDone={onDone} />
+        <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel={t('reject')} sConfirm={t('confirmReject')} sSuccess={t('shareRejected')} onDone={onDone} />
         {bEnough ? (
           <button type="button" disabled={bBusy} onClick={confirm} className="btn btn-primary btn-sm">
-            Confirm
+            {t('confirm')}
           </button>
         ) : (
-          <span className="text-xs text-danger">Not enough in {vW.Name}. Choose another wallet.</span>
+          <span className="text-xs text-danger">{t('notEnoughIn')} {vW.Name}{t('chooseAnotherWallet')}</span>
         )}
       </div>
     </li>
@@ -142,10 +143,10 @@ function SplitRow({ v, vOptions, onDone }) {
         <span className="ml-auto font-semibold text-ink">{formatRp(v.Total)}</span>
       </div>
       <p className="text-xs text-muted">
-        {fmtDate(v.Date)} · {v.Mode === 'ONEPAYS' ? `${v.Creator} paid in full` : 'each pays own share'} · {v.Creator}{' '}
+        {fmtDate(v.Date)} · {v.Mode === 'ONEPAYS' ? t('creatorPaidInFull', { creator: v.Creator }) : t('eachPaysOwnShare2')} · {v.Creator}{' '}
         {formatRp(v.CreatorShare)} / {v.Partner} {formatRp(v.PartnerShare)}
-        {v.Wallet && ` · from ${v.Wallet}`}
-        {v.RejectReason && ` · rejected: ${v.RejectReason}`}
+        {v.Wallet && t('fromWallet2', { wallet: v.Wallet })}
+        {v.RejectReason && t('rejectedRejectreason', { rejectReason: v.RejectReason })}
         {v.Note && ` · ${v.Note}`}
       </p>
       {(v.CanEdit || v.CanReject) && (
@@ -153,12 +154,12 @@ function SplitRow({ v, vOptions, onDone }) {
           {v.CanEdit && (
             <>
               <button type="button" onClick={() => setEdit(true)} className="text-link hover:underline">
-                Edit
+                {t('edit')}
               </button>
-              <VoidAction sPath={`/splits/${v.SplitId}/void`} sSuccess="Split bill voided" onDone={onDone} />
+              <VoidAction sPath={`/splits/${v.SplitId}/void`} sSuccess={t('splitBillVoided')} onDone={onDone} />
             </>
           )}
-          {v.CanReject && <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel="Reject" sConfirm="Confirm reject" sSuccess="Share rejected" onDone={onDone} />}
+          {v.CanReject && <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel={t('reject')} sConfirm={t('confirmReject')} sSuccess={t('shareRejected')} onDone={onDone} />}
         </div>
       )}
     </li>
@@ -188,10 +189,10 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
         <Collapsible
           sTitle={
             <>
-              Split bills to confirm <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.Inbox.length}</span>
+              {t('splitBillsToConfirm')} <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.Inbox.length}</span>
             </>
           }
-          sSub="Your share of bills your partner recorded. Your wallet changes only after you confirm."
+          sSub={t('yourShareOfBillsYourPartner')}
         >
           <PagedList
             aItems={vData.Inbox}
@@ -202,7 +203,7 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
       )}
       <SplitBalanceBanner vBalance={vData.Balance} onChanged={done} />
       {bAnySplit && (
-        <Collapsible sTitle="Split bills" sSub={`${vData.Items.length} in this period`} bForceOpen={bFocus}>
+        <Collapsible sTitle={t('splitBills')} sSub={t('lengthInThisPeriod', { length: vData.Items.length })} bForceOpen={bFocus}>
           <div className="space-y-2">
             <div className="flex flex-wrap gap-1">
               {aFILTERS.map(([k, s]) => (
@@ -217,7 +218,7 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
               ))}
             </div>
             <ReminderButton vRem={vData.Reminder} sPartner={vData.Balance.PartnerName} onDone={done} />
-            {vData.Items.length === 0 && <p className="py-2 text-sm text-muted">No split bills match this filter.</p>}
+            {vData.Items.length === 0 && <p className="py-2 text-sm text-muted">{t('noSplitBillsMatchThisFilter')}</p>}
           </div>
           <PagedList
             aItems={vData.Items}

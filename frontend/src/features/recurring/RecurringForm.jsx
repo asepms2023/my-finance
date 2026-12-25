@@ -5,6 +5,7 @@ import { todayWib } from '../../shared/dates.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 const sSEL = 'input mt-1 w-full'
 
@@ -69,7 +70,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           note: vF.note,
         },
       })
-      toast.success(vTpl ? 'Saved. Changes apply from the next period' : 'Recurring item created')
+      toast.success(vTpl ? t('savedChangesApplyFromTheNext') : t('recurringItemCreated'))
       onSaved()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -79,12 +80,12 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <h4 className="font-semibold text-heading">{vTpl ? 'Edit recurring item' : 'New recurring item'}</h4>
+      <h4 className="font-semibold text-heading">{vTpl ? t('editRecurringItem') : t('newRecurringItem')}</h4>
       <div className="flex gap-2">
         {[
-          ['EXPENSE', 'Expense'],
-          ['INCOME', 'Income'],
-          ['TRANSFER', 'Transfer'],
+          ['EXPENSE', t('expense')],
+          ['INCOME', t('income2')],
+          ['TRANSFER', t('transfer')],
         ].map(([k, s]) => (
           <button
             key={k}
@@ -99,16 +100,16 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         ))}
       </div>
 
-      <FormField sLabel="Name" value={vF.note} maxLength={200} onChange={set('note')} placeholder="e.g. Salary, Electricity, WiFi" />
+      <FormField sLabel={t('name')} value={vF.note} maxLength={200} onChange={set('note')} placeholder={t('eGSalaryElectricityWifi')} />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <MoneyInput sLabel="Amount" sValue={vF.amount} onChange={set('amount')} />
-        <FormField sLabel="Day each month (1-31)" type="number" min={1} max={31} value={vF.dayOfMonth} onChange={set('dayOfMonth')} />
+        <MoneyInput sLabel={t('amount')} sValue={vF.amount} onChange={set('amount')} />
+        <FormField sLabel={t('dayEachMonth131')} type="number" min={1} max={31} value={vF.dayOfMonth} onChange={set('dayOfMonth')} />
         <label className="block">
-          <span className="text-sm font-medium text-body">Amount each month</span>
+          <span className="text-sm font-medium text-body">{t('amountEachMonth')}</span>
           <select value={vF.mode} onChange={set('mode')} className={sSEL}>
-            <option value="FLAT">Fixed (FLAT)</option>
-            <option value="ADJUSTMENT">Varies, enter when confirming (ADJUSTMENT)</option>
+            <option value="FLAT">{t('fixedFlat')}</option>
+            <option value="ADJUSTMENT">{t('variesEnterWhenConfirmingAdjustment')}</option>
           </select>
         </label>
       </div>
@@ -117,7 +118,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         <>
           <div className="flex gap-2">
             {[
-              ['SELF', 'Between my wallets'],
+              ['SELF', t('betweenMyWallets')],
               ['PARTNER', `To ${vOptions.PartnerName || 'partner'}`],
             ].map(([k, s]) => (
               <button
@@ -135,7 +136,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-medium text-body">From</span>
+              <span className="text-sm font-medium text-body">{t('from')}</span>
               <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
                 {aFrom.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
@@ -145,9 +146,9 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
               </select>
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-body">To</span>
+              <span className="text-sm font-medium text-body">{t('to')}</span>
               <select value={vF.toWalletId} onChange={set('toWalletId')} className={sSEL}>
-                <option value="" disabled>Choose…</option>
+                <option value="" disabled>{t('choose')}</option>
                 {aTo.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
                     {w.Name}
@@ -160,9 +161,9 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-sm font-medium text-body">Category</span>
+            <span className="text-sm font-medium text-body">{t('category')}</span>
             <select value={vF.categoryId} onChange={set('categoryId')} className={sSEL}>
-              <option value="" disabled>Choose…</option>
+              <option value="" disabled>{t('choose')}</option>
               {vOptions.Categories.filter((c) => c.Type === vF.type).map((c) => (
                 <option key={c.CategoryId} value={c.CategoryId}>
                   {c.Name}
@@ -171,7 +172,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
             </select>
           </label>
           <label className="block">
-            <span className="text-sm font-medium text-body">Wallet</span>
+            <span className="text-sm font-medium text-body">{t('wallet')}</span>
             <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
               {aTxnW.map((w) => (
                 <option key={w.WalletId} value={w.WalletId}>
@@ -184,16 +185,16 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField sLabel="Start date" type="date" value={vF.startDate} onChange={set('startDate')} />
-        <FormField sLabel="End date (optional)" type="date" value={vF.endDate} onChange={set('endDate')} />
+        <FormField sLabel={t('startDate')} type="date" value={vF.startDate} onChange={set('startDate')} />
+        <FormField sLabel={t('endDateOptional')} type="date" value={vF.endDate} onChange={set('endDate')} />
       </div>
 
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
-          {bBusy ? 'Saving…' : 'Save'}
+          {bBusy ? t('saving') : t('save')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

@@ -9,6 +9,7 @@ import AuthCard, { Notice, PrimaryButton } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import PasswordChecklist from '../../shared/PasswordChecklist.jsx'
 import { isPasswordValid } from '../../shared/passwordPolicy.js'
+import { t } from '../../i18n/index.js'
 
 export default function ChangePasswordPage() {
   const vNavigate = useNavigate()
@@ -40,13 +41,13 @@ export default function ChangePasswordPage() {
   const bForced = vUser?.MustChangePassword
 
   return (
-    <AuthCard sSubtitle={bForced ? 'Set your own password to continue' : 'Change password'}>
+    <AuthCard sSubtitle={bForced ? t('setYourOwnPasswordToContinue') : t('changePassword')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {bForced && (
-          <Notice sType="warn">Your partner reset your password. Please replace the temporary password now.</Notice>
+          <Notice sType="warn">{t('yourPartnerResetYourPasswordPlease')}</Notice>
         )}
         <FormField
-          sLabel={bForced ? 'Temporary password' : 'Current password'}
+          sLabel={bForced ? t('temporaryPassword') : t('currentPassword')}
           type="password"
           autoComplete="current-password"
           value={sCurrent}
@@ -55,7 +56,7 @@ export default function ChangePasswordPage() {
         />
         <div>
           <FormField
-            sLabel="New password"
+            sLabel={t('newPassword')}
             type="password"
             autoComplete="new-password"
             value={sNew}
@@ -65,25 +66,25 @@ export default function ChangePasswordPage() {
           <PasswordChecklist sPassword={sNew} />
         </div>
         <FormField
-          sLabel="Confirm new password"
+          sLabel={t('confirmNewPassword')}
           type="password"
           autoComplete="new-password"
           value={sConfirm}
           onChange={(e) => setConfirm(e.target.value)}
-          sHint={sConfirm && sConfirm !== sNew ? 'Passwords do not match' : ''}
+          sHint={sConfirm && sConfirm !== sNew ? t('passwordsDoNotMatch') : ''}
           required
         />
         <Notice>{sError}</Notice>
         <PrimaryButton bBusy={bBusy} disabled={!isPasswordValid(sNew) || sNew !== sConfirm}>
-          Save password
+          {t('savePassword')}
         </PrimaryButton>
-        <p className="text-center text-xs text-muted">Other devices will be signed out.</p>
+        <p className="text-center text-xs text-muted">{t('otherDevicesWillBeSignedOut')}</p>
         <button
           type="button"
           onClick={() => (bForced ? logout() : vNavigate(-1))}
           className="w-full text-center text-sm text-muted hover:underline"
         >
-          {bForced ? 'Sign out' : 'Cancel'}
+          {bForced ? t('signOut') : t('cancel')}
         </button>
       </form>
     </AuthCard>

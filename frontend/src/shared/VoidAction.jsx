@@ -2,8 +2,9 @@
 import { useState } from 'react'
 import { apiFetch } from './api.service.js'
 import { useToast } from './Toast.jsx'
+import { t } from '../i18n/index.js'
 
-export default function VoidAction({ sPath, sLabel = 'Void', sConfirm = 'Confirm void', sSuccess = 'Voided', onDone }) {
+export default function VoidAction({ sPath, sLabel = t('void'), sConfirm = t('confirmVoid'), sSuccess = t('voided'), onDone }) {
   const toast = useToast()
   const [bOpen, setOpen] = useState(false)
   const [sReason, setReason] = useState('')
@@ -38,7 +39,7 @@ export default function VoidAction({ sPath, sLabel = 'Void', sConfirm = 'Confirm
         value={sReason}
         maxLength={200}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Reason (required)"
+        placeholder={t('reasonRequired')}
         className="min-w-0 flex-1 input input-sm"
       />
       <button
@@ -49,7 +50,7 @@ export default function VoidAction({ sPath, sLabel = 'Void', sConfirm = 'Confirm
         {sConfirm}
       </button>
       <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted">
-        Cancel
+        {t('cancel')}
       </button>
     </form>
   )

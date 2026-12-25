@@ -10,6 +10,7 @@ import { aMENU } from './shared/menu.js'
 import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
+import { t } from './i18n/index.js'
 
 // Halaman dimuat saat dibuka (file JS per halaman) -> pembukaan pertama lebih cepat, terutama di HP
 const OverviewPage = lazy(() => import('./features/overview/OverviewPage.jsx'))
@@ -52,7 +53,7 @@ export default function App() {
             <Route
               key={vItem.sPath}
               path={vItem.sPath}
-              element={<Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>{vPAGES[vItem.sPath] ?? <PlaceholderPage sTitle={vItem.sLabel} sCode={vItem.sCode} />}</Suspense>}
+              element={<Suspense fallback={<p className="text-sm text-muted">{t('loading')}</p>}>{vPAGES[vItem.sPath] ?? <PlaceholderPage sTitle={vItem.sLabel} sCode={vItem.sCode} />}</Suspense>}
             />
           ))}
         </Route>

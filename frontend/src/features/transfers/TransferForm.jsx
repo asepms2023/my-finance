@@ -7,6 +7,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onSaved, onCancel }) {
   const toast = useToast()
@@ -58,7 +59,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           parts: vCover.aPayload,
         },
       })
-      toast.success('Transfer saved')
+      toast.success(t('transferSaved'))
       vRes.Warnings?.forEach((s) => toast.info(s))
       onSaved()
     } catch (vErr) {
@@ -72,9 +73,9 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
       <div className="flex gap-2">
         {[
-          ['SELF', 'Between my wallets'],
+          ['SELF', t('betweenMyWallets')],
           ['PARTNER', `To ${vData.PartnerName || 'partner'}`],
-          ['SETTLE', 'Pay back split bill'],
+          ['SETTLE', t('payBackSplitBill')],
         ].map(([k, s]) => (
           <button
             key={k}
@@ -92,28 +93,27 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
 
       {vForm.type === 'PARTNER' && vBalance?.Direction === 'I_OWE' && (
         <p className="rounded-lg bg-warning-soft p-2 text-xs text-warning">
-          {vBalance.Text} from split bills. If this money is to pay that back, choose{' '}
+          {vBalance.Text} {t('fromSplitBillsIfThisMoney')}{' '}
           <button
             type="button"
             className="font-semibold underline"
             onClick={() => setForm((v) => ({ ...v, type: 'SETTLE', amount: v.amount || String(vBalance.Amount) }))}
           >
-            Pay back split bill
+            {t('payBackSplitBill')}
           </button>{' '}
-          instead; a normal transfer does not reduce what you owe.
+          {t('insteadANormalTransferDoesNot')}
         </p>
       )}
       {vForm.type === 'SETTLE' && (
         <p className="text-xs text-muted">
-          Pays back split bills {vData.PartnerName} covered for you. It is not counted as a transfer to your partner, and
-          the expense was already recorded when the bill was split.
+          {t('paysBackSplitBills')} {vData.PartnerName} {t('coveredForYouItIsNot')}
         </p>
       )}
-      <MoneyInput sLabel="Amount" sValue={vForm.amount} onChange={set('amount')} autoFocus />
+      <MoneyInput sLabel={t('amount')} sValue={vForm.amount} onChange={set('amount')} autoFocus />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-sm font-medium text-body">From</span>
+          <span className="text-sm font-medium text-body">{t('from')}</span>
           <select
             value={vForm.fromWalletId}
             onChange={(e) => setForm((v) => ({ ...v, fromWalletId: e.target.value, toWalletId: '' }))}
@@ -127,17 +127,17 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           </select>
         </label>
         <label className="block">
-          <span className="text-sm font-medium text-body">To</span>
+          <span className="text-sm font-medium text-body">{t('to')}</span>
           <select
             value={vForm.toWalletId}
             onChange={set('toWalletId')}
             className="mt-1 w-full input"
           >
-            <option value="" disabled>Choose…</option>
+            <option value="" disabled>{t('choose')}</option>
             {aTargets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
                 {w.Name}
-                {w.Type === 'CREDIT' ? ' (credit card)' : ''}
+                {w.Type === 'CREDIT' ? t('creditCard2') : ''}
                 {w.Balance !== undefined ? ` (${formatRp(w.Balance)})` : ''}
               </option>
             ))}
@@ -146,21 +146,21 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
       </div>
       {vTarget?.Type === 'CREDIT' && vTarget.Balance < 0 && (
         <p className="text-xs text-muted">
-          Card bill: <b>{formatRp(-vTarget.Balance)}</b>.{' '}
+          {t('cardBill')} <b>{formatRp(-vTarget.Balance)}</b>.{' '}
           <button
             type="button"
             className="text-link underline"
             onClick={() => setForm((v) => ({ ...v, amount: String(-vTarget.Balance) }))}
           >
-            Pay full bill
+            {t('payFullBill')}
           </button>
         </p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <MoneyInput sLabel="Fee (optional)" sValue={vForm.fee} onChange={set('fee')} sHint="e.g. BI-FAST 2.500" />
-        <FormField sLabel="Date" type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
-        <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
+        <MoneyInput sLabel={t('feeOptional')} sValue={vForm.fee} onChange={set('fee')} sHint={t('eGBiFast2500')} />
+        <FormField sLabel={t('date')} type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
+        <FormField sLabel={t('noteOptional')} value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
 
       {vCover.node}
@@ -172,11 +172,11 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
             disabled={bBusy}
             className="btn btn-primary"
           >
-            {bBusy ? 'Saving…' : 'Save'}
+            {bBusy ? t('saving') : t('save')}
           </button>
         )}
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

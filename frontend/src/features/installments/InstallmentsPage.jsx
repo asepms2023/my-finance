@@ -16,6 +16,7 @@ import BillRow from './BillRow.jsx'
 import ContractCard from './ContractCard.jsx'
 import ContractForm from './ContractForm.jsx'
 import Segmented from '../../shared/Segmented.jsx'
+import { t } from '../../i18n/index.js'
 
 function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
   return (
@@ -53,7 +54,7 @@ export default function InstallmentsPage() {
   useFocusTarget(Boolean(vBills && vContracts && vOptions))
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-muted">Loading…</p>
+  if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-muted">{t('loading')}</p>
 
   const bMine = vBills.Owner === 'me'
   // Filter: cari provider + status tagihan
@@ -72,37 +73,37 @@ export default function InstallmentsPage() {
     <div className="page">
       {!vOptions.GoLive && (
         <Notice sType="warn">
-          Set the go-live date first (
+          {t('setTheGoLiveDateFirst')}
           <Link to="/settings" className="underline">
-            Initial Setup
+            {t('initialSetup')}
           </Link>
           ).
         </Notice>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented aOptions={[['bills', 'Bills'], ['contracts', 'Contracts']]} sValue={sTab} onChange={(k) => setTab(k)} />
+        <Segmented aOptions={[['bills', t('bills')], ['contracts', t('contracts')]]} sValue={sTab} onChange={(k) => setTab(k)} />
         {vBills.PartnerName && (
-          <Segmented aOptions={[['me', 'Me'], ['partner', vBills.PartnerName]]} sValue={sOwner} onChange={(k) => (setOwner(k), setAdding(false))} />
+          <Segmented aOptions={[['me', t('me')], ['partner', vBills.PartnerName]]} sValue={sOwner} onChange={(k) => (setOwner(k), setAdding(false))} />
         )}
         {sTab === 'bills' && <PeriodSelect aPeriods={vBills.Periods} sValue={vBills.Period} onChange={setPeriod} />}
         {sTab === 'contracts' && (
           <label className="flex items-center gap-1 text-sm text-muted">
-            <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> Show closed
+            <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> {t('showClosed')}
           </label>
         )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card
-          sLabel="Bills counted this period"
+          sLabel={t('billsCountedThisPeriod')}
           sValue={formatRp(vS.DebtPlan)}
-          sHint="early payments count when paid; buffer for varying bills"
+          sHint={t('earlyPaymentsCountWhenPaidBuffer')}
         />
-        <Card sLabel="Still to pay (shown)" sValue={formatRp(vS.Unpaid)} sCls="text-warning" />
-        <Card sLabel="Total installment debt" sValue={formatRp(vS.DebtOutstanding)} sCls="text-danger" />
+        <Card sLabel={t('stillToPayShown')} sValue={formatRp(vS.Unpaid)} sCls="text-warning" />
+        <Card sLabel={t('totalInstallmentDebt')} sValue={formatRp(vS.DebtOutstanding)} sCls="text-danger" />
         <Card
-          sLabel="Overdue / due ≤3 days"
+          sLabel={t('overdueDue3Days')}
           sValue={`${vS.Overdue} / ${vS.DueSoon}`}
           sCls={vS.Overdue > 0 ? 'text-danger' : 'text-heading'}
         />
@@ -110,42 +111,41 @@ export default function InstallmentsPage() {
 
       {sTab === 'bills' && (
         <Collapsible
-          sTitle={bMine ? 'My bills' : `${vBills.PartnerName}'s bills (view only)`}
-          sSub={`${vBills.Bills.length} bill(s)`}
+          sTitle={bMine ? t('myBills') : t('partnernameSBillsViewOnly', { partnerName: vBills.PartnerName })}
+          sSub={t('lengthBillS', { length: vBills.Bills.length })}
           bForceOpen={bFocus}
         >
           <p className="text-xs text-muted">
-            Confirm sets this month&apos;s amount (counted as expense). Pay takes money from your wallet. Unpaid bills from
-            earlier periods stay here until paid.
+            {t('confirmSetsThisMonthSAmount')}
           </p>
           {vBills.Bills.length > 0 && (
             <FilterBar
               sText={sText}
               onText={setText}
-              sPlaceholder="Search provider (e.g. Blibli)"
+              sPlaceholder={t('searchProviderEGBlibli')}
               nShown={aBills.length}
               nTotal={vBills.Bills.length}
               aSelects={[
                 {
                   sKey: 'status',
-                  sLabel: 'Status',
+                  sLabel: t('status'),
                   sValue: sBillStat,
                   onChange: setBillStat,
                   aOptions: [
-                    ['UNPAID', 'Not paid yet'],
-                    ['OVERDUE', 'Overdue'],
-                    ['DUESOON', 'Due soon'],
-                    ['PAID', 'Paid'],
+                    ['UNPAID', t('notPaidYet')],
+                    ['OVERDUE', t('overdue')],
+                    ['DUESOON', t('dueSoon')],
+                    ['PAID', t('paid')],
                   ],
                 },
               ]}
             />
           )}
-          {vBills.Bills.length > 0 && aBills.length === 0 && <p className="mt-3 text-sm text-muted">No bills match the filter.</p>}
+          {vBills.Bills.length > 0 && aBills.length === 0 && <p className="mt-3 text-sm text-muted">{t('noBillsMatchTheFilter')}</p>}
           <PagedList
             aItems={aBills}
             sTag="ul"
-            sEmpty="No bills in this period."
+            sEmpty={t('noBillsInThisPeriod')}
             sResetKey={`${sOwner}-${vBills.Period}`}
             bStartAll={bFocus}
             className="mt-2 divide-y divide-line"
@@ -156,32 +156,31 @@ export default function InstallmentsPage() {
 
       {sTab === 'contracts' && (
         <Collapsible
-          sTitle={bMine ? 'My installments' : `${vContracts.PartnerName}'s installments (view only)`}
-          sSub={`${vContracts.Contracts.length} installment(s)`}
+          sTitle={bMine ? t('myInstallments') : t('partnernameSInstallmentsViewOnly', { partnerName: vContracts.PartnerName })}
+          sSub={t('lengthInstallmentS', { length: vContracts.Contracts.length })}
           bForceOpen={bAdding}
           aside={
             bMine &&
             vOptions.GoLive &&
             !bAdding && (
               <button type="button" onClick={() => setAdding(true)} className="btn btn-primary btn-sm">
-                + Add installment
+                {t('addInstallment2')}
               </button>
             )
           }
         >
           <p className="mb-3 text-xs text-muted">
-            PayLater, loans and card installments. Normal credit card spending is recorded as expenses from the credit card
-            wallet, not here.
+            {t('paylaterLoansAndCardInstallmentsNormal')}
           </p>
           {bAdding && (
             <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />
           )}
-          {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-muted">No installments.</p>}
+          {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-muted">{t('noInstallments')}</p>}
           {vContracts.Contracts.length > 0 && (
             <FilterBar
               sText={sText}
               onText={setText}
-              sPlaceholder="Search provider (e.g. BAF)"
+              sPlaceholder={t('searchProviderEGBaf')}
               nShown={aContracts.length}
               nTotal={vContracts.Contracts.length}
             />

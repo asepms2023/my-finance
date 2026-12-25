@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { rp } from './chartFormat.js'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { initials } from '../../shared/initials.js'
+import { sLOCALE, t } from '../../i18n/index.js'
 
 function Line({ sLabel, nValue, sSign = '', bTotal }) {
   return (
@@ -18,7 +19,7 @@ function Line({ sLabel, nValue, sSign = '', bTotal }) {
 
 // Perubahan total uang: M-1 = tanggal yang sama bulan lalu (angka utama); D-1 & D-7 info kecil.
 // Arahkan kursor (laptop) / ketuk (HP) untuk melihat tanggal pembanding.
-const fmtShort = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+const fmtShort = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString(sLOCALE, { day: '2-digit', month: 'short' })
 
 function Delta({ v, sLabel, bPct }) {
   const n = Number(v.Amount)
@@ -26,8 +27,8 @@ function Delta({ v, sLabel, bPct }) {
   return (
     <span className={sCls}>
       {n > 0 ? '▲' : n < 0 ? '▼' : '='} {rp(Math.abs(n))}
-      {bPct && v.Pct != null && ` (${Number(v.Pct) > 0 ? '+' : ''}${v.Pct}%)`} vs{' '}
-      <InfoTip sTitle={`${sLabel}: compared with ${fmtShort(v.Date)}`} aLines={[`Change of your total money since ${fmtShort(v.Date)}.`]}>
+      {bPct && v.Pct != null && ` (${Number(v.Pct) > 0 ? '+' : ''}${v.Pct}%)`} {t('vs')}{' '}
+      <InfoTip sTitle={t('labelComparedWithV2', { label: sLabel, v2: fmtShort(v.Date) })} aLines={[t('changeOfYourTotalMoneySince', { v1: fmtShort(v.Date) })]}>
         {sLabel}
       </InfoTip>
     </span>
@@ -41,10 +42,10 @@ function ChangeLines({ c }) {
     <div className="mt-0.5 space-y-0.5 text-xs">
       {c.M1 ? (
         <p>
-          <Delta v={c.M1} sLabel="M-1" bPct />
+          <Delta v={c.M1} sLabel={t('m1')} bPct />
         </p>
       ) : (
-        <p className="text-faint">M-1 shows one month after go-live</p>
+        <p className="text-faint">{t('m1ShowsOneMonthAfter')}</p>
       )}
       {aShort.length > 0 && (
         <p className="flex flex-wrap gap-x-2 opacity-80">
@@ -60,7 +61,7 @@ function ChangeLines({ c }) {
 // dana darurat (milik saya / berdua) – target N bulan pengeluaran wajib
 function EmergencyBox({ sTitle, v, sBar = 'bg-accent' }) {
   if (!v) return null
-  if (v.Status === 'NO_DATA') return <p className="rounded-xl bg-sunken p-3 text-xs text-muted">{sTitle}: needs 1 complete period of data.</p>
+  if (v.Status === 'NO_DATA') return <p className="rounded-xl bg-sunken p-3 text-xs text-muted">{sTitle}{t('needs1CompletePeriodOfData')}</p>
   const nMonths = v.Months != null ? Number(v.Months) : null
   const nGoal = v.TargetMonths || 6
   const bOk = v.Status === 'OK'
@@ -72,7 +73,7 @@ function EmergencyBox({ sTitle, v, sBar = 'bg-accent' }) {
         <span>
           <b className="text-ink">{rp(v.Balance)}</b> / {rp(v.Target)} ·{' '}
           <span className={bOk ? 'text-success' : 'text-warning'}>
-            {sMonths} of {nGoal} mo
+            {sMonths} {t('of')} {nGoal} {t('mo')}
           </span>
         </span>
       </p>
@@ -80,10 +81,10 @@ function EmergencyBox({ sTitle, v, sBar = 'bg-accent' }) {
         <div className={`h-full rounded-full ${bOk ? 'bg-success' : sBar}`} style={{ width: `${Math.min(100, ((nMonths ?? 0) / nGoal) * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs text-faint">
-        {v.Gap > 0 && `short ${rp(v.Gap)} · `}
-        {v.Monthly != null && `1 month = ${rp(v.Monthly)} (spending + installments) · `}
+        {v.Gap > 0 && t('shortV1', { v1: rp(v.Gap) })}
+        {v.Monthly != null && t('n1MonthV1SpendingInstallments', { v1: rp(v.Monthly) })}
         <Link to="/savings" className="link">
-          Savings Goals
+          {t('savingsGoals')}
         </Link>
       </p>
     </div>
@@ -94,11 +95,11 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
   return (
     <section className="card card-pad">
       <p className="eyebrow">
-        Our money <span className="font-normal tracking-normal normal-case">· today vs a month ago</span>
+        {t('ourMoney')} <span className="font-normal tracking-normal normal-case">{t('todayVsAMonthAgo')}</span>
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="tile col-span-2 lg:col-span-1">
-          <p className="text-xs text-muted">Total Kita</p>
+          <p className="text-xs text-muted">{t('totalKita')}</p>
           <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{rp(m.TotalKita)}</p>
           <ChangeLines c={m.Change} />
         </div>
@@ -111,31 +112,31 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
             <p className="mt-1 text-lg font-bold tracking-tight text-ink">{rp(p.Total)}</p>
             {p.Change && (
               <p className="text-xs">
-                <Delta v={p.Change} sLabel="M-1" />
+                <Delta v={p.Change} sLabel={t('m1')} />
               </p>
             )}
-            {p.Debt > 0 && <p className="text-xs text-muted">net {rp(p.Net)}</p>}
+            {p.Debt > 0 && <p className="text-xs text-muted">{t('net3')} {rp(p.Net)}</p>}
           </div>
         ))}
         <div className="tile">
-          <p className="text-xs text-muted">Net Kita</p>
+          <p className="text-xs text-muted">{t('netKita')}</p>
           <p className={`mt-1 text-lg font-bold tracking-tight ${Number(m.NetKita) < 0 ? 'text-danger' : 'text-ink'}`}>{rp(m.NetKita)}</p>
-          <p className="text-xs text-muted">after installments &amp; card bills</p>
+          <p className="text-xs text-muted">{t('afterInstallmentsCardBills')}</p>
         </div>
       </div>
 
       <div className="mt-5 grid gap-6 text-sm lg:grid-cols-2">
         <div>
-          <p className="mb-1 text-xs font-semibold text-body">My free cash</p>
-          <Line sLabel="My wallets" nValue={m.Mine.Wallets} />
-          <Line sLabel="kept for savings goals" nValue={m.Mine.Goals} sSign="− " />
-          <Line sLabel="installment bills due this period" nValue={m.Mine.Bills} sSign="− " />
-          {m.Mine.CardDebt > 0 && <Line sLabel="credit card bills" nValue={m.Mine.CardDebt} sSign="− " />}
-          <Line sLabel="Free cash" nValue={m.Mine.FreeCash} bTotal />
+          <p className="mb-1 text-xs font-semibold text-body">{t('myFreeCash')}</p>
+          <Line sLabel={t('myWallets')} nValue={m.Mine.Wallets} />
+          <Line sLabel={t('keptForSavingsGoals2')} nValue={m.Mine.Goals} sSign="− " />
+          <Line sLabel={t('installmentBillsDueThisPeriod2')} nValue={m.Mine.Bills} sSign="− " />
+          {m.Mine.CardDebt > 0 && <Line sLabel={t('creditCardBills2')} nValue={m.Mine.CardDebt} sSign="− " />}
+          <Line sLabel={t('freeCash')} nValue={m.Mine.FreeCash} bTotal />
         </div>
         <div className="space-y-4">
-          <EmergencyBox sTitle="My emergency fund" v={vEF} />
-          {vEFKita && <EmergencyBox sTitle="Our emergency fund" v={vEFKita} sBar="bg-brand-blue" />}
+          <EmergencyBox sTitle={t('myEmergencyFund')} v={vEF} />
+          {vEFKita && <EmergencyBox sTitle={t('ourEmergencyFund')} v={vEFKita} sBar="bg-brand-blue" />}
         </div>
       </div>
     </section>

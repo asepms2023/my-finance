@@ -7,6 +7,7 @@
 // =========================
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
+import { t } from '../i18n/index.js'
 
 export function Chevron({ bOpen }) {
   return <Icon sName="chevron-right" className={`h-4 w-4 text-faint transition-transform ${bOpen ? 'rotate-90' : ''}`} />
@@ -64,11 +65,11 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
     nTotal > aSIZES[0] ? (
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-xs">
         <button type="button" onClick={() => (setAll(!bAll), setPage(0))} className="font-semibold text-link hover:underline">
-          {bAll ? 'Show less' : `Show more (${nTotal})`}
+          {bAll ? t('showLess') : t('showMoreTotal', { total: nTotal })}
         </button>
         {!bAll && (
-          <div className="flex items-center gap-1 text-muted" role="group" aria-label="Rows per page">
-            <span>Rows</span>
+          <div className="flex items-center gap-1 text-muted" role="group" aria-label={t('rowsPerPage')}>
+            <span>{t('rows2')}</span>
             {aSIZES.map((n) => (
               <button
                 key={n}
@@ -88,19 +89,19 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
               type="button"
               onClick={() => setPage(nCur - 1)}
               disabled={nCur === 0}
-              aria-label="Previous"
+              aria-label={t('previous')}
               className="btn btn-sm"
             >
               ‹
             </button>
             <span className="px-1 tabular-nums">
-              {nFrom}–{nTo} of {nTotal}
+              {nFrom}–{nTo} {t('of')} {nTotal}
             </span>
             <button
               type="button"
               onClick={() => setPage(nCur + 1)}
               disabled={nCur >= nPages - 1}
-              aria-label="Next"
+              aria-label={t('next')}
               className="btn btn-sm"
             >
               ›

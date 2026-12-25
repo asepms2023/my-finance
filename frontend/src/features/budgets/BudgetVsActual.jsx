@@ -11,6 +11,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
+import { sLOCALE, t } from '../../i18n/index.js'
 
 const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
@@ -25,24 +26,24 @@ const nRow2 = 'top-[29px]'
 const sSELECT = 'input input-xs'
 
 const shortCode = (sCode) =>
-  new Date(`${sCode}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })
+  new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
 // nominal ringkas tanpa "Rp" supaya tabel tidak terlalu lebar
 const num = (v) => (v === null || v === undefined ? '–' : formatRp(v).replace('Rp ', ''))
-const fmtDay = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const fmtDay = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString(sLOCALE, { day: 'numeric', month: 'short' })
 
 // Baris ringkasan: [kunci di Sum, label, penjelasan (title)]
 const aSUM = [
-  ['Income', 'Income', 'Budget = expected income (flat, carried over). Actual = all income recorded.'],
-  ['Partner', 'To / from partner', 'Budget = average of the last 3 periods. Actual = transfers recorded (+ received / − sent).'],
-  ['Installments', 'Installments', 'Budget = bills of this period (paid here + still unpaid). Actual = paid in this period.'],
-  ['Savings', 'Put into savings', 'Budget = savings target. Actual = deposited into goals.'],
-  ['Everyday', 'Everyday spending', 'Budget = spending limit (Expense Cap). Future: income ± partner − installments − savings. Actual = all categories.'],
-  ['Goals', 'Goal balance (projected)', 'Budget = your goal balance now + the savings target of each coming period (assumes every target is deposited). Actual = your goal balance now.'],
-  ['NotAssigned', 'Not assigned', 'Spending limit minus all category limits. Positive = room left (can be saved). Negative = limits are more than the cap.'],
+  ['Income', t('income2'), t('budgetExpectedIncomeFlatCarriedOver')],
+  ['Partner', t('toFromPartner'), t('budgetAverageOfTheLast3')],
+  ['Installments', t('installments'), t('budgetBillsOfThisPeriodPaid')],
+  ['Savings', t('putIntoSavings'), t('budgetSavingsTargetActualDepositedInto')],
+  ['Everyday', t('everydaySpending'), t('budgetSpendingLimitExpenseCapFuture')],
+  ['Goals', t('goalBalanceProjected'), t('budgetYourGoalBalanceNowThe')],
+  ['NotAssigned', t('notAssigned'), t('spendingLimitMinusAllCategoryLimits')],
 ]
 
 function PeriodHead({ p }) {
-  const sTitle = `${p.Label}${p.Kind === 'future' ? ' · plan only' : ''}${p.PlanSaved ? '' : ' · plan not saved (carried over)'}`
+  const sTitle = `${p.Label}${p.Kind === 'future' ? t('planOnly') : ''}${p.PlanSaved ? '' : t('planNotSavedCarriedOver')}`
   return (
     <th
       colSpan={2}
@@ -52,10 +53,10 @@ function PeriodHead({ p }) {
       title={sTitle}
     >
       {shortCode(p.Code)}
-      {p.IsCurrent && <span className="ml-1 rounded bg-info-soft px-1 text-[10px] text-link">running</span>}
-      {p.Kind === 'future' && <span className="ml-1 rounded bg-sunken px-1 text-[10px] text-muted">plan</span>}
+      {p.IsCurrent && <span className="ml-1 rounded bg-info-soft px-1 text-[10px] text-link">{t('running')}</span>}
+      {p.Kind === 'future' && <span className="ml-1 rounded bg-sunken px-1 text-[10px] text-muted">{t('plan2')}</span>}
       {p.FitCut != null && (
-        <span className="ml-1 rounded bg-warning-soft px-1 text-[10px] text-warning" title={`Category limits are more than this period's cap: flexible ones cut by ${p.FitCut}%`}>
+        <span className="ml-1 rounded bg-warning-soft px-1 text-[10px] text-warning" title={t('categoryLimitsAreMoreThanThis', { fitCut: p.FitCut })}>
           −{p.FitCut}%
         </span>
       )}
@@ -84,7 +85,7 @@ function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel' }) {
 
 function Report({ vData }) {
   const aP = vData.Periods
-  if (aP.length === 0) return <p className="mt-3 text-sm text-muted">No periods since go-live yet.</p>
+  if (aP.length === 0) return <p className="mt-3 text-sm text-muted">{t('noPeriodsSinceGoLiveYet')}</p>
   const S = vData.SumAvg || {}
   return (
     <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-line">
@@ -92,10 +93,10 @@ function Report({ vData }) {
         <thead>
           <tr>
             <th rowSpan={2} className={`${sTH} ${sCORNER} ${nRow1} align-bottom shadow-[inset_-1px_-1px_0_var(--c-line)]`}>
-              Item
+              {t('item')}
             </th>
             <th colSpan={2} className={`${sTH} ${sHEAD} ${nRow1} text-center text-body sm:left-[160px] sm:z-30 sm:shadow-[inset_-1px_0_0_var(--c-line-strong)]`}>
-              Average ({vData.AvgPeriods?.length || 0} periods)
+              {t('average')}{vData.AvgPeriods?.length || 0} {t('periods')}
             </th>
             {aP.map((p) => (
               <PeriodHead key={p.Code} p={p} />
@@ -107,13 +108,13 @@ function Report({ vData }) {
                 key={`${p.Code}b`}
                 className={`${sTH} ${sHEAD} ${nRow2} ${p.Code === 'avg' ? 'sm:left-[160px] sm:z-30' : `border-l ${p.IsCurrent ? 'border-accent' : 'border-line'}`} text-right shadow-[inset_0_-1px_0_var(--c-line)]`}
               >
-                Budget
+                {t('budget')}
               </th>,
               <th
                 key={`${p.Code}a`}
                 className={`${sTH} ${sHEAD} ${nRow2} text-right shadow-[inset_0_-1px_0_var(--c-line)] ${p.Code === 'avg' ? 'sm:left-[264px] sm:z-30 sm:shadow-[inset_-1px_-1px_0_var(--c-line-strong)]' : ''}`}
               >
-                {p.Kind === 'future' ? '' : 'Actual'}
+                {p.Kind === 'future' ? '' : t('actual')}
               </th>,
             ])}
           </tr>
@@ -161,20 +162,20 @@ function Report({ vData }) {
             <tr key={r.CategoryId}>
               <td className={`${sCAT} px-2 py-1.5 font-medium text-body`}>
                 <InfoTip
-                  sTitle={`${r.Name} · ${r.Fixed ? 'Fixed (not cut by Fit to cap)' : 'Flexible'}`}
+                  sTitle={`${r.Name} · ${r.Fixed ? t('fixedNotCutByFitTo') : t('flexible')}`}
                   aLines={[
-                    r.AvgActual != null && `Average spent (3 finished periods): ${formatRp(r.AvgActual)}`,
-                    r.AvgBudget != null && `Average limit: ${formatRp(r.AvgBudget)}`,
-                    r.Suggest != null && `Suggested limit ${formatRp(r.Suggest)}: ${r.SuggestFrom}`,
-                    r.Flag === 'tight' && 'Spent more than the limit 2 periods in a row: the limit is too tight.',
-                    r.Flag === 'loose' && 'Spent under 60% of the limit 3 periods in a row: the limit is too loose.',
-                    'Future periods: the limit is carried over, and cut proportionally if all limits are more than that period’s cap.',
+                    r.AvgActual != null && t('averageSpent3FinishedPeriodsV1', { v1: formatRp(r.AvgActual) }),
+                    r.AvgBudget != null && t('averageLimitV1', { v1: formatRp(r.AvgBudget) }),
+                    r.Suggest != null && t('suggestedLimitV1Suggestfrom', { v1: formatRp(r.Suggest), suggestFrom: r.SuggestFrom }),
+                    r.Flag === 'tight' && t('spentMoreThanTheLimit2'),
+                    r.Flag === 'loose' && t('spentUnder60OfTheLimit'),
+                    t('futurePeriodsTheLimitIsCarried'),
                   ]}
                 >
                   {r.Name}
                 </InfoTip>
-                {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">too tight</span>}
-                {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">too loose</span>}
+                {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">{t('tooTight')}</span>}
+                {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">{t('tooLoose')}</span>}
               </td>
               <Pair b={r.AvgBudget} a={r.AvgActual} bAvg />
               {r.Cells.map((c, i) => (
@@ -203,13 +204,13 @@ function Note({ vData }) {
   return (
     <p className="mt-2 text-xs text-muted">
       {p.Start ? `${shortCode(p.Code)} = ${fmtDay(p.Start)} – ${fmtDay(p.End)} · ` : ''}
-      <span className="text-danger">Red</span> = over budget · <b>plan</b> = future period (budget only) · Average = last{' '}
-      {vData.AvgPeriods?.length ? `${vData.AvgPeriods.length} finished periods (${[...vData.AvgPeriods].reverse().map(shortCode).join(', ')})` : 'finished periods (none yet)'}
-      {vData.Complete < 3 ? ', more reliable from 3' : ''}, the same whatever From–To you pick
+      <span className="text-danger">{t('red')}</span> {t('overBudget')} <b>{t('plan2')}</b> {t('futurePeriodBudgetOnlyAverageLast')}{' '}
+      {vData.AvgPeriods?.length ? t('lengthFinishedPeriodsV2', { length: vData.AvgPeriods.length, v2: [...vData.AvgPeriods].reverse().map(shortCode).join(', ') }) : t('finishedPeriodsNoneYet')}
+      {vData.Complete < 3 ? t('moreReliableFrom3') : ''}{t('theSameWhateverFromToYou')}
       {bCarried && (
         <>
           {' '}
-          · <span className="text-warning">*</span> plan carried over
+          · <span className="text-warning">*</span> {t('planCarriedOver')}
         </>
       )}
     </p>
@@ -218,18 +219,18 @@ function Note({ vData }) {
 
 // Kapan semua goal / dana darurat tercapai (bagian Anda), dari proyeksi target tabungan
 function GoalLine({ g }) {
-  if (!g) return <p className="mt-1 text-xs text-muted">No active savings goals yet: create one in Savings Goals to see when it is reached.</p>
-  const when = (sCode, bIn) => (sCode ? `${bIn ? '' : 'around '}${shortCode(sCode)}` : 'not reached (savings target is 0)')
+  if (!g) return <p className="mt-1 text-xs text-muted">{t('noActiveSavingsGoalsYetCreate')}</p>
+  const when = (sCode, bIn) => (sCode ? `${bIn ? '' : 'around '}${shortCode(sCode)}` : t('notReachedSavingsTargetIs0'))
   return (
     <p className="mt-1 text-xs text-muted">
-      Goals (your part): {formatRp(g.Balance)} of {formatRp(g.Target)} · all reached <b>{when(g.ReachBy, g.ReachInView)}</b>
+      {t('goalsYourPart')} {formatRp(g.Balance)} {t('of')} {formatRp(g.Target)} {t('allReached')} <b>{when(g.ReachBy, g.ReachInView)}</b>
       {g.EfTarget != null && (
         <>
           {' '}
-          · emergency fund {formatRp(g.EfBalance)} of {formatRp(g.EfTarget)} → <b>{when(g.EfReachBy, g.EfReachInView)}</b>
+          {t('emergencyFund')} {formatRp(g.EfBalance)} {t('of')} {formatRp(g.EfTarget)} → <b>{when(g.EfReachBy, g.EfReachInView)}</b>
         </>
       )}{' '}
-      <span className="text-faint">(if every savings target is deposited)</span>
+      <span className="text-faint">{t('ifEverySavingsTargetIsDeposited')}</span>
     </p>
   )
 }
@@ -263,16 +264,16 @@ function Body({ sOwner }) {
     <>
       {vData && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted">From</span>
-          <select value={sFrom} onChange={(e) => pick('sFrom', e.target.value)} className={sSELECT} aria-label="From period">
+          <span className="text-muted">{t('from')}</span>
+          <select value={sFrom} onChange={(e) => pick('sFrom', e.target.value)} className={sSELECT} aria-label={t('fromPeriod')}>
             {aOpt.map((o) => (
               <option key={o.Code} value={o.Code}>
                 {shortCode(o.Code)}
               </option>
             ))}
           </select>
-          <span className="text-muted">To</span>
-          <select value={sTo} onChange={(e) => pick('sTo', e.target.value)} className={sSELECT} aria-label="To period">
+          <span className="text-muted">{t('to')}</span>
+          <select value={sTo} onChange={(e) => pick('sTo', e.target.value)} className={sSELECT} aria-label={t('toPeriod')}>
             {aOpt.map((o) => (
               <option key={o.Code} value={o.Code}>
                 {shortCode(o.Code)}
@@ -281,13 +282,13 @@ function Body({ sOwner }) {
           </select>
           {vRange.sFrom && (
             <button type="button" onClick={() => setRange({ sFrom: '', sTo: '' })} className="text-link hover:underline">
-              Reset (now + 11)
+              {t('resetNow11')}
             </button>
           )}
         </div>
       )}
       {sError && <p className="mt-3 text-sm text-danger">{sError}</p>}
-      {!vData && !sError && <p className="mt-3 text-sm text-muted">Loading…</p>}
+      {!vData && !sError && <p className="mt-3 text-sm text-muted">{t('loading')}</p>}
       {vData && (
         <>
           <Note vData={vData} />
@@ -302,7 +303,7 @@ function Body({ sOwner }) {
 export default function BudgetVsActual({ sOwner }) {
   // Isi baru dimuat saat kartu dibuka (Collapsible tidak merender isi selama tertutup)
   return (
-    <Collapsible sTitle="Budget vs Actual" sSub="past, this period and the next 11 · by category" className="text-sm">
+    <Collapsible sTitle={t('budgetVsActual')} sSub={t('pastThisPeriodAndTheNext')} className="text-sm">
       <Body sOwner={sOwner} />
     </Collapsible>
   )

@@ -32,6 +32,7 @@ class GlobalIn(BaseModel):
 class AppearanceIn(BaseModel):
     theme: str = Field(default="light", max_length=10)
     accent: str = Field(default="", max_length=7)
+    lang: str | None = Field(default=None, max_length=2)
 
 
 class MeIn(BaseModel):
@@ -85,7 +86,7 @@ def get_appearance(vUser: dict = Depends(get_current_user)):
 
 @router.put("/settings/appearance")
 def put_appearance(vBody: AppearanceIn, vUser: dict = Depends(get_current_user)):
-    return _run(lambda: aps.update_appearance(get_db(), vUser, vBody.theme, vBody.accent), "Appearance saved")
+    return _run(lambda: aps.update_appearance(get_db(), vUser, vBody.theme, vBody.accent, vBody.lang), "Appearance saved")
 
 
 @router.put("/settings/go-live")

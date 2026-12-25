@@ -3,6 +3,7 @@
 // =========================
 import { useEffect } from 'react'
 import Icon from './Icon.jsx'
+import { t } from '../i18n/index.js'
 
 export default function Sheet({ sTitle, onClose, children, sWidth = 'sm:max-w-lg' }) {
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function Sheet({ sTitle, onClose, children, sWidth = 'sm:max-w-lg
       >
         <div className="mb-3 flex items-center gap-3">
           <p className="flex-1 font-semibold text-heading">{sTitle}</p>
-          <button type="button" onClick={onClose} className="icon-btn" aria-label="Close">
+          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('close')}>
             <Icon sName="close" />
           </button>
         </div>

@@ -12,6 +12,7 @@ import StorageCard from './StorageCard.jsx'
 import ArchiveCard from './ArchiveCard.jsx'
 import InitialSetup from './InitialSetup.jsx'
 import ReminderPreview from './ReminderPreview.jsx'
+import { sLOCALE, t } from '../../i18n/index.js'
 
 const aDAY_CHOICES = [7, 5, 3, 2, 1, 0]
 
@@ -23,7 +24,7 @@ function SaveBar({ bBusy }) {
         disabled={bBusy}
         className="btn btn-primary"
       >
-        {bBusy ? 'Saving…' : 'Save'}
+        {bBusy ? t('saving') : t('save')}
       </button>
     </div>
   )
@@ -54,7 +55,7 @@ function GlobalForm({ vGlobal, onSaved }) {
   const [nAutoClose, setAutoClose] = useState(vGlobal.AutoCloseDays || 3)
   const [nEF, setEF] = useState(vGlobal.EFMonths || 6)
   const [bUseHist, setUseHist] = useState(vGlobal.UseHistory !== false)
-  const vSaver = useSaver(onSaved, 'Shared settings saved')
+  const vSaver = useSaver(onSaved, t('sharedSettingsSaved'))
 
   const toggleDay = (n) => setDays((a) => (a.includes(n) ? a.filter((x) => x !== n) : [...a, n]))
 
@@ -76,27 +77,27 @@ function GlobalForm({ vGlobal, onSaved }) {
       className="space-y-4"
     >
       <FormField
-        sLabel="Period start day"
+        sLabel={t('periodStartDay')}
         type="number"
         min={1}
         max={28}
         value={nStartDay}
         onChange={(e) => setStartDay(e.target.value)}
-        sHint="Shared by both of you. Changing it recalculates the END of the current period and all later periods; past periods are not changed. Data is moved to the correct period automatically."
+        sHint={t('sharedByBothOfYouChanging')}
         required
       />
       <FormField
-        sLabel="Adjustment buffer (%)"
+        sLabel={t('adjustmentBuffer')}
         type="number"
         min={0}
         max={50}
         value={nBuffer}
         onChange={(e) => setBuffer(e.target.value)}
-        sHint="Extra reserve for bills whose amount varies (ADJUSTMENT)."
+        sHint={t('extraReserveForBillsWhoseAmount')}
         required
       />
       <label className="block text-sm">
-        <span className="font-medium text-body">Emergency fund target</span>
+        <span className="font-medium text-body">{t('emergencyFundTarget')}</span>
         <select
           value={nEF}
           onChange={(e) => setEF(e.target.value)}
@@ -104,20 +105,20 @@ function GlobalForm({ vGlobal, onSaved }) {
         >
           {[3, 6, 9, 12].map((n) => (
             <option key={n} value={n}>
-              {n} months of everyday spending + installments
+              {n} {t('monthsOfEverydaySpendingInstallments')}
             </option>
           ))}
         </select>
         <span className="mt-1 block text-xs text-muted">
-          Used by Overview, PayLater Advisor and the goal split. 6 months suits a salary that changes month to month.
+          {t('usedByOverviewPaylaterAdvisorAnd')}
         </span>
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={bPenalty} onChange={(e) => setPenalty(e.target.checked)} className="h-4 w-4" />
-        Carry last period&apos;s overspending into this period (lowers the spending limit until it is made up)
+        {t('carryLastPeriodSOverspendingInto')}
       </label>
       <div>
-        <span className="text-sm font-medium text-body">Due-date email reminders (days before)</span>
+        <span className="text-sm font-medium text-body">{t('dueDateEmailRemindersDaysBefore')}</span>
         <div className="mt-2 flex flex-wrap gap-2">
           {aDAY_CHOICES.map((n) => (
             <button
@@ -128,17 +129,16 @@ function GlobalForm({ vGlobal, onSaved }) {
                 aDays.includes(n) ? 'border-accent bg-accent text-white' : 'border-line-strong text-muted'
               }`}
             >
-              {n === 0 ? 'Due day' : `H-${n}`}
+              {n === 0 ? t('dueDay2') : `H-${n}`}
             </button>
           ))}
         </div>
         <p className="mt-1 text-xs text-muted">
-          Each bill is emailed once per chosen day (choose only H-3 = one email per bill). All reminders of a day come in one
-          email at 07:00.
+          {t('eachBillIsEmailedOncePer')}
         </p>
       </div>
       <div>
-        <span className="text-sm font-medium text-body">Close the period automatically</span>
+        <span className="text-sm font-medium text-body">{t('closeThePeriodAutomatically')}</span>
         <div className="mt-2 flex flex-wrap gap-2">
           {[3, 7].map((n) => (
             <button
@@ -149,22 +149,21 @@ function GlobalForm({ vGlobal, onSaved }) {
                 nAutoClose === n ? 'border-accent bg-accent text-white' : 'border-line-strong text-muted'
               }`}
             >
-              {n} days after it ends
+              {n} {t('daysAfterItEnds')}
             </button>
           ))}
         </div>
         <p className="mt-1 text-xs text-muted">
-          If nobody closes a period, it is closed on day {nAutoClose + 1} after it ends (e.g. a period ending on 23 Dec closes on{' '}
-          {23 + nAutoClose + 1} Dec at 07:00). You can reopen it with one click to correct.
+          {t('ifNobodyClosesAPeriodIt')} {nAutoClose + 1} {t('afterItEndsEGA')}{' '}
+          {23 + nAutoClose + 1} {t('decAt0700YouCan')}
         </p>
       </div>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={bUseHist} onChange={(e) => setUseHist(e.target.checked)} className="mt-0.5 h-4 w-4" />
         <span>
-          Use the pre-go-live summary in averages
+          {t('useThePreGoLiveSummary')}
           <span className="block text-xs text-muted">
-            Off: averages (PayLater Advisor, Smart Savings, emergency fund) use only periods recorded in the app: 1 period,
-            then 2, then the last 3. Turn off if the summary was only a rough guess.
+            {t('offAveragesPaylaterAdvisorSmartSavings')}
           </span>
         </span>
       </label>
@@ -176,7 +175,7 @@ function GlobalForm({ vGlobal, onSaved }) {
 function MeForm({ vMe, onSaved }) {
   const [nPayDay, setPayDay] = useState(vMe.PayDay)
   const [bNotif, setNotif] = useState(vMe.NotifEmail)
-  const vSaver = useSaver(onSaved, 'Your preferences saved')
+  const vSaver = useSaver(onSaved, t('yourPreferencesSaved'))
   return (
     <form
       onSubmit={(e) => {
@@ -187,18 +186,18 @@ function MeForm({ vMe, onSaved }) {
       className="space-y-4"
     >
       <FormField
-        sLabel="Latest payday (1-31)"
+        sLabel={t('latestPayday131')}
         type="number"
         min={1}
         max={31}
         value={nPayDay}
         onChange={(e) => setPayDay(e.target.value)}
-        sHint="Use the LATEST date your salary can arrive (e.g. 28 if it is paid on the 26th-28th)."
+        sHint={t('useTheLatestDateYourSalary')}
         required
       />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={bNotif} onChange={(e) => setNotif(e.target.checked)} className="h-4 w-4" />
-        Send me due-date reminder emails
+        {t('sendMeDueDateReminderEmails')}
       </label>
       <SaveBar {...vSaver} />
     </form>
@@ -207,14 +206,14 @@ function MeForm({ vMe, onSaved }) {
 
 function GoLiveForm({ vGlobal, aOptions, onSaved }) {
   const [sCode, setCode] = useState(aOptions.find((v) => v.Start === vGlobal.GoLive)?.Code ?? '')
-  const vSaver = useSaver(onSaved, 'Go-live date saved')
+  const vSaver = useSaver(onSaved, t('goLiveDateSaved'))
 
   if (vGlobal.SetupDone) {
-    return <p className="text-sm text-muted">Go-live date: <b>{vGlobal.GoLive}</b> (Initial Setup finished).</p>
+    return <p className="text-sm text-muted">{t('goLiveDate')} <b>{vGlobal.GoLive}</b> {t('initialSetupFinished')}</p>
   }
   const vSel = aOptions.find((v) => v.Code === sCode)
   const fmt = (s) =>
-    new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    new Date(`${s}T00:00:00`).toLocaleDateString(sLOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
 
   return (
     <form
@@ -226,12 +225,11 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
       className="space-y-3"
     >
       <p className="text-sm text-muted">
-        The first period recorded in full. Daily transactions dated before this are rejected; earlier months are
-        entered only as summaries in Initial Setup.
+        {t('theFirstPeriodRecordedInFull')}
       </p>
       {vGlobal.GoLive && !vSel && (
         <p className="text-sm text-muted">
-          Current go-live: <b>{fmt(vGlobal.GoLive)}</b>
+          {t('currentGoLive')} <b>{fmt(vGlobal.GoLive)}</b>
         </p>
       )}
       <select
@@ -239,18 +237,17 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
         onChange={(e) => setCode(e.target.value)}
         className="w-full input"
       >
-        <option value="" disabled>Choose go-live date…</option>
+        <option value="" disabled>{t('chooseGoLiveDate')}</option>
         {aOptions.map((v) => (
           <option key={v.Code} value={v.Code}>
-            {fmt(v.Start)} — period {v.Label}
-            {v.Started ? ' (already started)' : ''}
+            {fmt(v.Start)} {t('period4')} {v.Label}
+            {v.Started ? t('alreadyStarted') : ''}
           </option>
         ))}
       </select>
       {vSel?.Started && (
         <p className="text-xs text-warning">
-          This period already started on {fmt(vSel.Start)}: you must record every transaction since that date, and opening
-          balances must be the balances on that date.
+          {t('thisPeriodAlreadyStartedOn')} {fmt(vSel.Start)}{t('youMustRecordEveryTransactionSince')}
         </p>
       )}
       <SaveBar {...vSaver} />
@@ -273,13 +270,13 @@ export default function AppSettings({ Section }) {
   }
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-muted">Loading settings…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loadingSettings')}</p>
 
   return (
     <>
       {/* Initial Setup hanya tampil sebelum selesai; sesudahnya tinggal "Pre-go-live summary" di bagian bawah */}
       {!vData.Global.SetupDone && (
-        <Section sTitle="Initial Setup">
+        <Section sTitle={t('initialSetup')}>
           <InitialSetup
             nVersion={nVersion}
             GoLiveForm={
@@ -288,30 +285,30 @@ export default function AppSettings({ Section }) {
           />
         </Section>
       )}
-      <Section sTitle="My Preferences">
+      <Section sTitle={t('myPreferences')}>
         <MeForm key={`m${nVersion}`} vMe={vData.Me} onSaved={onSaved} />
       </Section>
-      <Section sTitle="Shared Settings (both of you)">
+      <Section sTitle={t('sharedSettingsBothOfYou')}>
         <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} />
       </Section>
-      <Section sTitle="Categories">
+      <Section sTitle={t('categories')}>
         <CategoryManager />
       </Section>
-      <Section sTitle="Email reminders: today">
+      <Section sTitle={t('emailRemindersToday')}>
         <ReminderPreview nVersion={nVersion} />
       </Section>
-      <Section sTitle="Export to Excel">
+      <Section sTitle={t('exportToExcel')}>
         <ExportExcel />
       </Section>
       {vData.Global.SetupDone && (
-        <Section sTitle="Pre-go-live summary">
+        <Section sTitle={t('preGoLiveSummary')}>
           <InitialSetup nVersion={nVersion} GoLiveForm={null} bSummaryOnly bUseHistory={vData.Global.UseHistory} />
         </Section>
       )}
-      <Section sTitle="Storage">
+      <Section sTitle={t('storage')}>
         <StorageCard />
       </Section>
-      <Section sTitle="Free up space (archive old data)">
+      <Section sTitle={t('freeUpSpaceArchiveOldData')}>
         <ArchiveCard />
       </Section>
     </>

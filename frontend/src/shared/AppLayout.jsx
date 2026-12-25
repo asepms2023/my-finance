@@ -9,12 +9,14 @@ import { apiFetch } from './api.service.js'
 import { useAuth } from './AuthContext.jsx'
 import { fmtDate } from './dates.js'
 import Icon from './Icon.jsx'
+import LangToggle from './LangToggle.jsx'
 import { initials } from './initials.js'
 import Logo from './Logo.jsx'
 import { aMENU, aMENU_GROUPS } from './menu.js'
 import StudioBadge from './StudioBadge.jsx'
 import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
+import { t } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
 
@@ -88,7 +90,8 @@ function SideMenu({ vUser, onPick, onLogout }) {
             <span className="block truncate text-sm font-semibold text-white">{vUser?.DisplayName}</span>
             <span className="block truncate text-[11px] text-nav-muted">@{vUser?.Username}</span>
           </span>
-          <button type="button" onClick={onLogout} title="Sign out" aria-label="Sign out" className="rounded-lg p-2 text-nav-muted hover:bg-white/5 hover:text-white">
+          <LangToggle bSignedIn className="border-nav-line text-nav-ink hover:bg-white/5 hover:text-white md:hidden" />
+          <button type="button" onClick={onLogout} title={t('signOut')} aria-label={t('signOut')} className="rounded-lg p-2 text-nav-muted hover:bg-white/5 hover:text-white">
             <Icon sName="logout" />
           </button>
         </div>
@@ -105,10 +108,10 @@ function PeriodChip({ vPeriod, bShort }) {
   if (!vPeriod) return null
   const sRange = `${fmtDate(vPeriod.Start)} – ${fmtDate(vPeriod.End)}`
   return (
-    <span className="chip" title={`Period ${vPeriod.Label}: ${sRange}`}>
-      {!bShort && 'Period '}
-      <b className="font-semibold text-ink">{vPeriod.Label}</b> · day {vPeriod.Day}
-      {!bShort && ` of ${vPeriod.Days}`}
+    <span className="chip" title={t('periodLabelRange', { label: vPeriod.Label, range: sRange })}>
+      {!bShort && t('period5')}
+      <b className="font-semibold text-ink">{vPeriod.Label}</b> {t('day')} {vPeriod.Day}
+      {!bShort && t('ofDays', { days: vPeriod.Days })}
     </span>
   )
 }
@@ -122,7 +125,7 @@ function ThemeToggle() {
     apiFetch('/settings/appearance', { sMethod: 'PUT', vBody: { theme: sNext, accent: sAccent } }).catch(() => {})
   }
   return (
-    <button type="button" onClick={toggle} className="icon-btn" title={sTheme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label="Switch theme">
+    <button type="button" onClick={toggle} className="icon-btn" title={sTheme === 'dark' ? t('lightMode') : t('darkMode')} aria-label={t('switchTheme')}>
       <Icon sName={sTheme === 'dark' ? 'sun' : 'moon'} />
     </button>
   )
@@ -131,27 +134,27 @@ function ThemeToggle() {
 function BottomNav({ onAdd, onMore }) {
   const sItem = ({ isActive }) => `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] ${isActive ? 'font-semibold text-link' : 'text-muted'}`
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+    <nav className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t('main')}>
       <NavLink to="/overview" className={sItem}>
         <Icon sName="home" className="h-5 w-5" />
-        Overview
+        {t('overview')}
       </NavLink>
       <NavLink to="/transactions" className={sItem}>
         <Icon sName="list" className="h-5 w-5" />
-        Transactions
+        {t('transactions')}
       </NavLink>
       <div className="flex flex-1 justify-center">
-        <button type="button" onClick={onAdd} aria-label="Add" className="-mt-6 mb-2 grid h-13 w-13 place-items-center rounded-2xl bg-accent text-on-accent shadow-lg shadow-accent/30">
+        <button type="button" onClick={onAdd} aria-label={t('add')} className="-mt-6 mb-2 grid h-13 w-13 place-items-center rounded-2xl bg-accent text-on-accent shadow-lg shadow-accent/30">
           <Icon sName="plus" className="h-6 w-6" />
         </button>
       </div>
       <NavLink to="/budgets" className={sItem}>
         <Icon sName="pie" className="h-5 w-5" />
-        Budgets
+        {t('budgets')}
       </NavLink>
       <button type="button" onClick={onMore} className="flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-muted">
         <Icon sName="more" className="h-5 w-5" />
-        More
+        {t('more')}
       </button>
     </nav>
   )
@@ -191,7 +194,7 @@ export default function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 lg:px-7">
-          <button type="button" onClick={toggleSidebar} className="icon-btn hidden lg:grid" title="Show / hide menu" aria-label="Toggle menu">
+          <button type="button" onClick={toggleSidebar} className="icon-btn hidden lg:grid" title={t('showHideMenu')} aria-label={t('toggleMenu')}>
             <Icon sName="menu" />
           </button>
           <span className="lg:hidden">
@@ -205,6 +208,7 @@ export default function AppLayout() {
             <span className="md:hidden">
               <PeriodChip vPeriod={vPeriod} bShort />
             </span>
+            <LangToggle bSignedIn className="hidden md:grid" />
             <ThemeToggle />
             <span className="avatar hidden bg-brand-blue lg:grid" title={vUser?.DisplayName}>
               {initials(vUser?.DisplayName)}

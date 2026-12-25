@@ -5,8 +5,9 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
-const vLIAB = { PAYLATER: 'PayLater', CREDITCARD: 'Credit card installment', LOAN: 'Loan', OTHER: 'Other' }
+const vLIAB = { PAYLATER: t('paylater'), CREDITCARD: t('creditCardInstallment'), LOAN: t('loan'), OTHER: t('other') }
 
 export default function ContractForm({ vOptions, vContract, onSaved, onCancel }) {
   const toast = useToast()
@@ -87,7 +88,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           note: vF.note,
         },
       })
-      toast.success(bEdit ? 'Installment updated' : 'Installment created')
+      toast.success(bEdit ? t('installmentUpdated') : t('installmentCreated'))
       vRes.Warnings?.forEach((s) => toast.info(s))
       onSaved()
     } catch (vErr) {
@@ -98,16 +99,16 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <h4 className="font-semibold text-heading">{bEdit ? 'Edit installment' : 'Add installment'}</h4>
+      <h4 className="font-semibold text-heading">{bEdit ? t('editInstallment') : t('addInstallment')}</h4>
       {bLocked && (
         <p className="text-xs text-warning">
-          Bills were already confirmed or paid: only the name, default mode and note can be changed.
+          {t('billsWereAlreadyConfirmedOrPaid')}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField sLabel="Provider / name" value={vF.provider} maxLength={50} onChange={set('provider')} placeholder="e.g. Kredivo HP" />
+        <FormField sLabel={t('providerName')} value={vF.provider} maxLength={50} onChange={set('provider')} placeholder={t('eGKredivoHp')} />
         <label className="block">
-          <span className="text-sm font-medium text-body">Type</span>
+          <span className="text-sm font-medium text-body">{t('type')}</span>
           <select
             value={vF.liabType}
             disabled={bLocked}
@@ -124,86 +125,85 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <MoneyInput sLabel="Monthly installment" sValue={vF.baseAmount} onChange={set('baseAmount')} disabled={bLocked} />
-        <FormField sLabel="Tenor (months)" type="number" min={1} max={vOptions.MaxTenor} value={vF.tenor} onChange={set('tenor')} disabled={bLocked} />
-        <FormField sLabel="Due day (1-31)" type="number" min={1} max={31} value={vF.dueDay} onChange={set('dueDay')} disabled={bLocked} />
+        <MoneyInput sLabel={t('monthlyInstallment')} sValue={vF.baseAmount} onChange={set('baseAmount')} disabled={bLocked} />
+        <FormField sLabel={t('tenorMonths')} type="number" min={1} max={vOptions.MaxTenor} value={vF.tenor} onChange={set('tenor')} disabled={bLocked} />
+        <FormField sLabel={t('dueDay131')} type="number" min={1} max={31} value={vF.dueDay} onChange={set('dueDay')} disabled={bLocked} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
-          sLabel="First due month"
+          sLabel={t('firstDueMonth')}
           type="month"
           value={vF.firstDueMonth}
           onChange={set('firstDueMonth')}
           disabled={bLocked}
-          sHint="Month of the 1st installment (even if it was before go-live)"
+          sHint={t('monthOfThe1stInstallmentEven')}
         />
         <label className="block">
-          <span className="text-sm font-medium text-body">Monthly amount</span>
+          <span className="text-sm font-medium text-body">{t('monthlyAmount')}</span>
           <select
             value={vF.defaultMode}
             onChange={set('defaultMode')}
             className="mt-1 w-full input"
           >
-            <option value="FLAT">Fixed every month (FLAT)</option>
-            <option value="ADJUSTMENT">Can change, confirm each month (ADJUSTMENT)</option>
+            <option value="FLAT">{t('fixedEveryMonthFlat')}</option>
+            <option value="ADJUSTMENT">{t('canChangeConfirmEachMonthAdjustment')}</option>
           </select>
         </label>
       </div>
 
       <MoneyInput
-        sLabel="Total loan / item price (optional)"
+        sLabel={t('totalLoanItemPriceOptional')}
         sValue={vF.principal}
         onChange={set('principal')}
         disabled={bLocked}
         sHint={
           nInterest !== null
-            ? `Total interest ${formatRp(nInterest)} (${((nInterest / nPrincipal) * 100).toFixed(2)}%) · total to pay ${formatRp(nBase * nTenor)}`
-            : 'The amount borrowed or the item price (not the monthly installment). Fill it to see the interest you pay.'
+            ? t('totalInterestV1V2TotalTo', { v1: formatRp(nInterest), v2: ((nInterest / nPrincipal) * 100).toFixed(2), v3: formatRp(nBase * nTenor) })
+            : t('theAmountBorrowedOrTheItem')
         }
       />
       {nPrincipal > 0 && nBase > 0 && nPrincipal <= nBase && nTenor > 1 && (
         <p className="-mt-2 text-xs font-semibold text-danger">
-          Total loan is not larger than one installment — did you enter the monthly amount?
+          {t('totalLoanIsNotLargerThan')}
         </p>
       )}
       {nPrincipal > nBase && nInterest !== null && nInterest > nPrincipal && (
-        <p className="-mt-2 text-xs font-semibold text-danger">Interest is over 100% — check the total loan.</p>
+        <p className="-mt-2 text-xs font-semibold text-danger">{t('interestIsOver100CheckThe')}</p>
       )}
       {nPrincipal > 0 && nInterest !== null && nInterest < 0 && (
         <p className="-mt-2 text-xs font-semibold text-danger">
-          Installment × tenor is less than the total loan — check the numbers.
+          {t('installmentTenorIsLessThanThe')}
         </p>
       )}
 
       {nBefore > 0 && !bLocked && (
         <div className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft p-3">
           <p className="text-sm text-body">
-            <b>{nBefore}</b> installment(s) were due before go-live ({vOptions.GoLive}). How many were already paid?
+            <b>{nBefore}</b> {t('installmentSWereDueBeforeGo')}{vOptions.GoLive}{t('howManyWereAlreadyPaid')}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
-              sLabel="Already paid (times)"
+              sLabel={t('alreadyPaidTimes')}
               type="number"
               min={0}
               max={nBefore}
               value={vF.histPaidCount}
               onChange={set('histPaidCount')}
-              sHint="Unpaid ones will show as Overdue."
+              sHint={t('unpaidOnesWillShowAsOverdue')}
             />
             <div>
               <MoneyInput
-                sLabel="Total already paid (optional)"
+                sLabel={t('totalAlreadyPaidOptional')}
                 sValue={vF.histPaidAmount}
                 onChange={set('histPaidAmount')}
-                sHint="Leave empty unless you paid fees/penalties; the difference counts as extra cost."
+                sHint={t('leaveEmptyUnlessYouPaidFees')}
               />
               {Number(vF.histPaidAmount) > 0 &&
                 nBase > 0 &&
                 Number(vF.histPaidAmount) < Number(vF.histPaidCount || 0) * nBase && (
                   <p className="mt-1 text-xs font-semibold text-danger">
-                    Less than {vF.histPaidCount} × {formatRp(nBase)} = {formatRp(Number(vF.histPaidCount) * nBase)}. Leave
-                    empty unless you paid extra fees.
+                    {t('lessThan')} {vF.histPaidCount} × {formatRp(nBase)} = {formatRp(Number(vF.histPaidCount) * nBase)}{t('leaveEmptyUnlessYouPaidExtra')}
                   </p>
                 )}
             </div>
@@ -211,14 +211,14 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
         </div>
       )}
 
-      <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
+      <FormField sLabel={t('noteOptional')} value={vF.note} maxLength={200} onChange={set('note')} />
 
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
-          {bBusy ? 'Saving…' : 'Save'}
+          {bBusy ? t('saving') : t('save')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

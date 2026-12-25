@@ -4,10 +4,11 @@
 import { fmtDate } from './dates.js'
 import InfoTip from './InfoTip.jsx'
 import Icon from './Icon.jsx'
+import { t } from '../i18n/index.js'
 
 export const periodRange = (v) => (v?.Start && v?.End ? `${fmtDate(v.Start)} – ${fmtDate(v.End)}` : '')
 
-export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel = 'upcoming · view only' }) {
+export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel = t('upcomingViewOnly') }) {
   const vSel = aPeriods.find((v) => v.Code === sValue)
   const sRange = periodRange(vSel)
   return (
@@ -17,20 +18,20 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
         onChange={(e) => onChange(e.target.value)}
         title={sRange || undefined}
         className="max-w-full min-w-0 truncate input input-sm"
-        aria-label="Period"
+        aria-label={t('period')}
       >
         {aPeriods.map((v) => (
           <option key={v.Code} value={v.Code} title={periodRange(v) || undefined}>
             {v.Label}
-            {v.IsCurrent ? ' (current)' : ''}
+            {v.IsCurrent ? t('currentSuffix') : ''}
             {v.IsFuture ? ` (${sFutureLabel})` : ''}
             {v.Status && v.Status !== 'OPEN' ? ` · ${v.Status}` : ''}
           </option>
         ))}
       </select>
       {sRange && (
-        <InfoTip sTitle={`Period ${vSel.Label}`} aLines={[sRange, 'A period runs from one payday to the day before the next.']}>
-          <span className="cursor-help text-sm text-faint" aria-label={`Period dates: ${sRange}`}>
+        <InfoTip sTitle={t('periodLabel', { label: vSel.Label })} aLines={[sRange, t('aPeriodRunsFromOnePayday')]}>
+          <span className="cursor-help text-sm text-faint" aria-label={t('periodDatesRange', { range: sRange })}>
             <Icon sName="info" className="h-4 w-4" />
           </span>
         </InfoTip>

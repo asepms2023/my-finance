@@ -69,7 +69,7 @@ def login(vBody: LoginIn):
 
 def _with_appearance(vUser: dict) -> dict:
     vAp = get_appearance(get_db(), vUser["IUSERID"])
-    return dict(svc.public_user(vUser), Appearance={"Theme": vAp["Theme"], "Accent": vAp["Accent"]})
+    return dict(svc.public_user(vUser), Appearance={"Theme": vAp["Theme"], "Accent": vAp["Accent"], "Lang": vAp["Lang"]})
 
 
 @router.get("/me")

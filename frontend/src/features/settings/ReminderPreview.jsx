@@ -4,8 +4,9 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { fmtDate } from '../../shared/dates.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
-const vKIND = { BILL: 'Bill', CARD: 'Credit card', RECUR: 'Recurring', CLOSE: 'Period Closing' }
+const vKIND = { BILL: t('bill2'), CARD: t('creditCard'), RECUR: t('recurring'), CLOSE: t('periodClosing') }
 
 export default function ReminderPreview({ nVersion }) {
   const toast = useToast()
@@ -14,13 +15,13 @@ export default function ReminderPreview({ nVersion }) {
   useEffect(() => {
     apiFetch('/notify/preview').then(setData).catch(() => setData(null))
   }, [nVersion])
-  if (!vData) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
 
   async function sendTest() {
     setBusy(true)
     try {
       const d = await apiFetch('/notify/test', { sMethod: 'POST' })
-      toast.success(`Test email sent to ${d.SentTo}`)
+      toast.success(t('testEmailSentToSentto', { sentTo: d.SentTo }))
     } catch (e) {
       toast.error(e.message)
     } finally {
@@ -32,11 +33,11 @@ export default function ReminderPreview({ nVersion }) {
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        The reminder email is sent automatically every day at 07:00 (WIB), only when there is something new.{' '}
-        {!vData.EmailOn && <b className="text-warning">Your reminder emails are turned off (My Preferences).</b>}
+        {t('theReminderEmailIsSentAutomatically')}{' '}
+        {!vData.EmailOn && <b className="text-warning">{t('yourReminderEmailsAreTurnedOff')}</b>}
       </p>
       {vData.Items.length === 0 ? (
-        <p className="rounded-lg bg-sunken p-3 text-muted">Nothing to remind on {fmtDate(vData.Today)}.</p>
+        <p className="rounded-lg bg-sunken p-3 text-muted">{t('nothingToRemindOn')} {fmtDate(vData.Today)}.</p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line">
           {vData.Items.map((x, i) => (
@@ -45,7 +46,7 @@ export default function ReminderPreview({ nVersion }) {
               <Link to={x.Path} className="flex-1 text-body hover:text-link">
                 {x.Text}
               </Link>
-              <span className={`text-xs ${x.Sent ? 'text-faint' : 'font-semibold text-link'}`}>{x.Sent ? 'already emailed' : 'in next email'}</span>
+              <span className={`text-xs ${x.Sent ? 'text-faint' : 'font-semibold text-link'}`}>{x.Sent ? t('alreadyEmailed') : t('inNextEmail')}</span>
             </li>
           ))}
         </ul>
@@ -57,10 +58,10 @@ export default function ReminderPreview({ nVersion }) {
           disabled={bBusy || vData.Items.length === 0}
           className="btn btn-outline btn-sm"
         >
-          {bBusy ? 'Sending…' : '✉ Send me a test email'}
+          {bBusy ? t('sending') : t('sendMeATestEmail')}
         </button>
         <span className="text-xs text-muted">
-          {aNew.length} new item(s) for the next email. A test email does not count as sent.
+          {aNew.length} {t('newItemSForTheNext')}
         </span>
       </div>
     </div>

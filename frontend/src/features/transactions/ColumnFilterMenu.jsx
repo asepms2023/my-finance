@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { groupRp, parseRp } from '../../shared/money.js'
 import { isColActive } from './txnColumns.js'
+import { t } from '../../i18n/index.js'
 
 const sBTN = 'btn btn-sm'
 const sINPUT = 'input input-sm w-full'
@@ -18,8 +19,8 @@ const nMENU_W = 260
 function SortButtons({ vCol, vSort, onSort }) {
   const bNum = vCol.sKind === 'num' || vCol.sKey === 'date'
   const aOpts = [
-    ['asc', bNum ? (vCol.sKey === 'date' ? 'Oldest → newest' : 'Smallest → largest') : 'Sort A → Z'],
-    ['desc', bNum ? (vCol.sKey === 'date' ? 'Newest → oldest' : 'Largest → smallest') : 'Sort Z → A'],
+    ['asc', bNum ? (vCol.sKey === 'date' ? t('oldestNewest') : t('smallestLargest')) : t('sortAZ')],
+    ['desc', bNum ? (vCol.sKey === 'date' ? t('newestOldest') : t('largestSmallest')) : t('sortZA')],
   ]
   return (
     <div className="space-y-1 border-b border-line pb-2">
@@ -56,14 +57,14 @@ function ListBody({ aValues, aDraft, setDraft }) {
         type="search"
         value={sFind}
         onChange={(e) => setFind(e.target.value)}
-        placeholder="Search…"
-        aria-label="Search values"
+        placeholder={t('search')}
+        aria-label={t('searchValues')}
         className={sINPUT}
       />
       <div className="max-h-52 min-h-0 flex-1 overflow-y-auto rounded-md border border-line p-1 text-sm">
         <label className="flex items-center gap-2 px-1 py-0.5 font-semibold">
           <input type="checkbox" checked={bAll && aVisible.length > 0} onChange={toggleAll} />
-          (Select all)
+          {t('selectAll')}
         </label>
         {aVisible.map(([x, sLabel]) => (
           <label key={x} className="flex items-center gap-2 px-1 py-0.5">
@@ -71,7 +72,7 @@ function ListBody({ aValues, aDraft, setDraft }) {
             <span className="truncate">{sLabel}</span>
           </label>
         ))}
-        {aVisible.length === 0 && <p className="px-1 py-0.5 text-muted">No match</p>}
+        {aVisible.length === 0 && <p className="px-1 py-0.5 text-muted">{t('noMatch')}</p>}
       </div>
     </div>
   )
@@ -165,7 +166,7 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
         onClick={() => (vPos ? close() : open())}
         aria-haspopup="dialog"
         aria-expanded={Boolean(vPos)}
-        title={`Filter ${vCol.sLabel}`}
+        title={t('filterLabel', { label: vCol.sLabel })}
         className={`inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase hover:bg-sunken ${
           bActive || bSorted ? 'text-link' : ''
         }`}
@@ -180,7 +181,7 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
           <div
             ref={refMenu}
             role="dialog"
-            aria-label={`Filter ${vCol.sLabel}`}
+            aria-label={t('filterLabel', { label: vCol.sLabel })}
             style={{
               position: 'fixed',
               top: vPos.nTop,
@@ -203,15 +204,15 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
                 value={vDraft.sText || ''}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && close()}
-                placeholder="Contains…"
-                aria-label="Contains"
+                placeholder={t('contains')}
+                aria-label={t('contains2')}
                 className={sINPUT}
               />
             )}
             {vCol.sKind === 'num' && (
               <div className="grid grid-cols-2 gap-2">
-                {numInput('sMin', 'Min (Rp)')}
-                {numInput('sMax', 'Max (Rp)')}
+                {numInput('sMin', t('minRp'))}
+                {numInput('sMax', t('maxRp'))}
               </div>
             )}
             <div className="flex shrink-0 items-center gap-2 border-t border-line pt-2">
@@ -221,12 +222,12 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
                   onClick={() => (onApply(null), close())}
                   className="text-xs font-semibold text-link hover:underline"
                 >
-                  Clear
+                  {t('clear')}
                 </button>
               )}
               {vCol.sKind !== 'text' && (
                 <button type="button" onClick={close} className={`${sBTN} ml-auto`}>
-                  Cancel
+                  {t('cancel')}
                 </button>
               )}
               <button
@@ -235,7 +236,7 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
                 disabled={vCol.sKind === 'list' && vDraft.aSel?.length === 0}
                 className={`${sBTN} ${vCol.sKind === 'text' ? 'ml-auto' : ''} border-accent bg-accent text-white hover:bg-accent disabled:opacity-40`}
               >
-                {vCol.sKind === 'text' ? 'Done' : 'OK'}
+                {vCol.sKind === 'text' ? t('done') : 'OK'}
               </button>
             </div>
           </div>,

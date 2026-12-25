@@ -2,6 +2,7 @@
 // type="password" otomatis mendapat tombol tampilkan/sembunyikan (HP tidak punya tombol bawaan browser).
 import { useState } from 'react'
 import Icon from './Icon.jsx'
+import { t } from '../i18n/index.js'
 
 const sINPUT =
   'input mt-1 w-full'
@@ -20,8 +21,8 @@ export default function FormField({ sLabel, sHint, type, ...vProps }) {
           <button
             type="button"
             onClick={() => setShow((b) => !b)}
-            aria-label={bShow ? 'Hide password' : 'Show password'}
-            title={bShow ? 'Hide password' : 'Show password'}
+            aria-label={bShow ? t('hidePassword') : t('showPassword')}
+            title={bShow ? t('hidePassword') : t('showPassword')}
             className="absolute inset-y-0 right-0 mt-1 flex w-11 items-center justify-center text-muted hover:text-heading"
           >
             <EyeIcon bOpen={bShow} />

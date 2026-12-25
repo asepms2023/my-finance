@@ -16,6 +16,7 @@ import SplitSection from '../splits/SplitSection.jsx'
 import TransactionSection from './TransactionSection.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import Icon from '../../shared/Icon.jsx'
+import { t } from '../../i18n/index.js'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
@@ -76,7 +77,7 @@ export default function TransactionsPage() {
   useFocusTarget(Boolean(vData) && (bRecurring || vParams.get('splits') === '1'))
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData || !vOptions) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData || !vOptions) return <p className="text-sm text-muted">{t('loading')}</p>
 
   const onSaved = () => {
     setEditing(null)
@@ -87,9 +88,9 @@ export default function TransactionsPage() {
     <div className="page">
       {!vOptions.GoLive && (
         <Notice sType="warn">
-          Set the go-live date and add wallets first (
+          {t('setTheGoLiveDateAnd')}
           <Link to="/settings" className="underline">
-            Initial Setup
+            {t('initialSetup')}
           </Link>
           ).
         </Notice>
@@ -98,21 +99,21 @@ export default function TransactionsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
         {vData.PartnerName && (
-          <Segmented aOptions={[['me', 'Me'], ['partner', vData.PartnerName]]} sValue={sOwner} onChange={(k) => (setOwner(k), setEditing(null))} />
+          <Segmented aOptions={[['me', t('me')], ['partner', vData.PartnerName]]} sValue={sOwner} onChange={(k) => (setOwner(k), setEditing(null))} />
         )}
         <select
           value={sType}
           onChange={(e) => setType(e.target.value)}
           className="input input-sm"
         >
-          <option value="">All types</option>
-          <option value="INCOME">Income</option>
-          <option value="EXPENSE">Expense</option>
-          <option value="TRANSFER">Transfers with {vData.PartnerName || 'partner'}</option>
-          {vData.PartnerName && <option value="SPLIT">Split bills</option>}
+          <option value="">{t('allTypes')}</option>
+          <option value="INCOME">{t('income2')}</option>
+          <option value="EXPENSE">{t('expense')}</option>
+          <option value="TRANSFER">{t('transfersWith')} {vData.PartnerName || 'partner'}</option>
+          {vData.PartnerName && <option value="SPLIT">{t('splitBills')}</option>}
         </select>
         <label className="flex items-center gap-1 text-sm text-muted">
-          <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
+          <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> {t('showVoid')}
         </label>
         {sOwner === 'me' && (
           <button
@@ -123,7 +124,7 @@ export default function TransactionsPage() {
             }`}
           >
             <Icon sName="refresh" className="h-4 w-4" />
-            Recurring
+            {t('recurring')}
           </button>
         )}
       </div>
@@ -137,43 +138,42 @@ export default function TransactionsPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card sLabel="Money in" nValue={vData.Summary.MoneyIn} sCls="text-success">
+        <Card sLabel={t('moneyIn')} nValue={vData.Summary.MoneyIn} sCls="text-success">
           <Breakdown
             aRows={[
-              ['Income', vData.Summary.Income],
-              [`From ${vData.PartnerName || 'partner'}`, vData.Summary.ReceivedFromPartner],
-              [`Paid back by ${vData.PartnerName || 'partner'}`, vData.Summary.PaidBack],
+              [t('income2'), vData.Summary.Income],
+              [t('fromV1', { v1: vData.PartnerName || 'partner' }), vData.Summary.ReceivedFromPartner],
+              [t('paidBackByV1', { v1: vData.PartnerName || 'partner' }), vData.Summary.PaidBack],
             ]}
           />
         </Card>
-        <Card sLabel="Money out" nValue={vData.Summary.MoneyOut} sCls="text-danger">
+        <Card sLabel={t('moneyOut')} nValue={vData.Summary.MoneyOut} sCls="text-danger">
           <Breakdown
             aRows={[
-              ['Routine expense', vData.Summary.RoutineFromWallets ?? vData.Summary.RoutineExpense],
-              ['Installments', vData.Summary.DebtExpense],
-              ['From savings', vData.Summary.FromSavings],
+              [t('routineExpense'), vData.Summary.RoutineFromWallets ?? vData.Summary.RoutineExpense],
+              [t('installments'), vData.Summary.DebtExpense],
+              [t('fromSavings'), vData.Summary.FromSavings],
               [`To ${vData.PartnerName || 'partner'}`, vData.Summary.SentToPartner],
-              [`Paid for ${vData.PartnerName || 'partner'}`, vData.Summary.PaidForPartner],
-              [`Paid back to ${vData.PartnerName || 'partner'}`, vData.Summary.PaidBackOut],
+              [t('paidForV1', { v1: vData.PartnerName || 'partner' }), vData.Summary.PaidForPartner],
+              [t('paidBackToV1', { v1: vData.PartnerName || 'partner' }), vData.Summary.PaidBackOut],
             ]}
           />
           {Number(vData.Summary.SharePaidByPartner) > 0 && (
             <p className="mt-1 text-xs text-muted">
-              Not counted yet: {formatRp(vData.Summary.SharePaidByPartner)} of your split-bill share was paid by{' '}
-              {vData.PartnerName || 'partner'}; it leaves your wallet when you pay it back.
+              {t('notCountedYet')} {formatRp(vData.Summary.SharePaidByPartner)} {t('ofYourSplitBillShareWas')}{' '}
+              {vData.PartnerName || 'partner'}{t('itLeavesYourWalletWhenYou')}
             </p>
           )}
         </Card>
         <Card
-          sLabel="Left over (in − out)"
+          sLabel={t('leftOverInOut')}
           nValue={vData.Summary.AfterTransfers}
           sCls={vData.Summary.AfterTransfers < 0 ? 'text-danger' : 'text-heading'}
         >
           {Number(vData.Summary.SplitNet) !== 0 && (
             <p className="mt-1 text-xs text-muted">
-              = net {formatRp(vData.Summary.AfterTransfers - vData.Summary.SplitNet)} (income − spending){' '}
-              {Number(vData.Summary.SplitNet) > 0 ? '+' : '−'} {formatRp(Math.abs(vData.Summary.SplitNet))} split bills
-              (paid for / paid back between you, not income or spending)
+              {t('net4')} {formatRp(vData.Summary.AfterTransfers - vData.Summary.SplitNet)} {t('incomeSpending')}{' '}
+              {Number(vData.Summary.SplitNet) > 0 ? '+' : '−'} {formatRp(Math.abs(vData.Summary.SplitNet))} {t('splitBillsPaidForPaidBack')}
             </p>
           )}
         </Card>

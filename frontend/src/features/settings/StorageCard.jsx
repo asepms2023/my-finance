@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 const vLEVEL = {
   green: { sBar: 'bg-success', sText: 'text-success', sBg: 'bg-success-soft' },
@@ -22,7 +23,7 @@ function CleanupRow({ o, onDone }) {
     setBusy(true)
     try {
       const d = await apiFetch('/settings/storage/cleanup', { sMethod: 'POST', vBody: { option: o.Key } })
-      toast.success(`${d.Deleted} record(s) removed · now ${fmtBytes(d.UsedAfter)}`)
+      toast.success(t('deletedRecordSRemovedNowV2', { deleted: d.Deleted, v2: fmtBytes(d.UsedAfter) }))
       onDone()
     } catch (e) {
       toast.error(e.message)
@@ -37,7 +38,7 @@ function CleanupRow({ o, onDone }) {
         <div className="min-w-0">
           <p className="text-sm font-medium text-body">{o.Title}</p>
           <p className="text-xs text-muted">
-            {o.Count} record(s) · about {fmtBytes(o.Bytes)}
+            {o.Count} {t('recordSAbout')} {fmtBytes(o.Bytes)}
           </p>
         </div>
         {!bAsk && (
@@ -47,25 +48,25 @@ function CleanupRow({ o, onDone }) {
             onClick={() => setAsk(true)}
             className="shrink-0 btn btn-sm"
           >
-            {o.Count === 0 ? 'Nothing to clean' : 'Clean up'}
+            {o.Count === 0 ? t('nothingToClean') : t('cleanUp')}
           </button>
         )}
       </div>
       <p className="mt-1 text-xs text-muted">
-        <span className="font-semibold">If you run this: </span>
+        <span className="font-semibold">{t('ifYouRunThis')} </span>
         {o.Effect}
       </p>
       {bAsk && (
         <div className="mt-2 rounded-lg bg-warning-soft p-2 text-xs text-body">
           <p>
-            Remove {o.Count} record(s) permanently? This cannot be undone. Money, balances and reports are not affected.
+            {t('remove')} {o.Count} {t('recordSPermanentlyThisCannotBe')}
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" disabled={bBusy} onClick={run} className="btn btn-danger btn-sm">
-              {bBusy ? 'Removing…' : 'Yes, remove'}
+              {bBusy ? t('removing') : t('yesRemove')}
             </button>
             <button type="button" onClick={() => setAsk(false)} className="btn btn-sm">
-              Cancel
+              {t('cancel')}
             </button>
           </div>
         </div>
@@ -85,7 +86,7 @@ export default function StorageCard() {
     load()
   }, [])
   if (sErr) return <p className="text-sm text-danger">{sErr}</p>
-  if (!v) return <p className="text-sm text-muted">Reading database size…</p>
+  if (!v) return <p className="text-sm text-muted">{t('readingDatabaseSize')}</p>
   const s = vLEVEL[v.Level] || vLEVEL.green
   const nBar = Math.min(100, Math.max(Number(v.Pct), 0.5))
 
@@ -95,7 +96,7 @@ export default function StorageCard() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className={`text-base font-bold ${s.sText}`}>{v.Label}</p>
           <p className="text-body">
-            <b>{fmtBytes(v.UsedBytes)}</b> of {fmtBytes(v.LimitBytes)} ·{' '}
+            <b>{fmtBytes(v.UsedBytes)}</b> {t('of')} {fmtBytes(v.LimitBytes)} ·{' '}
             <b className={s.sText}>{Number(v.Pct).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%</b>
           </p>
         </div>
@@ -105,34 +106,33 @@ export default function StorageCard() {
         <p className="mt-1 text-xs text-muted">
           {v.OtherDatabases?.length ? (
             <>
-              This app ({v.Database}) {fmtBytes(v.DatabaseBytes)} + other database(s) on the same Atlas cluster{' '}
-              {v.OtherDatabases.map((x) => `${x.Name} ${fmtBytes(x.Bytes)}`).join(', ')}. The 512 MB limit is shared by all of them.
+              {t('thisApp')}{v.Database}) {fmtBytes(v.DatabaseBytes)} {t('otherDatabaseSOnTheSame')}{' '}
+              {v.OtherDatabases.map((x) => `${x.Name} ${fmtBytes(x.Bytes)}`).join(', ')}{t('the512MbLimitIsShared')}
             </>
           ) : (
-            <>Database {v.Database} (the only one on this Atlas cluster).</>
+            <>{t('database2')} {v.Database} {t('theOnlyOneOnThisAtlas')}</>
           )}
         </p>
         <p className="mt-1 text-xs text-muted">
           {v.GrowthPerMonth == null
-            ? 'Growth per month appears after 7 days of daily readings.'
-            : `${v.GrowthPerMonth >= 0 ? '+' : '−'}${fmtBytes(Math.abs(v.GrowthPerMonth))} per month`}
+            ? t('growthPerMonthAppearsAfter7')
+            : t('v1V2PerMonth', { v1: v.GrowthPerMonth >= 0 ? '+' : '−', v2: fmtBytes(Math.abs(v.GrowthPerMonth)) })}
         </p>
         <p className="mt-1 text-[11px] text-muted">
-          Below 75% Healthy · 75% or more Getting full · 90% or more Almost full (both of you get an email at 90% and again at
-          95%). At 100% new data can no longer be saved. Free plan limit: 512 MB.
-          {v.AlertSent && ` Email already sent at ${v.AlertSent}%.`}
+          {t('below75Healthy75OrMore')}
+          {v.AlertSent && t('emailAlreadySentAtAlertsent', { alertSent: v.AlertSent })}
         </p>
       </div>
 
       <div>
-        <p className="font-semibold text-body">Largest data in {v.Database}</p>
-        <p className="text-xs text-muted">Size includes the search indexes, so even small tables (e.g. Users) take some space.</p>
+        <p className="font-semibold text-body">{t('largestDataIn')} {v.Database}</p>
+        <p className="text-xs text-muted">{t('sizeIncludesTheSearchIndexesSo')}</p>
         <ul className="mt-1 divide-y divide-line">
           {v.Top.map((x) => (
             <li key={x.Name} className="flex justify-between gap-2 py-1.5">
               <span className="text-body">{x.Name}</span>
               <span className="shrink-0 tabular-nums text-muted">
-                {fmtBytes(x.Bytes)} <span className="text-xs text-faint">· {x.Docs.toLocaleString('id-ID')} rows</span>
+                {fmtBytes(x.Bytes)} <span className="text-xs text-faint">· {x.Docs.toLocaleString('id-ID')} {t('rows')}</span>
               </span>
             </li>
           ))}
@@ -140,9 +140,9 @@ export default function StorageCard() {
       </div>
 
       <div>
-        <p className="font-semibold text-body">Clean up (logs only)</p>
+        <p className="font-semibold text-body">{t('cleanUpLogsOnly')}</p>
         <p className="text-xs text-muted">
-          Only logs are removed. Transactions, balances, installments, goals and reports are never touched here. {v.AutoClean}
+          {t('onlyLogsAreRemovedTransactionsBalances')} {v.AutoClean}
         </p>
         <ul className="divide-y divide-line">
           {v.Cleanup.map((o) => (

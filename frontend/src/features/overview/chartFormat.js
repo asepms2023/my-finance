@@ -1,5 +1,6 @@
 // Format angka untuk grafik: ringkas di sumbu (1,2 jt / 500 rb), lengkap di tooltip
 import { formatRp } from '../../shared/money.js'
+import { t } from '../../i18n/index.js'
 
 export const vCOLOR = {
   series1: '#257de0', // biru: income / periode ini (slot kategorikal 1, tervalidasi)
@@ -16,8 +17,8 @@ export function short(n) {
   const a = Math.abs(v)
   const s = v < 0 ? '−' : ''
   if (a >= 1e9) return `${s}${(a / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`
-  if (a >= 1e6) return `${s}${(a / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
-  if (a >= 1e3) return `${s}${Math.round(a / 1e3).toLocaleString('id-ID')} rb`
+  if (a >= 1e6) return t('sV2Jt', { s: s, v2: (a / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) })
+  if (a >= 1e3) return t('sV2Rb', { s: s, v2: Math.round(a / 1e3).toLocaleString('id-ID') })
   return `${s}${Math.round(a)}`
 }
 

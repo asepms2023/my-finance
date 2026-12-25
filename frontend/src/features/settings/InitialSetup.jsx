@@ -11,6 +11,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { usePaged } from '../../shared/Collapsible.jsx'
 import FinishSetup, { FinishInfo } from './FinishSetup.jsx'
 import Icon from '../../shared/Icon.jsx'
+import { t } from '../../i18n/index.js'
 
 function Step({ nNo, sTitle, bDone, children }) {
   return (
@@ -65,7 +66,7 @@ function HistoryForm({ aHistory, onSaved }) {
             })),
         },
       })
-      toast.success('History saved')
+      toast.success(t('historySaved'))
       onSaved(vData)
     } catch (vErr) {
       toast.error(vErr.message)
@@ -77,29 +78,28 @@ function HistoryForm({ aHistory, onSaved }) {
   return (
     <form onSubmit={save} noValidate className="space-y-4">
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
-        <li>Each period runs from its start date to its end date (not calendar months).</li>
+        <li>{t('eachPeriodRunsFromItsStart')}</li>
         <li>
-          <b>Routine expense excludes installment / PayLater payments</b>. If your Excel total includes them, subtract
-          them first.
+          <b>{t('routineExpenseExcludesInstallmentPaylaterPayments')}</b>{t('ifYourExcelTotalIncludesThem')}
         </li>
-        <li>Partner transfer (net): positive if you received more from your partner, negative if you sent more.</li>
-        <li>Leave all three fields of a period empty to remove its summary (empty is not the same as 0).</li>
+        <li>{t('partnerTransferNetPositiveIfYou')}</li>
+        <li>{t('leaveAllThreeFieldsOfA')}</li>
       </ul>
       {aHistory.map((h) => (
         <fieldset key={h.Code} disabled={!h.Editable} className="rounded-xl border border-line p-3">
           <legend className="px-1 text-sm font-semibold text-heading">
             {h.Label} <span className="font-normal text-muted">({h.Start} → {h.End})</span>
-            {h.PartnerFilled && <span className="ml-2 text-xs font-normal text-success">partner filled ✓</span>}
+            {h.PartnerFilled && <span className="ml-2 text-xs font-normal text-success">{t('partnerFilled')}</span>}
           </legend>
           <div className="grid gap-3 sm:grid-cols-3">
-            <MoneyInput sLabel="Total income" sValue={vRows[h.Code].income} onChange={set(h.Code, 'income')} />
+            <MoneyInput sLabel={t('totalIncome')} sValue={vRows[h.Code].income} onChange={set(h.Code, 'income')} />
             <MoneyInput
-              sLabel="Routine expense"
+              sLabel={t('routineExpense')}
               sValue={vRows[h.Code].routineExpense}
               onChange={set(h.Code, 'routineExpense')}
             />
             <MoneyInput
-              sLabel="Partner transfer (net)"
+              sLabel={t('partnerTransferNet')}
               bAllowNegative
               sValue={vRows[h.Code].partnerNet}
               onChange={set(h.Code, 'partnerNet')}
@@ -113,7 +113,7 @@ function HistoryForm({ aHistory, onSaved }) {
         disabled={bBusy}
         className="btn btn-primary"
       >
-        {bBusy ? 'Saving…' : 'Save history'}
+        {bBusy ? t('saving') : t('saveHistory')}
       </button>
     </form>
   )
@@ -127,7 +127,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
     apiFetch('/setup').then(setSetup).catch(() => {})
   }, [nVersion, nLocal])
 
-  if (!vSetup) return <p className="text-sm text-muted">Loading…</p>
+  if (!vSetup) return <p className="text-sm text-muted">{t('loading')}</p>
 
   const bHistoryDone = vSetup.History.length > 0 && vSetup.History.every((h) => h.Mine)
 
@@ -136,14 +136,13 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted">
-          Go-live <b>{vSetup.GoLive}</b>. These rough totals of the periods before go-live are{' '}
+          {t('goLive')} <b>{vSetup.GoLive}</b>{t('theseRoughTotalsOfThePeriods')}{' '}
           {bUseHistory ? (
-            <b>used in averages</b>
+            <b>{t('usedInAverages')}</b>
           ) : (
-            <b className="text-warning">not used in averages</b>
+            <b className="text-warning">{t('notUsedInAverages')}</b>
           )}{' '}
-          (PayLater Advisor, Smart Savings, emergency fund) until enough real periods are recorded. Change it in Shared
-          Settings.
+          {t('paylaterAdvisorSmartSavingsEmergencyFund')}
         </p>
         <HistoryForm
           key={`${vSetup.GoLive}-${nLocal}`}
@@ -159,34 +158,34 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
 
   // 6 langkah ditampilkan 3-3 (Show more = semua); tombol Finish Setup selalu terlihat di bawah
   const aSteps = [
-    { n: 1, t: 'Go-live date', d: !!vSetup.GoLive, c: GoLiveForm },
+    { n: 1, t: t('goLiveDate2'), d: !!vSetup.GoLive, c: GoLiveForm },
     {
       n: 2,
-      t: 'Wallets & opening balances',
+      t: t('walletsOpeningBalances'),
       d: vSetup.Wallets.Mine > 0,
       c: !vSetup.GoLive ? (
-        <p className="text-sm text-muted">Set the go-live date first.</p>
+        <p className="text-sm text-muted">{t('setTheGoLiveDateFirst3')}</p>
       ) : (
         <p className="text-sm text-muted">
-          You have <b>{vSetup.Wallets.Mine}</b> wallet(s)
+          {t('youHave')} <b>{vSetup.Wallets.Mine}</b> {t('walletS')}
           {vSetup.PartnerName && (
             <>
-              , {vSetup.PartnerName} has <b>{vSetup.Wallets.Partner}</b>
+              , {vSetup.PartnerName} {t('has')} <b>{vSetup.Wallets.Partner}</b>
             </>
           )}
-          . Enter the real balance of every bank account, e-wallet, cash and credit card on {vSetup.GoLive}.{' '}
+          {t('enterTheRealBalanceOfEvery')} {vSetup.GoLive}.{' '}
           <Link to="/wallets" className="font-semibold text-link hover:underline">
-            Open Wallets →
+            {t('openWallets')}
           </Link>
         </p>
       ),
     },
     {
       n: 3,
-      t: 'Summary of the 3 periods before go-live',
+      t: t('summaryOfThe3PeriodsBefore'),
       d: bHistoryDone,
       c: !vSetup.GoLive ? (
-        <p className="text-sm text-muted">Set the go-live date first.</p>
+        <p className="text-sm text-muted">{t('setTheGoLiveDateFirst3')}</p>
       ) : (
         <HistoryForm
           key={`${vSetup.GoLive}-${nLocal}`}
@@ -200,35 +199,33 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
     },
     {
       n: 4,
-      t: 'Installments already running',
+      t: t('installmentsAlreadyRunning'),
       d: vSetup.Installments?.Mine > 0,
       c: !vSetup.GoLive ? (
-        <p className="text-sm text-muted">Set the go-live date first.</p>
+        <p className="text-sm text-muted">{t('setTheGoLiveDateFirst3')}</p>
       ) : (
         <p className="text-sm text-muted">
-          You have <b>{vSetup.Installments?.Mine ?? 0}</b> installment(s). Add every PayLater / loan / card installment that
-          is still running, with its original first due month; bills before go-live are marked as paid automatically.{' '}
+          {t('youHave')} <b>{vSetup.Installments?.Mine ?? 0}</b> {t('installmentSAddEveryPaylaterLoan')}{' '}
           <Link to="/installments" className="font-semibold text-link hover:underline">
-            Open Installments →
+            {t('openInstallments')}
           </Link>
         </p>
       ),
     },
     {
       n: 5,
-      t: 'Savings goals already running (optional)',
+      t: t('savingsGoalsAlreadyRunningOptional'),
       d: vSetup.Goals?.Mine > 0,
       c: (
         <p className="text-sm text-muted">
-          You have <b>{vSetup.Goals?.Mine ?? 0}</b> goal(s) (personal + joint). When creating a goal before Finish Setup,
-          fill “Balance already saved before go-live”; it is recorded as history and does not reduce any wallet.{' '}
+          {t('youHave')} <b>{vSetup.Goals?.Mine ?? 0}</b> {t('goalSPersonalJointWhenCreating')}{' '}
           <Link to="/savings" className="font-semibold text-link hover:underline">
-            Open Savings Goals →
+            {t('openSavingsGoals')}
           </Link>
         </p>
       ),
     },
-    { n: 6, t: 'Finish Setup', d: vSetup.SetupDone, c: <FinishInfo vSetup={vSetup} /> },
+    { n: 6, t: t('finishSetup'), d: vSetup.SetupDone, c: <FinishInfo vSetup={vSetup} /> },
   ]
   return <StepList aSteps={aSteps} vSetup={vSetup} onDone={(vData) => (setSetup(vData), setLocal((n) => n + 1))} />
 }

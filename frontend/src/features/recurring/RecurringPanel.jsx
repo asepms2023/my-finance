@@ -6,6 +6,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import RecurringForm from './RecurringForm.jsx'
+import { t as tr } from '../../i18n/index.js'
 
 export default function RecurringPanel({ onChanged }) {
   const toast = useToast()
@@ -18,7 +19,7 @@ export default function RecurringPanel({ onChanged }) {
 
   useEffect(load, [load])
 
-  if (!vData) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">{tr('loading')}</p>
 
   const saved = () => {
     setEdit(null)
@@ -29,7 +30,7 @@ export default function RecurringPanel({ onChanged }) {
   async function toggle(vT) {
     try {
       await apiFetch(`/recurring/${vT.RecurringId}/active`, { sMethod: 'POST', vBody: { active: !vT.Active } })
-      toast.success(vT.Active ? `${vT.Name} stopped` : `${vT.Name} resumed`)
+      toast.success(vT.Active ? tr('nameStopped', { name: vT.Name }) : tr('nameResumed', { name: vT.Name }))
       saved()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -39,23 +40,23 @@ export default function RecurringPanel({ onChanged }) {
   return (
     <section className="card space-y-3 p-5">
       <div className="flex items-center gap-3">
-        <h3 className="text-base font-semibold text-heading">Recurring items</h3>
+        <h3 className="text-base font-semibold text-heading">{tr('recurringItems')}</h3>
         {vEdit === null && vData.Options.MyWallets.length > 0 && (
           <button
             type="button"
             onClick={() => setEdit('new')}
             className="ml-auto btn btn-primary btn-sm"
           >
-            + New
+            {tr('new')}
           </button>
         )}
       </div>
       <p className="text-xs text-muted">
-        Every period, each active item appears in “To confirm”. Changes apply from the next period.
+        {tr('everyPeriodEachActiveItemAppears')}
       </p>
       {vEdit === 'new' && <RecurringForm vOptions={vData.Options} onSaved={saved} onCancel={() => setEdit(null)} />}
       {vData.Templates.length === 0 && vEdit === null && (
-        <p className="text-sm text-muted">No recurring items yet (e.g. salary, electricity, internet).</p>
+        <p className="text-sm text-muted">{tr('noRecurringItemsYetEG')}</p>
       )}
       <ul className="divide-y divide-line">
         {vData.Templates.map((t) =>
@@ -68,24 +69,23 @@ export default function RecurringPanel({ onChanged }) {
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-ink">
                   {t.Name}
-                  {!t.Active && <span className="ml-2 text-xs text-muted">(stopped)</span>}
+                  {!t.Active && <span className="ml-2 text-xs text-muted">{tr('stopped')}</span>}
                 </p>
                 <p className="text-xs text-muted">
-                  {t.Type === 'TRANSFER' ? `Transfer ${t.Wallet} → ${t.ToWallet}` : `${t.Type.toLowerCase()} · ${t.Wallet}`} ·
-                  every day {t.DayOfMonth}
-                  {t.Mode === 'ADJUSTMENT' && ' · amount varies'}
-                  {t.EndDate && ` · until ${t.EndDate}`}
+                  {t.Type === 'TRANSFER' ? tr('transferWalletTowallet', { wallet: t.Wallet, toWallet: t.ToWallet }) : `${t.Type.toLowerCase()} · ${t.Wallet}`} {tr('everyDay')} {t.DayOfMonth}
+                  {t.Mode === 'ADJUSTMENT' && tr('amountVaries')}
+                  {t.EndDate && tr('untilEnddate', { endDate: t.EndDate })}
                 </p>
               </div>
               <span className="font-semibold text-ink">{formatRp(t.Amount)}</span>
               <div className="flex w-full justify-end gap-3 text-sm sm:w-auto">
                 {t.Active && (
                   <button type="button" onClick={() => setEdit(t)} className="text-link hover:underline">
-                    Edit
+                    {tr('edit')}
                   </button>
                 )}
                 <button type="button" onClick={() => toggle(t)} className="text-muted hover:underline">
-                  {t.Active ? 'Stop' : 'Resume'}
+                  {t.Active ? tr('stop') : tr('resume')}
                 </button>
               </div>
             </li>

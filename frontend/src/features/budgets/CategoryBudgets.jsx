@@ -9,17 +9,18 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { sLOCALE, t } from '../../i18n/index.js'
 
 const shortCode = (sCode) =>
-  new Date(`${sCode}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })
+  new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
 
 // Penjelasan nama kategori (hover di laptop, ketuk di HP): asal usulan & riwayat singkat
 function hint(r) {
-  const a = [r.Fixed ? 'Fixed: not cut by Fit to cap' : 'Flexible: cut by Fit to cap when limits are more than the cap']
-  if (r.Suggest != null) a.push(`Suggested ${formatRp(r.Suggest)}: ${r.SuggestFrom}`)
-  r.History?.forEach((h) => a.push(`${shortCode(h.Period)}: spent ${formatRp(h.Actual)}${h.Budget != null ? ` of ${formatRp(h.Budget)}` : ''}`))
-  if (r.Flag === 'tight') a.push('Spent more than the limit 2 periods in a row: the limit is too tight')
-  if (r.Flag === 'loose') a.push('Spent under 60% of the limit 3 periods in a row: the limit is too loose')
+  const a = [r.Fixed ? t('fixedNotCutByFitTo2') : t('flexibleCutByFitToCap')]
+  if (r.Suggest != null) a.push(t('suggestedV1Suggestfrom', { v1: formatRp(r.Suggest), suggestFrom: r.SuggestFrom }))
+  r.History?.forEach((h) => a.push(t('v1SpentV2V3', { v1: shortCode(h.Period), v2: formatRp(h.Actual), v3: h.Budget != null ? t('ofV1', { v1: formatRp(h.Budget) }) : '' })))
+  if (r.Flag === 'tight') a.push(t('spentMoreThanTheLimit22'))
+  if (r.Flag === 'loose') a.push(t('spentUnder60OfTheLimit2'))
   return a
 }
 
@@ -36,10 +37,10 @@ function CategoryRow({ r, sValue, bEdit, onChange }) {
           <InfoTip sTitle={r.Name} aLines={hint(r)}>
             {r.Name}
           </InfoTip>
-          {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">too tight</span>}
-          {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">too loose</span>}
+          {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">{t('tooTight')}</span>}
+          {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">{t('tooLoose')}</span>}
         </span>
-        <MoneyInput sValue={sValue} disabled={!bEdit} onChange={onChange} placeholder="no limit" aria-label={`${r.Name} budget`} />
+        <MoneyInput sValue={sValue} disabled={!bEdit} onChange={onChange} placeholder={t('noLimit')} aria-label={t('nameBudget', { name: r.Name })} />
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken">
         {nB > 0 && <div className={`h-full ${bOver ? 'bg-danger' : nPct > 80 ? 'bg-warning' : 'bg-success'}`} style={{ width: `${nPct}%` }} />}
@@ -47,13 +48,13 @@ function CategoryRow({ r, sValue, bEdit, onChange }) {
       <div className="mt-0.5 flex flex-wrap justify-between gap-x-2 text-[11px]">
         <span className={bOver ? 'text-danger' : 'text-muted'}>
           {formatRp(r.Spent)}
-          {nB > 0 && (bOver ? ` · over ${formatRp(r.Spent - nB)}` : ` · ${formatRp(nB - r.Spent)} left`)}
+          {nB > 0 && (bOver ? t('overV1', { v1: formatRp(r.Spent - nB) }) : t('v1Left', { v1: formatRp(nB - r.Spent) }))}
         </span>
         {bShowSug && (
           <span className="text-muted">
-            Suggested {formatRp(r.Suggest)}{' '}
+            {t('suggested')} {formatRp(r.Suggest)}{' '}
             <button type="button" onClick={() => onChange(String(r.Suggest))} className="font-semibold text-link hover:underline">
-              Use
+              {t('use')}
             </button>
           </span>
         )}
@@ -94,7 +95,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
     const vFixed = new Set(aCats.filter((r) => r.Fixed).map((r) => r.CategoryId))
     const nFix = aCats.reduce((n, r) => n + (vFixed.has(r.CategoryId) ? Number(vVal[r.CategoryId] || 0) : 0), 0)
     const nFlex = nTotal - nFix
-    if (nFlex <= 0) return toast.error('Only fixed categories have limits; lower them yourself.')
+    if (nFlex <= 0) return toast.error(t('onlyFixedCategoriesHaveLimitsLower'))
     const nFactor = Math.max(0, (nCap - nFix) / nFlex)
     setVal((o) => {
       const v = { ...o }
@@ -107,8 +108,8 @@ export default function CategoryBudgets({ vData, onSaved }) {
     const nCut = Math.round((1 - nFactor) * 100)
     toast.info(
       nCut > 50
-        ? `Flexible categories cut by ${nCut}%: the cap is very small this period (e.g. last period's overspending). Keep only the limits that matter, then Save.`
-        : `Flexible categories cut by ${nCut}% to fit the cap. Check, then Save.`,
+        ? t('flexibleCategoriesCutByCutThe', { cut: nCut })
+        : t('flexibleCategoriesCutByCutTo', { cut: nCut }),
     )
   }
 
@@ -120,7 +121,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
         sMethod: 'PUT',
         vBody: { rows: aCats.map((r) => ({ categoryId: r.CategoryId, amount: vVal[r.CategoryId] || null })) },
       })
-      toast.success('Category budgets saved')
+      toast.success(t('categoryBudgetsSaved'))
       onSaved()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -131,34 +132,34 @@ export default function CategoryBudgets({ vData, onSaved }) {
 
   return (
     <Collapsible
-      sTitle="Category budgets"
-      sSub={`optional · ${nWithBudget ? `${nWithBudget} set · ${formatRp(nTotal)} of ${formatRp(nCap)}` : 'split the Expense Cap by category'}`}
+      sTitle={t('categoryBudgets')}
+      sSub={t('optionalV1', { v1: nWithBudget ? t('withbudgetSetV2OfV3', { withBudget: nWithBudget, v2: formatRp(nTotal), v3: formatRp(nCap) }) : t('splitTheExpenseCapByCategory') })}
     >
       <form onSubmit={submit} noValidate className="space-y-2">
         <p className="text-xs text-muted">
-          Only for watching where money goes; nothing is blocked. Total must stay within the cap
+          {t('onlyForWatchingWhereMoneyGoes')}
           {nGap < 0 ? (
-            <b className="text-danger"> · over by {formatRp(-nGap)}</b>
+            <b className="text-danger"> {t('overBy')} {formatRp(-nGap)}</b>
           ) : (
-            <span> · {formatRp(nGap)} not assigned</span>
+            <span> · {formatRp(nGap)} {t('notAssigned2')}</span>
           )}
           .
         </p>
         {bEdit && (
           <div className="flex flex-wrap gap-3 text-xs">
             {aCats.some((r) => r.Suggest != null && Number(r.Suggest) > 0) && (
-              <button type="button" onClick={useAll} className="font-semibold text-link hover:underline" title="Fill every category with its suggestion (average of the last 3 finished periods, without one-off). Nothing is saved until you press Save.">
-                Use all suggestions
+              <button type="button" onClick={useAll} className="font-semibold text-link hover:underline" title={t('fillEveryCategoryWithItsSuggestion')}>
+                {t('useAllSuggestions')}
               </button>
             )}
             {nGap < 0 && (
-              <button type="button" onClick={fitToCap} className="font-semibold text-danger hover:underline" title="Cut flexible categories by the same % so the total fits the cap. Fixed categories (family, subscriptions, bills) stay.">
-                Fit to cap
+              <button type="button" onClick={fitToCap} className="font-semibold text-danger hover:underline" title={t('cutFlexibleCategoriesByTheSame')}>
+                {t('fitToCap')}
               </button>
             )}
           </div>
         )}
-        {aShown.length === 0 && <p className="text-sm text-muted">No spending yet this period.</p>}
+        {aShown.length === 0 && <p className="text-sm text-muted">{t('noSpendingYetThisPeriod')}</p>}
         <PagedList
           aItems={aShown}
           nStartAt={nLastAdded}
@@ -174,7 +175,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
                 onChange={(e) => setExtra((a) => [...a, Number(e.target.value)])}
                 className="input input-sm"
               >
-                <option value="" disabled>+ Add a category…</option>
+                <option value="" disabled>{t('addACategory')}</option>
                 {aHidden.map((r) => (
                   <option key={r.CategoryId} value={r.CategoryId}>
                     {r.Name}
@@ -185,13 +186,13 @@ export default function CategoryBudgets({ vData, onSaved }) {
             {/* tombol nonaktif harus menjelaskan alasannya (dulu hanya abu-abu tanpa keterangan) */}
             {nGap < 0 && (
               <span className="ml-auto text-right text-xs text-danger">
-                Can't save: limits are {formatRp(-nGap)} over the Expense Cap ({formatRp(nCap)}).
+                {t('canTSaveLimitsAre')} {formatRp(-nGap)} {t('overTheExpenseCap')}{formatRp(nCap)}).
                 <br />
-                Lower some limits or press <b>Fit to cap</b>.
+                {t('lowerSomeLimitsOrPress')} <b>{t('fitToCap')}</b>.
               </span>
             )}
             <button type="submit" disabled={bBusy || nGap < 0} className={`${nGap < 0 ? '' : 'ml-auto '}btn btn-primary`}>
-              {bBusy ? 'Saving…' : 'Save budgets'}
+              {bBusy ? t('saving') : t('saveBudgets')}
             </button>
           </div>
         )}

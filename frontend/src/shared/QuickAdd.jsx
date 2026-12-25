@@ -9,11 +9,12 @@ import { apiFetch } from './api.service.js'
 import { notifyDataChanged } from './events.js'
 import Icon from './Icon.jsx'
 import Sheet from './Sheet.jsx'
+import { t } from '../i18n/index.js'
 
 const aCHOICES = [
-  ['EXPENSE', 'Expense', 'Spending from a wallet', 'arrow-up', 'text-danger'],
-  ['INCOME', 'Income', 'Money coming in', 'arrow-down', 'text-success'],
-  ['TRANSFER', 'Transfer', 'Between wallets or to your partner', 'transfer', 'text-link'],
+  ['EXPENSE', t('expense'), t('spendingFromAWallet'), 'arrow-up', 'text-danger'],
+  ['INCOME', t('income2'), t('moneyComingIn'), 'arrow-down', 'text-success'],
+  ['TRANSFER', t('transfer'), t('betweenWalletsOrToYourPartner'), 'transfer', 'text-link'],
 ]
 
 export default function QuickAdd({ onClose }) {
@@ -39,7 +40,7 @@ export default function QuickAdd({ onClose }) {
 
   if (!sType)
     return (
-      <Sheet sTitle="Add" onClose={onClose}>
+      <Sheet sTitle={t('add')} onClose={onClose}>
         <div className="grid gap-2">
           {aCHOICES.map(([k, sLabel, sDesc, sIcon, sTone]) => (
             <button key={k} type="button" onClick={() => pick(k)} className="flex items-center gap-3 rounded-xl border border-line p-3 text-left hover:bg-sunken">
@@ -58,9 +59,9 @@ export default function QuickAdd({ onClose }) {
     )
 
   return (
-    <Sheet sTitle={sType === 'INCOME' ? 'Add income' : 'Add expense'} onClose={onClose}>
+    <Sheet sTitle={sType === 'INCOME' ? t('addIncome') : t('addExpense')} onClose={onClose}>
       {sError && <p className="rounded-lg bg-danger-soft p-3 text-sm text-danger">{sError}</p>}
-      {!vOptions && !sError && <p className="text-sm text-muted">Loading…</p>}
+      {!vOptions && !sError && <p className="text-sm text-muted">{t('loading')}</p>}
       {vOptions && (
         <TransactionForm
           vOptions={vOptions}

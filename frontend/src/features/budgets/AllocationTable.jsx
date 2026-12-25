@@ -1,6 +1,7 @@
 // Rencana vs realisasi periode ini: uang yang bisa dipakai dibagi ke Cicilan, Goals, dan Belanja
 import { Link } from 'react-router-dom'
 import { formatRp } from '../../shared/money.js'
+import { t } from '../../i18n/index.js'
 
 // Laptop: satu baris per pos (nama | Plan | Done | Left | aksi).
 // HP: nama + aksi di baris pertama, lalu Plan / Done / Left sejajar di bawah satu header kolom (tidak ambigu).
@@ -37,7 +38,7 @@ export default function AllocationTable({ vData }) {
   // target tabungan dibandingkan dengan SETORAN saja; pemakaian tabungan sesuai rencana ditampilkan terpisah
   const nSaveLeft = Math.max(0, c.SaveTarget - c.Deposited)
   const nSpendDone = c.RoutineExpense
-  const sDaily = c.OverBy > 0 ? 'over the cap: Rp 0/day' : `safe ${formatRp(c.DailySafe)}/day · ${c.DaysLeft} days`
+  const sDaily = c.OverBy > 0 ? t('overTheCapRp0Day') : t('safeV1DayDaysleftDays', { v1: formatRp(c.DailySafe), daysLeft: c.DaysLeft })
   const nPlanTotal = c.DebtPlan + c.SaveTarget + c.Penalty + c.Cap
   const nDoneTotal = c.DebtPaid + c.Deposited + nSpendDone
   const nLeftTotal = c.DebtLeft + nSaveLeft + c.Remain
@@ -46,59 +47,59 @@ export default function AllocationTable({ vData }) {
   return (
     <section className="card p-5">
       <div className="mb-3 flex flex-wrap items-baseline gap-2">
-        <h3 className="text-base font-semibold text-heading">This period: plan vs actual</h3>
+        <h3 className="text-base font-semibold text-heading">{t('thisPeriodPlanVsActual')}</h3>
         <span className="ml-auto text-sm text-muted">
-          Money to use <b className="text-heading">{formatRp(nAvail)}</b>
+          {t('moneyToUse')} <b className="text-heading">{formatRp(nAvail)}</b>
           <span className="block text-right text-xs text-muted">
-            income {formatRp(c.IncomeBasis)} · {c.PartnerBasis < 0 ? 'to' : 'from'} {sPartner} {formatRp(Math.abs(c.PartnerBasis))}
+            {t('income')} {formatRp(c.IncomeBasis)} · {c.PartnerBasis < 0 ? t('toLower') : t('fromLower')} {sPartner} {formatRp(Math.abs(c.PartnerBasis))}
           </span>
         </span>
       </div>
       <div className="grid grid-cols-3 gap-x-2 pb-1 text-right text-xs text-muted sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:gap-x-3">
         <span className="hidden sm:block" />
-        <span>Plan</span>
-        <span>Done</span>
-        <span>Left</span>
+        <span>{t('plan')}</span>
+        <span>{t('done')}</span>
+        <span>{t('left')}</span>
         <span className="hidden sm:block" />
       </div>
       <Row
-        sLabel="Installments"
-        sSub="bills due this period"
+        sLabel={t('installments')}
+        sSub={t('billsDueThisPeriod')}
         nPlan={c.DebtPlan}
         nDone={c.DebtPaid}
         nLeft={c.DebtLeft}
-        vAction={bMine && c.DebtLeft > 0 ? { sPath: `/installments?period=${vData.Period}`, sLabel: 'Pay' } : null}
+        vAction={bMine && c.DebtLeft > 0 ? { sPath: `/installments?period=${vData.Period}`, sLabel: t('pay') } : null}
       />
       <Row
-        sLabel="Savings goals"
+        sLabel={t('savingsGoals2')}
         sSub={
           c.SaveTarget === 0
-            ? 'no target yet'
+            ? t('noTargetYet')
             : c.UsedPlanned > 0
-              ? `deposits this period · used as planned ${formatRp(c.UsedPlanned)}`
-              : 'deposits this period'
+              ? t('depositsThisPeriodUsedAsPlanned', { v1: formatRp(c.UsedPlanned) })
+              : t('depositsThisPeriod')
         }
         nPlan={c.SaveTarget}
         nDone={c.Deposited}
         nLeft={nSaveLeft}
         sLeftCls={nSaveLeft > 0 ? 'text-warning' : 'text-success'}
-        vAction={bMine && nSaveLeft > 0 ? { sPath: '/savings', sLabel: 'Deposit' } : null}
+        vAction={bMine && nSaveLeft > 0 ? { sPath: '/savings', sLabel: t('deposit') } : null}
       />
       {c.Penalty > 0 && (
-        <Row sLabel="Overspent last period" sSub="taken from this period" nPlan={c.Penalty} nDone={c.Penalty} nLeft={0} />
+        <Row sLabel={t('overspentLastPeriod')} sSub={t('takenFromThisPeriod')} nPlan={c.Penalty} nDone={c.Penalty} nLeft={0} />
       )}
       <Row
-        sLabel="Spending (Expense Cap)"
+        sLabel={t('spendingExpenseCap')}
         sSub={sDaily}
         nPlan={c.Cap}
         nDone={nSpendDone}
         nLeft={c.Remain}
         sLeftCls={c.Remain < 0 ? 'text-danger' : 'text-success'}
-        vAction={bMine ? { sPath: '/transactions', sLabel: 'Add' } : null}
+        vAction={bMine ? { sPath: '/transactions', sLabel: t('add') } : null}
       />
-      <Row sLabel="Total" nPlan={nPlanTotal} nDone={nDoneTotal} nLeft={nLeftTotal} bTotal />
+      <Row sLabel={t('total')} nPlan={nPlanTotal} nDone={nDoneTotal} nLeft={nLeftTotal} bTotal />
       {c.FromSavings > 0 && (
-        <p className="mt-1 text-xs text-muted">Also spent directly from savings: {formatRp(c.FromSavings)} (not part of this plan).</p>
+        <p className="mt-1 text-xs text-muted">{t('alsoSpentDirectlyFromSavings')} {formatRp(c.FromSavings)} {t('notPartOfThisPlan')}</p>
       )}
     </section>
   )

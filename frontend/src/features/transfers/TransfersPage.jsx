@@ -17,6 +17,7 @@ import useFocusTarget from '../../shared/useFocusTarget.js'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitBalanceBanner from '../splits/SplitBalanceBanner.jsx'
 import TransferForm from './TransferForm.jsx'
+import { t } from '../../i18n/index.js'
 
 const vTYPE = {
   SELF: 'bg-sunken text-muted',
@@ -65,7 +66,7 @@ export default function TransfersPage() {
   useFocusTarget(Boolean(vData))
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
 
   const aTyped = sType ? vData.Items.filter((v) => v.Type === sType) : vData.Items
   const aItems = aTyped.filter(
@@ -81,23 +82,23 @@ export default function TransfersPage() {
     <div className="page">
       {(!vData.GoLive || vData.MyWallets.length === 0) && (
         <Notice sType="warn">
-          Set the go-live date and add wallets first (
+          {t('setTheGoLiveDateAnd')}
           <Link to="/settings" className="underline">
-            Initial Setup
+            {t('initialSetup')}
           </Link>
           ).
         </Notice>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
-        <select value={sType} onChange={(e) => setType(e.target.value)} className="input input-sm" aria-label="Transfer type">
-          <option value="">All types</option>
-          <option value="SELF">Between my wallets</option>
-          {vData.PartnerName && <option value="PARTNER">With {vData.PartnerName}</option>}
-          {vData.PartnerName && <option value="SETTLE">Split bill payback</option>}
+        <select value={sType} onChange={(e) => setType(e.target.value)} className="input input-sm" aria-label={t('transferType')}>
+          <option value="">{t('allTypes')}</option>
+          <option value="SELF">{t('betweenMyWallets')}</option>
+          {vData.PartnerName && <option value="PARTNER">{t('with')} {vData.PartnerName}</option>}
+          {vData.PartnerName && <option value="SETTLE">{t('splitBillPayback')}</option>}
         </select>
         <label className="flex items-center gap-1 text-sm text-muted">
-          <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
+          <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> {t('showVoid')}
         </label>
       </div>
 
@@ -105,39 +106,39 @@ export default function TransfersPage() {
       {vData.PartnerName && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="card p-4">
-            <p className="text-xs text-muted">Sent to {vData.PartnerName}</p>
+            <p className="text-xs text-muted">{t('sentTo')} {vData.PartnerName}</p>
             <p className="mt-1 font-bold text-danger">{formatRp(vData.Summary.SentToPartner)}</p>
           </div>
           <div className="card p-4">
-            <p className="text-xs text-muted">Received from {vData.PartnerName}</p>
+            <p className="text-xs text-muted">{t('receivedFrom')} {vData.PartnerName}</p>
             <p className="mt-1 font-bold text-success">{formatRp(vData.Summary.ReceivedFromPartner)}</p>
           </div>
           <div className="card col-span-2 p-4 sm:col-span-1">
-            <p className="text-xs text-muted">Net with {vData.PartnerName} (received − sent)</p>
+            <p className="text-xs text-muted">{t('netWith')} {vData.PartnerName} {t('receivedSent')}</p>
             <p className="mt-1 font-bold text-heading">{formatRp(vData.Summary.PartnerNet, { bSign: true })}</p>
           </div>
         </div>
       )}
 
       <Collapsible
-        sTitle="Transfers"
-        sSub={`${aTyped.length} in this period`}
+        sTitle={t('transfers')}
+        sSub={t('lengthInThisPeriod', { length: aTyped.length })}
         bForceOpen={bAdding || bFocus}
         aside={
           vData.CanAdd &&
           vData.MyWallets.some((w) => w.Type !== 'CREDIT') &&
           !bAdding && (
             <button type="button" onClick={() => (setInit(null), setAdding(true))} className="btn btn-primary btn-sm">
-              + New transfer
+              {t('newTransfer')}
             </button>
           )
         }
       >
         {vData.StartsOn && (
-          <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
+          <p className="mt-2 text-sm text-warning">{t('recordingStartsOn')} {fmtDate(vData.StartsOn)} {t('goLive2')}</p>
         )}
         <p className="text-xs text-muted">
-          Pay a credit card = transfer from your bank to the card. Transfers cannot be edited: void and create again.
+          {t('payACreditCardTransferFrom')}
         </p>
 
         {bAdding && (
@@ -158,15 +159,15 @@ export default function TransfersPage() {
           <FilterBar
             sText={sText}
             onText={setText}
-            sPlaceholder="Search wallet, note, amount…"
+            sPlaceholder={t('searchWalletNoteAmount')}
             nShown={aItems.length}
             nTotal={aTyped.length}
-            aSelects={[{ sKey: 'wallet', sLabel: 'Wallet', sValue: sWallet, onChange: setWallet, aOptions: aWalletOpts }]}
+            aSelects={[{ sKey: 'wallet', sLabel: t('wallet'), sValue: sWallet, onChange: setWallet, aOptions: aWalletOpts }]}
           />
         )}
         {aItems.length === 0 && (
           <p className="mt-4 text-sm text-muted">
-            {aTyped.length > 0 ? 'No transfers match the filter.' : `No transfers ${sType ? 'of this type ' : ''}in this period.`}
+            {aTyped.length > 0 ? t('noTransfersMatchTheFilter') : t('noTransfersV1InThisPeriod', { v1: sType ? t('ofThisType') : '' })}
           </p>
         )}
         <PagedList
@@ -185,15 +186,15 @@ export default function TransfersPage() {
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>{v.Type}</span>
                     {v.Status === 'VOID' && (
-                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">VOID</span>
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">{t('void2')}</span>
                     )}
                   </div>
                   <p className="text-xs text-muted">
                     {fmtDate(v.Date)} · {v.Sender}
                     {v.Type !== 'SELF' && ` → ${v.Receiver}`}
-                    {v.Fee > 0 && ` · fee ${formatRp(v.Fee)}`}
+                    {v.Fee > 0 && t('feeV1', { v1: formatRp(v.Fee) })}
                     {v.Note && ` · ${v.Note}`}
-                    {v.Status === 'VOID' && v.VoidReason && ` · void: ${v.VoidReason}`}
+                    {v.Status === 'VOID' && v.VoidReason && t('voidVoidreason', { voidReason: v.VoidReason })}
                   </p>
                 </div>
                 <span

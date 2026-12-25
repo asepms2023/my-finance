@@ -19,6 +19,7 @@ import ColumnFilterMenu from './ColumnFilterMenu.jsx'
 import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive, vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
 import NoteText from '../../shared/NoteText.jsx'
+import { t } from '../../i18n/index.js'
 
 const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-muted uppercase whitespace-nowrap'
 const sTD = 'px-2 py-2 align-top'
@@ -28,9 +29,9 @@ const nSMALL_PX = 640
 const isSmall = () => typeof window !== 'undefined' && window.innerWidth < nSMALL_PX
 const freezeKey = () => (isSmall() ? 'myf-txn-freeze-hp' : 'myf-txn-freeze-laptop')
 const aFREEZE = [
-  [0, 'Off'],
-  [1, 'Date'],
-  [2, 'Date + Category'],
+  [0, t('off')],
+  [1, t('date')],
+  [2, t('dateCategory')],
 ]
 const aFRZ_CLS = [
   'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
@@ -68,9 +69,9 @@ function FreezeToggle({ nFreeze, onChange }) {
     <div
       className="mt-2 flex flex-wrap items-center justify-end gap-1 text-xs"
       role="group"
-      aria-label="Freeze columns"
+      aria-label={t('freezeColumns')}
     >
-      <span className="mr-1 text-muted">Freeze</span>
+      <span className="mr-1 text-muted">{t('freeze')}</span>
       {aFREEZE
         .filter(([n]) => !(n === 2 && isSmall()))
         .map(([n, sLabel]) => (
@@ -124,15 +125,15 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
       {(bAnyFilter || vSort) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-sunken px-3 py-2 text-xs text-muted">
           <span>
-            Showing <b>{aItems.length}</b> of {aAll.length}
+            {t('showing')} <b>{aItems.length}</b> {t('of')} {aAll.length}
           </span>
-          <span className="text-faint">Filter or sort with ▾ on each column</span>
+          <span className="text-faint">{t('filterOrSortWithOnEach')}</span>
           <button
             type="button"
             onClick={() => setFilter(vEMPTY_TABLE_FILTER)}
             className="ml-auto font-semibold text-link hover:underline"
           >
-            Clear filters &amp; sort
+            {t('clearFiltersSort')}
           </button>
         </div>
       )}
@@ -174,7 +175,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                         className="ml-1 rounded-full bg-danger-soft px-1.5 py-0.5 text-xs text-danger"
                         title={v.VoidReason}
                       >
-                        VOID
+                        {t('void2')}
                       </span>
                     )}
                   </td>
@@ -190,10 +191,10 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                   <td className={`${sTD} whitespace-nowrap`}>{walletLabel(v)}</td>
                   <td className={`${sTD} max-w-[220px] text-xs text-muted`}>
                     {v.OneOff && (
-                      <span className="mr-1 rounded bg-sunken px-1 text-[10px] font-semibold text-muted uppercase">one-off</span>
+                      <span className="mr-1 rounded bg-sunken px-1 text-[10px] font-semibold text-muted uppercase">{t('oneOff2')}</span>
                     )}
                     <NoteText sText={v.Note} />
-                    {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel="Void reason" />}
+                    {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel={t('voidReason')} />}
                   </td>
                   <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-success`}>
                     {bIn(v) ? formatRp(v.Amount) : ''}
@@ -205,7 +206,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                     {v.CanEdit && (
                       <span className="inline-flex gap-3">
                         <button type="button" onClick={() => onEdit(v)} className="text-link hover:underline">
-                          Edit
+                          {t('edit')}
                         </button>
                         <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={onVoided} />
                       </span>
@@ -217,14 +218,14 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
             {aItems.length === 0 && (
               <tr>
                 <td colSpan={8} className="py-4 text-center text-sm text-muted">
-                  No transactions match the filter.
+                  {t('noTransactionsMatchTheFilter')}
                 </td>
               </tr>
             )}
           </tbody>
           <tfoot className="font-semibold">
             <tr>
-              <td className={`${sTD} whitespace-nowrap ${foot(0)}`}>Total ({aItems.length})</td>
+              <td className={`${sTD} whitespace-nowrap ${foot(0)}`}>{t('total3')}{aItems.length})</td>
               <td className={`${sTD} ${foot(1)}`} />
               <td className={`${sTD} ${sFOOT}`} colSpan={3} />
               <td className={`${sTD} text-right whitespace-nowrap tabular-nums text-success ${sFOOT}`}>

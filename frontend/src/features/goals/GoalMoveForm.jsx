@@ -10,12 +10,13 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import OutlookBox from './OutlookBox.jsx'
+import { t } from '../../i18n/index.js'
 
 const sSELECT = 'input mt-1 w-full'
 const aMODES = [
-  ['MOVE', 'Move to another wallet', 'A transfer. Record the expense later from that wallet.'],
-  ['SPENT', 'Spent from this wallet', 'Recorded as an expense now (funded by savings).'],
-  ['KEEP', 'Keep in this wallet', 'Only removes the goal label; the wallet balance does not change.'],
+  ['MOVE', t('moveToAnotherWallet'), t('aTransferRecordTheExpenseLater')],
+  ['SPENT', t('spentFromThisWallet'), t('recordedAsAnExpenseNowFunded')],
+  ['KEEP', t('keepInThisWallet'), t('onlyRemovesTheGoalLabelThe')],
 ]
 
 function WalletSelect({ sLabel, sValue, onChange, aOptions, sHint, sHintCls = 'text-muted' }) {
@@ -66,7 +67,7 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
           note: sNote,
         },
       })
-      toast.success(bDeposit ? 'Deposit saved' : 'Withdrawal saved')
+      toast.success(bDeposit ? t('depositSaved') : t('withdrawalSaved'))
       onDone()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -75,9 +76,9 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
   }
 
   if (aWallets.length < 2 && bDeposit)
-    return <p className="mt-2 text-sm text-warning">You need at least 2 cash / bank / e-wallet wallets: one to pay from, one to keep the savings in.</p>
+    return <p className="mt-2 text-sm text-warning">{t('youNeedAtLeast2Cash')}</p>
   if (!bDeposit && aHeld.length === 0)
-    return <p className="mt-2 text-sm text-muted">None of this goal&apos;s money is kept in your wallets.</p>
+    return <p className="mt-2 text-sm text-muted">{t('noneOfThisGoalSMoney')}</p>
 
   const nAmount = Number(sAmount || 0)
   const vFromW = aWallets.find((w) => String(w.WalletId) === sFrom)
@@ -99,28 +100,28 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
     const nFree = Math.max(0, Number(vOutlook?.FreeToSave ?? nFreeW))
     const nGoalPart = vGoal.SuggestedDeposit != null ? Number(vGoal.SuggestedDeposit) : null
     nSuggest = nGoalPart == null ? null : Math.floor(Math.max(0, Math.min(nGoalPart, nFreeW, nFree)))
-    const sShare = vGoal.MySharePct != null ? ` (your ${vGoal.MySharePct}%)` : ''
-    if (nGoalPart == null) sAmountHint = 'No deadline, so no monthly suggestion'
-    else if (nGoalPart <= 0) sAmountHint = `Your part this period${sShare} is already covered`
+    const sShare = vGoal.MySharePct != null ? t('yourMysharepct', { mySharePct: vGoal.MySharePct }) : ''
+    if (nGoalPart == null) sAmountHint = t('noDeadlineSoNoMonthlySuggestion')
+    else if (nGoalPart <= 0) sAmountHint = t('yourPartThisPeriodShareIs', { share: sShare })
     else {
-      sAmountHint = `Your part this period${sShare}: ${formatRp(vGoal.MyDueThisPeriod)} · deposited ${formatRp(vGoal.MySavedThisPeriod)}`
+      sAmountHint = t('yourPartThisPeriodShareV2', { share: sShare, v2: formatRp(vGoal.MyDueThisPeriod), v3: formatRp(vGoal.MySavedThisPeriod) })
       if (nSuggest < Math.floor(nGoalPart))
-        sAmountHint += nSuggest === 0 ? ' · nothing suggested now' : nFreeW <= nFree ? ` · limited to what ${vFromW?.Name} has free` : ' · limited so bills stay covered'
+        sAmountHint += nSuggest === 0 ? t('nothingSuggestedNow') : nFreeW <= nFree ? t('limitedToWhatV1HasFree', { v1: vFromW?.Name }) : t('limitedSoBillsStayCovered')
     }
-    sFromHint = `Free ${formatRp(nFreeW)}${vFromW?.Reserved > 0 ? ` (${formatRp(vFromW.Reserved)} kept for goals)` : ''}`
+    sFromHint = t('freeV1V2', { v1: formatRp(nFreeW), v2: vFromW?.Reserved > 0 ? t('v1KeptForGoals', { v1: formatRp(vFromW.Reserved) }) : '' })
     if (nAmount > nFreeW) {
-      sFromHint = `Not enough: ${vFromW?.Name} only has ${formatRp(nFreeW)} free`
+      sFromHint = t('notEnoughV1OnlyHasV2', { v1: vFromW?.Name, v2: formatRp(nFreeW) })
       sFromCls = 'text-danger'
       bBlock = true
     } else if (nAmount > nFree) {
-      sFromHint = `This uses money needed for bills / recurring expenses (free to save ${formatRp(nFree)})`
+      sFromHint = t('thisUsesMoneyNeededForBills', { v1: formatRp(nFree) })
       sFromCls = 'text-warning'
     }
   } else {
     const nHeld = Number(vHeld?.Amount ?? 0)
-    sFromHint = `This goal has ${formatRp(nHeld)} here`
+    sFromHint = t('thisGoalHasV1Here', { v1: formatRp(nHeld) })
     if (nAmount > nHeld) {
-      sFromHint = `Only ${formatRp(nHeld)} of this goal is kept in ${vHeld?.Wallet}`
+      sFromHint = t('onlyV1OfThisGoalIs', { v1: formatRp(nHeld), v2: vHeld?.Wallet })
       sFromCls = 'text-danger'
       bBlock = true
     }
@@ -128,17 +129,17 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
 
   const aFromOpts = bDeposit
     ? aWallets.map((w) => [w.WalletId, `${w.Name} (${formatRp(w.Balance)})`])
-    : aHeld.map((h) => [h.WalletId, `${h.Wallet} (goal ${formatRp(h.Amount)})`])
+    : aHeld.map((h) => [h.WalletId, t('walletGoalV2', { wallet: h.Wallet, v2: formatRp(h.Amount) })])
 
   return (
     <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-3">
       {bDeposit && <OutlookBox vOutlook={vOutlook} />}
       <div className="grid gap-3 sm:grid-cols-2">
-        <WalletSelect sLabel={bDeposit ? 'From wallet' : 'Take from (where it is kept)'} sValue={sFrom} onChange={changeFrom} aOptions={aFromOpts} sHint={sFromHint} sHintCls={sFromCls} />
-        {bDeposit && <WalletSelect sLabel="Keep the savings in" sValue={sTo} onChange={setTo} aOptions={aToOpts} sHint="e.g. a separate savings account, or Cash" />}
+        <WalletSelect sLabel={bDeposit ? t('fromWallet') : t('takeFromWhereItIsKept')} sValue={sFrom} onChange={changeFrom} aOptions={aFromOpts} sHint={sFromHint} sHintCls={sFromCls} />
+        {bDeposit && <WalletSelect sLabel={t('keepTheSavingsIn')} sValue={sTo} onChange={setTo} aOptions={aToOpts} sHint={t('eGASeparateSavingsAccount')} />}
         {!bDeposit && (
           <div>
-            <span className="text-sm font-medium text-body">What happens to the money</span>
+            <span className="text-sm font-medium text-body">{t('whatHappensToTheMoney')}</span>
             <div className="mt-1 space-y-1">
               {aMODES.map(([k, sLabel, sDesc]) => (
                 <label key={k} className="flex items-start gap-2 text-sm">
@@ -152,42 +153,42 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
             </div>
           </div>
         )}
-        {!bDeposit && sMode === 'MOVE' && <WalletSelect sLabel="To wallet" sValue={sTo} onChange={setTo} aOptions={aToOpts} />}
+        {!bDeposit && sMode === 'MOVE' && <WalletSelect sLabel={t('toWallet2')} sValue={sTo} onChange={setTo} aOptions={aToOpts} />}
         {!bDeposit && sMode === 'SPENT' && (
           <WalletSelect
-            sLabel="Expense category"
+            sLabel={t('expenseCategory')}
             sValue={sCat}
             onChange={setCat}
-            aOptions={[['', 'Choose…'], ...aCategories.map((c) => [c.CategoryId, c.Name])]}
-            sHint="Shown in Income & Expense as “From savings”"
+            aOptions={[['', t('choose')], ...aCategories.map((c) => [c.CategoryId, c.Name])]}
+            sHint={t('shownInIncomeExpenseAsFrom')}
           />
         )}
         <MoneyInput
-          sLabel={bDeposit ? 'Deposit amount' : 'Withdraw amount'}
+          sLabel={bDeposit ? t('depositAmount') : t('withdrawAmount')}
           sValue={sAmount}
           onChange={setAmount}
-          placeholder={nSuggest > 0 ? `Suggested ${formatRp(nSuggest).replace('Rp ', '')}` : ''}
+          placeholder={nSuggest > 0 ? t('suggestedV1', { v1: formatRp(nSuggest).replace('Rp ', '') }) : ''}
           sHint={sAmountHint}
         />
-        <FormField sLabel="Date" type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
-        <FormField sLabel="Note (optional)" value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+        <FormField sLabel={t('date')} type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
+        <FormField sLabel={t('noteOptional')} value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </div>
       <div className="flex flex-wrap gap-2">
         {nSuggest > 0 && !sAmount && (
           <button type="button" onClick={() => setAmount(String(nSuggest))} className="btn btn-outline">
-            Use suggestion
+            {t('useSuggestion')}
           </button>
         )}
         {!bDeposit && vHeld && !sAmount && (
           <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="btn">
-            All {formatRp(vHeld.Amount)}
+            {t('all')} {formatRp(vHeld.Amount)}
           </button>
         )}
         <button type="submit" disabled={bBusy || bBlock} className="btn btn-primary">
-          {bBusy ? 'Saving…' : 'Save'}
+          {bBusy ? t('saving') : t('save')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

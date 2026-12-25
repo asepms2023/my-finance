@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm'
 
@@ -33,10 +34,10 @@ function Row({ r, onSaved }) {
         >
           <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} className={`${sINPUT} min-w-0 flex-1`} autoFocus />
           <button type="submit" disabled={bBusy} className="btn btn-primary btn-sm">
-            Save
+            {t('save')}
           </button>
           <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="btn btn-sm">
-            Cancel
+            {t('cancel')}
           </button>
         </form>
       ) : (
@@ -44,9 +45,9 @@ function Row({ r, onSaved }) {
           <span className="min-w-0 flex-1">
             <span className="font-medium text-ink">{r.Name}</span>
             <span className="ml-2 text-xs text-muted">
-              {r.Used} transaction(s){r.Recurring ? ` · ${r.Recurring} recurring` : ''}
-              {!r.Active && ' · inactive'}
-              {r.Locked && ' · system'}
+              {r.Used} {t('transactionS')}{r.Recurring ? t('recurringRecurring2', { recurring: r.Recurring }) : ''}
+              {!r.Active && t('inactive')}
+              {r.Locked && t('system')}
             </span>
           </span>
           {(r.Type === 'INCOME' || r.Type === 'EXPENSE') && (
@@ -54,8 +55,8 @@ function Row({ r, onSaved }) {
               className="flex items-center gap-1 text-xs text-muted"
               title={
                 r.Type === 'INCOME'
-                  ? 'YES = regular income (salary). Used for expected income, Advisor averages and projections. Leave empty for THR, allowance, incentive: they only raise the limit in the month they arrive.'
-                  : 'YES = fixed expense (family, subscriptions, bills). Not cut by "Fit to cap".'
+                  ? t('yesRegularIncomeSalaryUsedFor')
+                  : t('yesFixedExpenseFamilySubscriptionsBills')
               }
             >
               <input
@@ -70,13 +71,13 @@ function Row({ r, onSaved }) {
                 }
                 className="h-4 w-4"
               />
-              {r.Type === 'INCOME' ? 'Regular' : 'Fixed'}
+              {r.Type === 'INCOME' ? t('regular') : t('fixed')}
             </label>
           )}
           {!r.Locked && (
             <>
               <button type="button" onClick={() => setEdit(true)} className="text-link hover:underline">
-                Rename
+                {t('rename')}
               </button>
               <button
                 type="button"
@@ -84,7 +85,7 @@ function Row({ r, onSaved }) {
                 onClick={() => call(`/categories/${r.CategoryId}/active`, 'POST', { active: !r.Active })}
                 className={r.Active ? 'text-muted hover:underline' : 'text-link hover:underline'}
               >
-                {r.Active ? 'Deactivate' : 'Activate'}
+                {r.Active ? t('deactivate') : t('activate')}
               </button>
             </>
           )}
@@ -103,14 +104,14 @@ export default function CategoryManager() {
   useEffect(() => {
     apiFetch('/categories').then(setData).catch(() => setData({ Expense: [], Income: [] }))
   }, [])
-  if (!vData) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
 
   async function add(e) {
     e.preventDefault()
     setBusy(true)
     try {
       setData(await apiFetch('/categories', { sMethod: 'POST', vBody: { name: sName, type: sType } }))
-      toast.success(`${sName.trim()} added`)
+      toast.success(t('v1Added', { v1: sName.trim() }))
       setName('')
     } catch (vErr) {
       toast.error(vErr.message)
@@ -122,23 +123,21 @@ export default function CategoryManager() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Shared by both of you. A category that is no longer needed can be deactivated: it disappears from the choices, but old
-        transactions and reports keep it. Tick <b>Regular</b> for fixed income (salary) and <b>Fixed</b> for fixed expenses
-        (family, subscriptions, bills).
+        {t('sharedByBothOfYouA')} <b>{t('regular')}</b> {t('forFixedIncomeSalaryAnd')} <b>{t('fixed')}</b> {t('forFixedExpensesFamilySubscriptionsBills')}
       </p>
       <form onSubmit={add} noValidate className="flex flex-wrap gap-2">
-        <select value={sType} onChange={(e) => setType(e.target.value)} className={sINPUT} aria-label="Category type">
-          <option value="EXPENSE">Expense</option>
-          <option value="INCOME">Income</option>
+        <select value={sType} onChange={(e) => setType(e.target.value)} className={sINPUT} aria-label={t('categoryType')}>
+          <option value="EXPENSE">{t('expense')}</option>
+          <option value="INCOME">{t('income2')}</option>
         </select>
-        <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Personal Care" className={`${sINPUT} min-w-0 flex-1`} />
+        <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t('eGPersonalCare')} className={`${sINPUT} min-w-0 flex-1`} />
         <button type="submit" disabled={bBusy || sName.trim().length < 2} className="btn btn-primary">
-          + Add category
+          {t('addCategory')}
         </button>
       </form>
       {[
-        ['Expense', vData.Expense],
-        ['Income', vData.Income],
+        [t('expense'), vData.Expense],
+        [t('income2'), vData.Income],
       ].map(([sTitle, aRows]) => (
         <div key={sTitle}>
           <p className="text-xs font-semibold tracking-wide text-muted uppercase">

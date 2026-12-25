@@ -12,8 +12,9 @@ const fmt = (n, o) => formatRp(n == null ? n : Math.round(Number(n)), o)
 import EmergencyNote from './EmergencyNote.jsx'
 import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
+import { t } from '../../i18n/index.js'
 
-const vSAVE_FROM = { plan: 'from your plan', 'current plan': "this period's plan", '60% of what is left after installments': '60% of what is left after installments (no plan yet)' }
+const vSAVE_FROM = { plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }
 
 function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (
@@ -37,25 +38,25 @@ function TimelineTable({ aRows }) {
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-medium text-body">{r.Label}</span>
               <span className={`shrink-0 font-semibold tabular-nums ${r.SafeLimit > 0 ? 'text-link' : 'text-danger'}`}>
-                <span className="mr-1 text-[11px] font-normal text-muted">Safe limit</span>
+                <span className="mr-1 text-[11px] font-normal text-muted">{t('safeLimit')}</span>
                 {fmt(r.SafeLimit)}
               </span>
             </div>
             <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
               <span>
-                <span className="block text-muted">Savings{r.ReserveFrom === 'goals' ? ' (goals)' : ''}</span>
+                <span className="block text-muted">{t('savings')}{r.ReserveFrom === 'goals' ? ' (goals)' : ''}</span>
                 {fmt(r.Reserve)}
               </span>
               <span>
-                <span className="block text-muted">Installments</span>
+                <span className="block text-muted">{t('installments')}</span>
                 {fmt(r.DebtPlan)}
               </span>
               <span>
-                <span className="block text-muted">Debt ceiling</span>
+                <span className="block text-muted">{t('debtCeiling')}</span>
                 {fmt(r.Ceiling)}
               </span>
             </div>
-            {r.Ending.length > 0 && <p className="mt-1 text-xs text-success">✓ Paid off: {r.Ending.join(', ')}</p>}
+            {r.Ending.length > 0 && <p className="mt-1 text-xs text-success">{t('paidOff')} {r.Ending.join(', ')}</p>}
           </li>
         ))}
       </ul>
@@ -63,21 +64,21 @@ function TimelineTable({ aRows }) {
         <table className="w-full text-sm">
           <thead className="text-xs text-muted">
             <tr>
-              <th className="py-1 text-left font-normal">Period</th>
-              <th className="text-right font-normal">Savings</th>
-              <th className="text-right font-normal">Installments</th>
-              <th className="text-right font-normal">Debt ceiling</th>
-              <th className="text-right font-normal">Safe limit</th>
-              <th className="pl-3 text-left font-normal">Paid off</th>
+              <th className="py-1 text-left font-normal">{t('period')}</th>
+              <th className="text-right font-normal">{t('savings')}</th>
+              <th className="text-right font-normal">{t('installments')}</th>
+              <th className="text-right font-normal">{t('debtCeiling')}</th>
+              <th className="text-right font-normal">{t('safeLimit')}</th>
+              <th className="pl-3 text-left font-normal">{t('paidOff2')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {aPage.map((r) => (
               <tr key={r.Period}>
                 <td className="py-2">{r.Label}</td>
-                <td className="text-right" title={r.ReserveFrom === 'goals' ? 'goal deposits needed' : 'savings target'}>
+                <td className="text-right" title={r.ReserveFrom === 'goals' ? t('goalDepositsNeeded') : t('savingsTarget')}>
                   {fmt(r.Reserve)}
-                  {r.ReserveFrom === 'goals' && <span className="ml-1 text-xs text-warning">goals</span>}
+                  {r.ReserveFrom === 'goals' && <span className="ml-1 text-xs text-warning">{t('goals')}</span>}
                 </td>
                 <td className="text-right whitespace-nowrap">{fmt(r.DebtPlan)}</td>
                 <td className="text-right whitespace-nowrap">{fmt(r.Ceiling)}</td>
@@ -100,54 +101,54 @@ export default function AdvisorPage() {
     apiFetch('/advisor').then(setData).catch((e) => setError(e.message))
   }, [])
   if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
-  if (!vData) return <p className="text-sm text-muted">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
 
   return (
     <div className="page">
       {!vData.HasData ? (
         <p className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
-          Not enough data yet. Fill in the 3 periods before go-live in{' '}
+          {t('notEnoughDataYetFillIn')}{' '}
           <Link to="/settings" className="underline">
-            Initial Setup
+            {t('initialSetup')}
           </Link>
-          , or wait until your first full period is recorded.
+          {t('orWaitUntilYourFirstFull')}
         </p>
       ) : (
         <>
           <p className="text-xs text-muted">
-            Based on the average of {vData.Count} complete period{vData.Count > 1 ? 's' : ''} ({vData.Periods.join('; ')})
-            {vData.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">Limited data</span>}
+            {t('basedOnTheAverageOf')} {vData.Count} {t('completePeriod')}{vData.Count > 1 ? 's' : ''} ({vData.Periods.join('; ')})
+            {vData.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">{t('limitedData')}</span>}
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Card
-              sLabel="Avg money in"
+              sLabel={t('avgMoneyIn')}
               nValue={vData.AvgIncome}
               sHint={
                 vData.IncomeBasis?.From === 'expected'
-                  ? 'your expected income (lower than your regular average) + partner'
-                  : 'average regular income (salary) + partner'
+                  ? t('yourExpectedIncomeLowerThanYour')
+                  : t('averageRegularIncomeSalaryPartner')
               }
               sCls="text-success"
             />
-            <Card sLabel="Avg routine expense" nValue={vData.AvgRoutine} sHint="without installments and one-off expenses" sCls="text-danger" />
-            <Card sLabel="Avg surplus" nValue={vData.AvgSurplus} />
+            <Card sLabel={t('avgRoutineExpense')} nValue={vData.AvgRoutine} sHint={t('withoutInstallmentsAndOneOffExpenses')} sCls="text-danger" />
+            <Card sLabel={t('avgSurplus')} nValue={vData.AvgSurplus} />
             <Card
-              sLabel="Savings set aside"
+              sLabel={t('savingsSetAside')}
               nValue={vData.Reserve}
               sHint={
                 vData.ReserveFrom === 'goals'
-                  ? `goals need this (target only ${fmt(vData.SaveTarget)})`
-                  : `target, ${vSAVE_FROM[vData.SaveFrom]}${vData.GoalNeed > 0 ? ` · goals need ${fmt(vData.GoalNeed)}` : ''}`
+                  ? t('goalsNeedThisTargetOnlyV1', { v1: fmt(vData.SaveTarget) })
+                  : t('targetV1V2', { v1: vSAVE_FROM[vData.SaveFrom], v2: vData.GoalNeed > 0 ? t('goalsNeedV1', { v1: fmt(vData.GoalNeed) }) : '' })
               }
             />
-            <Card sLabel="Debt ceiling" nValue={vData.Ceiling} sHint="surplus − savings: max installments / month" />
+            <Card sLabel={t('debtCeiling')} nValue={vData.Ceiling} sHint={t('surplusSavingsMaxInstallmentsMonth')} />
             <Card
-              sLabel="Safe limit this period"
+              sLabel={t('safeLimitThisPeriod')}
               nValue={vData.SafeLimitNow}
-              sHint="room for a NEW installment"
+              sHint={t('roomForANewInstallment')}
               sCls={vData.SafeLimitNow > 0 ? 'text-link' : 'text-danger'}
             />
-            <Card sLabel="Best in 6 periods" nValue={vData.Best?.SafeLimit} sHint={vData.Best?.Label} sCls="text-link" />
+            <Card sLabel={t('bestIn6Periods')} nValue={vData.Best?.SafeLimit} sHint={vData.Best?.Label} sCls="text-link" />
           </div>
         </>
       )}
@@ -156,22 +157,20 @@ export default function AdvisorPage() {
       <EmergencyNote vEF={vData.Emergency} />
 
       {vData.HasData && (
-        <Collapsible sTitle="Forward timeline" sSub={`${vData.Timeline.length} periods ahead · safe limit now ${fmt(vData.Timeline[0]?.SafeLimit)}`}>
+        <Collapsible sTitle={t('forwardTimeline')} sSub={t('lengthPeriodsAheadSafeLimitNow', { length: vData.Timeline.length, v2: fmt(vData.Timeline[0]?.SafeLimit) })}>
           <p className="mb-2 text-xs text-muted">
-            Per period: <b>Savings</b> set aside first · <b>Installments</b> you already have · <b>Debt ceiling</b> = avg surplus −
-            savings (the most installments you can afford) · <b>Safe limit</b> = debt ceiling − existing installments (room for a new one).
+            {t('perPeriod')} <b>{t('savings')}</b> {t('setAsideFirst')} <b>{t('installments')}</b> {t('youAlreadyHave')} <b>{t('debtCeiling')}</b> {t('avgSurplusSavingsTheMostInstallments')} <b>{t('safeLimit')}</b> {t('debtCeilingExistingInstallmentsRoomFor')}
           </p>
           {vData.Timeline.some((r) => r.DebtPlan > r.Ceiling) && (
             <p className="mb-2 rounded-lg bg-danger-soft p-2 text-xs text-danger">
-              Your existing installments are already above the debt ceiling in some periods (e.g. {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).DebtPlan)} vs{' '}
-              {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).Ceiling)}). Based on your average, income does not cover routine spending +
-              savings + these installments, so there is no room for a new one until some are paid off or spending goes down.
+              {t('yourExistingInstallmentsAreAlreadyAbove')} {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).DebtPlan)} {t('vs')}{' '}
+              {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).Ceiling)}{t('basedOnYourAverageIncomeDoes')}
             </p>
           )}
           <TimelineTable aRows={vData.Timeline} />
           <p className="mt-2 text-xs text-muted">
-            Safe limit = surplus − savings (target or what your goals need, whichever is higher) − existing installments
-            {vData.Timeline[0]?.Penalty > 0 ? ' − overspending last period' : ''}. Goals stop counting after their deadline.
+            {t('safeLimitSurplusSavingsTargetOr')}
+            {vData.Timeline[0]?.Penalty > 0 ? t('overspendingLastPeriod') : ''}{t('goalsStopCountingAfterTheirDeadline')}
           </p>
         </Collapsible>
       )}

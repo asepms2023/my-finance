@@ -12,6 +12,7 @@ import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import NoteText from '../../shared/NoteText.jsx'
+import { t } from '../../i18n/index.js'
 
 const vTYPE = {
   INCOME: 'bg-success-soft text-success',
@@ -33,7 +34,7 @@ function ConfirmForm({ vItem, onDone, onCancel }) {
         sMethod: 'POST',
         vBody: { amount: sAmount || '0', date: sDate },
       })
-      toast.success(`${vItem.Name} confirmed`)
+      toast.success(t('nameConfirmed', { name: vItem.Name }))
       vRes.Warnings?.forEach((s) => toast.info(s))
       onDone()
     } catch (vErr) {
@@ -46,12 +47,12 @@ function ConfirmForm({ vItem, onDone, onCancel }) {
     <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <MoneyInput
-          sLabel={vItem.Mode === 'ADJUSTMENT' ? 'Actual amount this month' : 'Amount'}
+          sLabel={vItem.Mode === 'ADJUSTMENT' ? t('actualAmountThisMonth') : t('amount')}
           sValue={sAmount}
           onChange={setAmount}
-          sHint={vItem.Mode === 'ADJUSTMENT' ? 'Pre-filled with last month’s amount' : ''}
+          sHint={vItem.Mode === 'ADJUSTMENT' ? t('preFilledWithLastMonthS') : ''}
         />
-        <FormField sLabel="Date" type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
+        <FormField sLabel={t('date')} type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
       </div>
       <div className="flex gap-2">
         <button
@@ -59,10 +60,10 @@ function ConfirmForm({ vItem, onDone, onCancel }) {
           disabled={bBusy}
           className="btn btn-primary"
         >
-          {bBusy ? 'Saving…' : 'Confirm'}
+          {bBusy ? t('saving') : t('confirm')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>
@@ -92,7 +93,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
   async function act(vItem, sAction, vBody) {
     try {
       await apiFetch(`/recurring/items/${vItem.ItemId}/${sAction}`, { sMethod: 'POST', vBody })
-      toast.success(sAction === 'skip' ? `${vItem.Name} skipped` : `${vItem.Name} back to To confirm`)
+      toast.success(sAction === 'skip' ? t('nameSkipped', { name: vItem.Name }) : t('nameBackToToConfirm', { name: vItem.Name }))
       changed()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -103,10 +104,10 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
     <Collapsible
       sTitle={
         <>
-          To confirm {vData.DueCount > 0 && <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.DueCount}</span>}
+          {t('toConfirm')} {vData.DueCount > 0 && <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.DueCount}</span>}
         </>
       }
-      sSub="Recurring items for this period. They do not change any balance until you confirm them."
+      sSub={t('recurringItemsForThisPeriodThey')}
     >
       <PagedList
         aItems={vData.Items}
@@ -119,19 +120,19 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-ink">{v.Name}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>
-                    {v.Type === 'TRANSFER' ? `Transfer · ${v.TrfType}` : v.Type}
+                    {v.Type === 'TRANSFER' ? t('transferTrftype', { trfType: v.TrfType }) : v.Type}
                   </span>
                   {v.Mode === 'ADJUSTMENT' && (
-                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">varies</span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('varies')}</span>
                   )}
                   {v.Status === 'CONFIRMED' && (
-                    <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Confirmed</span>
+                    <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">{t('confirmed')}</span>
                   )}
                   {v.Status === 'SKIPPED' && (
-                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">Skipped</span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('skipped')}</span>
                   )}
                   {v.Status === 'PENDING' && !v.IsDue && (
-                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">Upcoming</span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('upcoming')}</span>
                   )}
                 </div>
                 <p className="text-xs text-muted">
@@ -150,14 +151,14 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
             {v.Status === 'PENDING' && nOpen !== v.ItemId && (
               <div className="mt-1 flex items-center justify-end gap-4 text-sm">
                 <button type="button" onClick={() => act(v, 'skip', { note: null })} className="text-muted hover:underline">
-                  Skip this month
+                  {t('skipThisMonth')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOpen(v.ItemId)}
                   className="btn btn-primary btn-sm"
                 >
-                  Confirm
+                  {t('confirm')}
                 </button>
               </div>
             )}
@@ -165,7 +166,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
             {v.Status === 'SKIPPED' && (
               <div className="mt-1 flex justify-end text-sm">
                 <button type="button" onClick={() => act(v, 'unskip')} className="text-link hover:underline">
-                  Restore
+                  {t('restore')}
                 </button>
               </div>
             )}
@@ -173,9 +174,9 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
               <div className="mt-1 flex justify-end text-sm">
                 <VoidAction
                   sPath={`/recurring/items/${v.ItemId}/undo`}
-                  sLabel="Undo confirm"
-                  sConfirm="Undo"
-                  sSuccess="Confirmation undone"
+                  sLabel={t('undoConfirm')}
+                  sConfirm={t('undo')}
+                  sSuccess={t('confirmationUndone')}
                   onDone={changed}
                 />
               </div>

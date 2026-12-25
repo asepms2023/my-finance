@@ -7,6 +7,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 function WriteOff({ vBalance, onDone }) {
   const toast = useToast()
@@ -19,7 +20,7 @@ function WriteOff({ vBalance, onDone }) {
     setBusy(true)
     try {
       await apiFetch('/splits/write-off', { sMethod: 'POST', vBody: { amount: sAmount || '0' } })
-      toast.success(`${formatRp(nAmount)} written off`)
+      toast.success(t('v1WrittenOff', { v1: formatRp(nAmount) }))
       setOpen(false)
       onDone()
     } catch (vErr) {
@@ -31,27 +32,26 @@ function WriteOff({ vBalance, onDone }) {
   if (!bOpen)
     return (
       <button type="button" onClick={() => setOpen(true)} className="btn btn-outline btn-sm">
-        Write off…
+        {t('writeOff')}
       </button>
     )
   return (
     <form onSubmit={submit} noValidate className="mt-2 w-full space-y-2 rounded-lg bg-panel p-3 text-body">
       <p className="text-xs">
-        Treat part of what {vBalance.PartnerName} owes as settled. That amount moves from {vBalance.PartnerName}&apos;s expense to
-        yours, and no money moves.
+        {t('treatPartOfWhat')} {vBalance.PartnerName} {t('owesAsSettledThatAmountMoves')} {vBalance.PartnerName}{t('sExpenseToYoursAndNo')}
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-44">
-          <MoneyInput sValue={sAmount} onChange={setAmount} aria-label="Amount to write off" />
+          <MoneyInput sValue={sAmount} onChange={setAmount} aria-label={t('amountToWriteOff')} />
         </div>
         <button type="submit" disabled={bBusy || nAmount <= 0 || nAmount > vBalance.Amount} className="btn btn-primary btn-sm">
-          {bBusy ? 'Saving…' : `Write off ${formatRp(nAmount)}`}
+          {bBusy ? t('saving') : t('writeOffV1', { v1: formatRp(nAmount) })}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="btn btn-sm">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
-      {nAmount > vBalance.Amount && <p className="text-xs text-danger">Max {formatRp(vBalance.Amount)}</p>}
+      {nAmount > vBalance.Amount && <p className="text-xs text-danger">{t('max')} {formatRp(vBalance.Amount)}</p>}
     </form>
   )
 }
@@ -62,16 +62,16 @@ export default function SplitBalanceBanner({ vBalance, onSettle, onChanged }) {
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-xl p-3 text-sm ${bIOwe ? 'bg-warning-soft text-warning' : 'bg-info-soft text-link'}`}>
       <span className="flex-1">
-        <b>{vBalance.Text}</b> <span className="text-xs text-muted">from split bills</span>
+        <b>{vBalance.Text}</b> <span className="text-xs text-muted">{t('fromSplitBills')}</span>
       </span>
       {bIOwe &&
         (onSettle ? (
           <button type="button" onClick={() => onSettle(vBalance.Amount)} className="btn btn-warning btn-sm">
-            Settle up {formatRp(vBalance.Amount)}
+            {t('settleUp2')} {formatRp(vBalance.Amount)}
           </button>
         ) : (
           <Link to="/transfers?settle=1" className="btn btn-warning btn-sm">
-            Settle up
+            {t('settleUp2')}
           </Link>
         ))}
       {!bIOwe && onChanged && <WriteOff key={vBalance.Amount} vBalance={vBalance} onDone={onChanged} />}

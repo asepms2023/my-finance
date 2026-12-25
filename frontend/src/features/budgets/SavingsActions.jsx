@@ -10,6 +10,7 @@ import { Collapsible } from '../../shared/Collapsible.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import SaveToGoals from './SaveToGoals.jsx'
+import { t } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm w-20 text-right'
 const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0))
@@ -33,15 +34,15 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
     const nOver = Number(v.Spent) - Number(v.Cap)
     const sWhy =
       v.Status === 'NOT_AVAILABLE'
-        ? 'available once your first period after go-live has finished'
+        ? t('availableOnceYourFirstPeriodAfter')
         : Number(v.Leftover) <= 0
           ? nOver > 0
-            ? `${v.FromLabel} went over the limit by ${formatRp(nOver)}`
-            : `${v.FromLabel} used the whole limit`
-          : `all ${formatRp(v.Leftover)} from ${v.FromLabel} has already been moved`
+            ? t('fromlabelWentOverTheLimitBy', { fromLabel: v.FromLabel, v2: formatRp(nOver) })
+            : t('fromlabelUsedTheWholeLimit', { fromLabel: v.FromLabel })
+          : t('allV1FromFromlabelHasAlready', { v1: formatRp(v.Leftover), fromLabel: v.FromLabel })
     return (
-      <Collapsible sTitle="Leftover from last period: Rp 0" sSub={sWhy} className="text-sm">
-        <p className="text-sm text-muted">Nothing to move this period.</p>
+      <Collapsible sTitle={t('leftoverFromLastPeriodRp0')} sSub={sWhy} className="text-sm">
+        <p className="text-sm text-muted">{t('nothingToMoveThisPeriod')}</p>
       </Collapsible>
     )
   }
@@ -58,7 +59,7 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
         sMethod: 'POST',
         vBody: { carry: String(nSpendAmt), items: vSave?.items || [], fromWalletId: vSave?.fromWalletId, toWalletId: vSave?.toWalletId },
       })
-      toast.success('Leftover moved')
+      toast.success(t('leftoverMoved'))
       onDone()
     } catch (e) {
       toast.error(e.message)
@@ -69,37 +70,37 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
 
   return (
     <Collapsible
-      sTitle={`Leftover from last period: ${formatRp(nAvail)}`}
-      sSub={`${v.FromLabel} · limit ${formatRp(v.Cap)} − spent ${formatRp(v.Spent)}${v.Saved + v.Carried > 0 ? ` · ${formatRp(v.Saved + v.Carried)} already moved` : ''}`}
+      sTitle={t('leftoverFromLastPeriodV1', { v1: formatRp(nAvail) })}
+      sSub={t('fromlabelLimitV2SpentV3V4', { fromLabel: v.FromLabel, v2: formatRp(v.Cap), v3: formatRp(v.Spent), v4: v.Saved + v.Carried > 0 ? t('v1AlreadyMoved', { v1: formatRp(v.Saved + v.Carried) }) : '' })}
       className="text-sm"
     >
       {v.Status === 'PLAN_NOT_SAVED' ? (
-        <p className="text-sm text-warning">Save this period&apos;s plan first, then come back here.</p>
+        <p className="text-sm text-warning">{t('saveThisPeriodSPlanFirst')}</p>
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label className="flex items-center gap-2">
-              <span className="text-body">Save</span>
-              <input type="number" min={0} max={100} value={nSave} onChange={(e) => setSave(pct(e.target.value))} className={sINPUT} aria-label="Percent to save" />
+              <span className="text-body">{t('save')}</span>
+              <input type="number" min={0} max={100} value={nSave} onChange={(e) => setSave(pct(e.target.value))} className={sINPUT} aria-label={t('percentToSave')} />
               <span className="text-muted">% = {formatRp(nSaveAmt)}</span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="text-body">Add to this period&apos;s spending</span>
-              <input type="number" min={0} max={100} value={nSpend} onChange={(e) => setSpend(pct(e.target.value))} className={sINPUT} aria-label="Percent to spend" />
+              <span className="text-body">{t('addToThisPeriodSSpending')}</span>
+              <input type="number" min={0} max={100} value={nSpend} onChange={(e) => setSpend(pct(e.target.value))} className={sINPUT} aria-label={t('percentToSpend')} />
               <span className="text-muted">% = {formatRp(nSpendAmt)}</span>
             </label>
           </div>
           {bBad ? (
-            <p className="text-xs text-danger">Save % + spending % can be at most 100%.</p>
+            <p className="text-xs text-danger">{t('saveSpendingCanBeAtMost')}</p>
           ) : (
-            nKeep > 0 && <p className="text-xs text-muted">{formatRp(nKeep)} is not moved and stays in your wallets.</p>
+            nKeep > 0 && <p className="text-xs text-muted">{formatRp(nKeep)} {t('isNotMovedAndStaysIn')}</p>
           )}
           {nSaveAmt > 0 ? (
-            <SaveToGoals nAmount={nSaveAmt} sSubmitLabel={`Save ${formatRp(nSaveAmt)}${nSpendAmt > 0 ? ` & add ${formatRp(nSpendAmt)} to spending` : ''}`} fnSubmit={send} bBusy={bBusy} />
+            <SaveToGoals nAmount={nSaveAmt} sSubmitLabel={t('saveV1V2', { v1: formatRp(nSaveAmt), v2: nSpendAmt > 0 ? ` & add ${formatRp(nSpendAmt)} to spending` : '' })} fnSubmit={send} bBusy={bBusy} />
           ) : (
             nSpendAmt > 0 && (
               <button type="button" disabled={bBusy || bBad} onClick={() => send(null)} className="btn btn-primary">
-                {bBusy ? 'Saving…' : `Add ${formatRp(nSpendAmt)} to this period's spending`}
+                {bBusy ? t('saving') : t('addV1ToThisPeriodS', { v1: formatRp(nSpendAmt) })}
               </button>
             )
           )}
@@ -116,12 +117,12 @@ export function DepositTarget({ nTarget, nDeposited, onDone }) {
   if (nLeft <= 0) {
     const sWhy =
       nTarget <= 0
-        ? 'no savings target this period'
-        : `target reached: ${formatRp(nDeposited)} deposited of ${formatRp(nTarget)}`
+        ? t('noSavingsTargetThisPeriod')
+        : t('targetReachedV1DepositedOfV2', { v1: formatRp(nDeposited), v2: formatRp(nTarget) })
     return (
-      <Collapsible sTitle="Put savings into goals: nothing left" sSub={sWhy} className="text-sm">
+      <Collapsible sTitle={t('putSavingsIntoGoalsNothingLeft')} sSub={sWhy} className="text-sm">
         <p className="text-sm text-muted">
-          {nTarget <= 0 ? 'Set a savings target in the plan below.' : 'You can still deposit more from Savings Goals.'}
+          {nTarget <= 0 ? t('setASavingsTargetInThe') : t('youCanStillDepositMoreFrom')}
         </p>
       </Collapsible>
     )
@@ -130,8 +131,8 @@ export function DepositTarget({ nTarget, nDeposited, onDone }) {
   async function send(vSave) {
     setBusy(true)
     try {
-      await apiFetch('/goals/deposit-many', { sMethod: 'POST', vBody: { ...vSave, note: 'Savings target' } })
-      toast.success('Deposited to goals')
+      await apiFetch('/goals/deposit-many', { sMethod: 'POST', vBody: { ...vSave, note: t('savingsTarget2') } })
+      toast.success(t('depositedToGoals'))
       onDone()
     } catch (e) {
       toast.error(e.message)
@@ -141,8 +142,8 @@ export function DepositTarget({ nTarget, nDeposited, onDone }) {
   }
 
   return (
-    <Collapsible sTitle={`Put savings into goals: ${formatRp(nLeft)} left of this period's target`} sSub="split across your goals by urgency" className="text-sm">
-      <SaveToGoals nAmount={nLeft} sSubmitLabel="Deposit to goals" fnSubmit={send} bBusy={bBusy} />
+    <Collapsible sTitle={t('putSavingsIntoGoalsV1Left', { v1: formatRp(nLeft) })} sSub={t('splitAcrossYourGoalsByUrgency')} className="text-sm">
+      <SaveToGoals nAmount={nLeft} sSubmitLabel={t('depositToGoals')} fnSubmit={send} bBusy={bBusy} />
     </Collapsible>
   )
 }

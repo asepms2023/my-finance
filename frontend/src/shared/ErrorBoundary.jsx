@@ -7,6 +7,7 @@
 // =========================
 import { Component } from 'react'
 import { isStaleBuildError, reloadOnce } from './staleBuild.js'
+import { t } from '../i18n/index.js'
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -27,16 +28,16 @@ export default class ErrorBoundary extends Component {
     return (
       <div className="flex min-h-screen items-center justify-center bg-sunken p-6">
         <div className="card max-w-sm p-6 text-center">
-          <p className="text-lg font-semibold text-heading">Something went wrong</p>
+          <p className="text-lg font-semibold text-heading">{t('somethingWentWrong')}</p>
           <p className="mt-2 text-sm text-muted">
-            The app was probably just updated. Reload to get the latest version.
+            {t('theAppWasProbablyJustUpdated')}
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="mt-4 btn btn-primary"
           >
-            Reload
+            {t('reload')}
           </button>
         </div>
       </div>

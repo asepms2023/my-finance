@@ -1,6 +1,7 @@
+import { t } from '../i18n/index.js'
 // Pilihan kategori: yang paling sering dipakai (90 hari terakhir) di atas, lalu sisanya (A–Z).
 // "Choose…" tidak bisa dipilih. Data dari /transactions/options (Frequent = true/false).
-export default function CategorySelect({ aCategories, sValue, onChange, sLabel = 'Category', sCls = '' }) {
+export default function CategorySelect({ aCategories, sValue, onChange, sLabel = t('category'), sCls = '' }) {
   const aFreq = aCategories.filter((c) => c.Frequent)
   const aRest = aCategories.filter((c) => !c.Frequent)
   const option = (c) => (
@@ -17,12 +18,12 @@ export default function CategorySelect({ aCategories, sValue, onChange, sLabel =
         className="mt-1 w-full input"
       >
         <option value="" disabled>
-          Choose…
+          {t('choose')}
         </option>
         {aFreq.length > 0 ? (
           <>
-            <optgroup label="Often used">{aFreq.map(option)}</optgroup>
-            <optgroup label="All categories">{aRest.map(option)}</optgroup>
+            <optgroup label={t('oftenUsed')}>{aFreq.map(option)}</optgroup>
+            <optgroup label={t('allCategories')}>{aRest.map(option)}</optgroup>
           </>
         ) : (
           aRest.map(option)

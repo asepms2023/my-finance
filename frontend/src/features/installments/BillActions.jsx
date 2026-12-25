@@ -7,6 +7,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
+import { t } from '../../i18n/index.js'
 
 const sBTN = 'btn btn-primary'
 const sBTN2 = 'btn'
@@ -27,7 +28,7 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
         sMethod: 'POST',
         vBody: { mode: sMode, actualAmount: sMode === 'ADJUSTMENT' ? sAmount || '0' : null, reason: sReason },
       })
-      toast.success('Bill confirmed')
+      toast.success(t('billConfirmed'))
       onDone()
     } catch (vErr) {
       toast.error(vErr.message)
@@ -39,8 +40,8 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
     <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
       <div className="flex gap-2">
         {[
-          ['FLAT', `Same as usual (${formatRp(vBill.BaseAmount)})`],
-          ['ADJUSTMENT', 'Different amount'],
+          ['FLAT', t('sameAsUsualV1', { v1: formatRp(vBill.BaseAmount) })],
+          ['ADJUSTMENT', t('differentAmount')],
         ].map(([k, s]) => (
           <button
             key={k}
@@ -56,30 +57,30 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
       </div>
       {sMode === 'ADJUSTMENT' && (
         <>
-          <MoneyInput sLabel="Actual bill amount" sValue={sAmount} onChange={setAmount} />
+          <MoneyInput sLabel={t('actualBillAmount')} sValue={sAmount} onChange={setAmount} />
           {bDiff && (
             <FormField
-              sLabel={`Reason for the difference (${formatRp(Number(sAmount) - vBill.BaseAmount, { bSign: true })})`}
+              sLabel={t('reasonForTheDifferenceV1', { v1: formatRp(Number(sAmount) - vBill.BaseAmount, { bSign: true }) })}
               value={sReason}
               maxLength={200}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. stamp duty, late fee"
+              placeholder={t('eGStampDutyLateFee')}
             />
           )}
         </>
       )}
       <p className="text-xs text-muted">
-        Confirm sets the bill amount (e.g. after a fee or penalty). Your wallet balance does not change until you pay.
+        {t('confirmSetsTheBillAmountE')}
       </p>
       <p className="text-xs font-semibold text-warning">
-        To pay in parts, keep the bill amount here and enter a smaller amount when you Pay.
+        {t('toPayInPartsKeepThe')}
       </p>
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className={sBTN}>
-          {bBusy ? 'Saving…' : 'Confirm'}
+          {bBusy ? t('saving') : t('confirm')}
         </button>
         <button type="button" onClick={onCancel} className={sBTN2}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>
@@ -107,7 +108,7 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
         sMethod: 'POST',
         vBody: { walletId: Number(sWallet) || null, amount: sAmount || '0', date: sDate, note: sNote, parts: vCover.aPayload },
       })
-      toast.success(vRes.AutoConfirmed ? 'Bill confirmed and payment recorded' : 'Payment recorded')
+      toast.success(vRes.AutoConfirmed ? t('billConfirmedAndPaymentRecorded') : t('paymentRecorded'))
       vRes.Warnings?.forEach((s) => toast.info(s))
       onDone()
     } catch (vErr) {
@@ -117,19 +118,19 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
   }
 
   if (aWallets.length === 0) {
-    return <p className="mt-2 text-sm text-warning">Add a cash or bank / e-wallet wallet first.</p>
+    return <p className="mt-2 text-sm text-warning">{t('addACashOrBankE')}</p>
   }
   return (
     <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <MoneyInput
-          sLabel={`Amount (remaining ${formatRp(nLeft)})`}
+          sLabel={t('amountRemainingV1', { v1: formatRp(nLeft) })}
           sValue={sAmount}
           onChange={setAmount}
-          sHint="You can pay part of it now and the rest later."
+          sHint={t('youCanPayPartOfIt')}
         />
         <label className="block">
-          <span className="text-sm font-medium text-body">Pay from</span>
+          <span className="text-sm font-medium text-body">{t('payFrom')}</span>
           <select
             value={sWallet}
             onChange={(e) => setWallet(e.target.value)}
@@ -144,18 +145,18 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField sLabel="Payment date" type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
-        <FormField sLabel="Note (optional)" value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+        <FormField sLabel={t('paymentDate')} type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
+        <FormField sLabel={t('noteOptional')} value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </div>
       {vCover.node}
       <div className="flex gap-2">
         {vCover.bOk && (
           <button type="submit" disabled={bBusy} className={sBTN}>
-            {bBusy ? 'Saving…' : 'Record payment'}
+            {bBusy ? t('saving') : t('recordPayment')}
           </button>
         )}
         <button type="button" onClick={onCancel} className={sBTN2}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

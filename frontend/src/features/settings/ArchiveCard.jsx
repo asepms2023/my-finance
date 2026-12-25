@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
+import { sLOCALE, t } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm mt-1 block w-full'
 
@@ -33,7 +34,7 @@ export default function ArchiveCard() {
     setBusy(true)
     try {
       const sName = await apiDownload(`/archive/export?keep=${nKeep}`, 'myfinaa_archive.zip')
-      toast.success(`Downloaded ${sName}`)
+      toast.success(t('downloadedName', { name: sName }))
       await load()
     } catch (e) {
       toast.error(e.message)
@@ -53,7 +54,7 @@ export default function ArchiveCard() {
       setPass('')
       setPhrase('')
       setSaved(false)
-      toast.success('Old data archived')
+      toast.success(t('oldDataArchived'))
       await load()
     } catch (e) {
       toast.error(e.message)
@@ -65,48 +66,42 @@ export default function ArchiveCard() {
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        Moves old periods out of the app to free up storage. You download them first as a ZIP of Excel files (one per
-        period). After archiving, those transactions can no longer be seen in the app, only in the ZIP, and the ZIP cannot
-        be imported back. Use it only when Storage is getting full.
+        {t('movesOldPeriodsOutOfThe')}
       </p>
       <div className="rounded-lg bg-sunken p-3 text-xs text-muted">
-        <p className="font-semibold text-body">What happens</p>
+        <p className="font-semibold text-body">{t('whatHappens')}</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4">
           <li>
-            <b>Removed</b> (archived periods only): income &amp; expense, transfers, installment payments, savings goal
-            entries, recurring items, balance checks, split bills, old plans, and installment contracts that were fully
-            finished in those periods.
+            <b>{t('removed')}</b> {t('archivedPeriodsOnlyIncomeExpenseTransfers')}
           </li>
           <li>
-            <b>Kept</b>: wallets, categories, goals, unfinished installments, recurring templates, period summaries (charts
-            and averages), activity log, and everything in the periods you keep.
+            <b>{t('kept')}</b>{t('walletsCategoriesGoalsUnfinishedInstallmentsRecurring')}
           </li>
           <li>
-            <b>Not changed</b>: today&apos;s wallet balances, goal balances, installment debt and the balance between you two.
-            They are checked before and after.
+            <b>{t('notChanged')}</b>{t('todaySWalletBalancesGoalBalances')}
           </li>
-          <li>The go-live date moves to the first period you keep. It runs for both of you, and you both get an email.</li>
+          <li>{t('theGoLiveDateMovesTo')}</li>
         </ul>
       </div>
 
       <label className="block">
-        <span className="font-medium text-body">Keep the last</span>
+        <span className="font-medium text-body">{t('keepTheLast')}</span>
         <select value={nKeep} onChange={(e) => (setKeep(Number(e.target.value)), setDone(null))} className={`${sINPUT} sm:w-48`}>
-          <option value={1}>1 year</option>
-          <option value={2}>2 years</option>
-          <option value={3}>3 years</option>
+          <option value={1}>{t('n1Year')}</option>
+          <option value={2}>{t('n2Years')}</option>
+          <option value={3}>{t('n3Years')}</option>
         </select>
-        <span className="mt-1 block text-xs text-muted">Everything older than the years you keep is archived.</span>
+        <span className="mt-1 block text-xs text-muted">{t('everythingOlderThanTheYearsYou')}</span>
       </label>
 
       {sErr && <p className="text-danger">{sErr}</p>}
-      {!v && !sErr && <p className="text-muted">Checking old data…</p>}
+      {!v && !sErr && <p className="text-muted">{t('checkingOldData')}</p>}
       {v && (
         <div className="space-y-3">
           <p className="text-xs">
-            Database:{' '}
+            {t('database')}{' '}
             <span className={`rounded px-1.5 py-0.5 font-semibold ${v.IsProduction ? 'bg-danger-soft text-danger' : 'bg-sunken text-body'}`}>
-              {v.Database} · {v.IsProduction ? 'PRODUCTION (real data)' : 'development'}
+              {v.Database} · {v.IsProduction ? t('productionRealData') : 'development'}
             </span>
           </p>
           {v.Blocked ? (
@@ -115,7 +110,7 @@ export default function ArchiveCard() {
             <>
               <div className="rounded-lg border border-line p-3">
                 <p>
-                  Archive <b>{v.Range}</b> ({v.Periods.length} period{v.Periods.length > 1 ? 's' : ''}). Frees about{' '}
+                  {t('archive')} <b>{v.Range}</b> ({v.Periods.length} {t('period2')}{v.Periods.length > 1 ? 's' : ''}{t('freesAbout')}{' '}
                   <b>{fmtBytes(v.ApproxBytes)}</b>.
                 </p>
                 <ul className="mt-1 grid grid-cols-1 gap-x-4 text-xs text-muted sm:grid-cols-2">
@@ -129,34 +124,33 @@ export default function ArchiveCard() {
               </div>
 
               <div>
-                <p className="font-semibold text-body">Step 1 · Download the ZIP</p>
+                <p className="font-semibold text-body">{t('step1DownloadTheZip')}</p>
                 <p className="text-xs text-muted">
-                  Save it to Google Drive (or another cloud folder) so you can open it from any device. It cannot be
-                  downloaded again after archiving.
+                  {t('saveItToGoogleDriveOr')}
                 </p>
                 <button type="button" disabled={bBusy} onClick={download} className="mt-2 btn btn-outline btn-sm">
-                  {bBusy ? 'Preparing…' : 'Download ZIP'}
+                  {bBusy ? t('preparing') : t('downloadZip')}
                 </button>
                 {v.Ticket && (
                   <p className="mt-1 text-xs text-success">
-                    ✓ ZIP downloaded {new Date(v.Ticket.At).toLocaleString('en-GB')} by {v.Ticket.By}. Valid for 24 hours.
+                    {t('zipDownloaded')} {new Date(v.Ticket.At).toLocaleString(sLOCALE)} {t('by')} {v.Ticket.By}{t('validFor24Hours')}
                   </p>
                 )}
               </div>
 
               <div className={v.Ticket ? '' : 'pointer-events-none opacity-40'}>
-                <p className="font-semibold text-body">Step 2 · Archive</p>
+                <p className="font-semibold text-body">{t('step2Archive')}</p>
                 <label className="mt-1 flex items-start gap-2">
                   <input type="checkbox" checked={bSaved} onChange={(e) => setSaved(e.target.checked)} className="mt-0.5" />
-                  <span>I have saved the ZIP somewhere safe and opened it to check.</span>
+                  <span>{t('iHaveSavedTheZipSomewhere')}</span>
                 </label>
                 <label className="mt-2 block">
-                  <span className="text-body">Your password</span>
+                  <span className="text-body">{t('yourPassword')}</span>
                   <input type="password" value={sPass} onChange={(e) => setPass(e.target.value)} autoComplete="current-password" className={`${sINPUT} sm:w-72`} />
                 </label>
                 <label className="mt-2 block">
                   <span className="text-body">
-                    Type <code className="rounded bg-sunken px-1 font-semibold">{v.Phrase}</code> to confirm
+                    {t('type')} <code className="rounded bg-sunken px-1 font-semibold">{v.Phrase}</code> {t('toConfirm2')}
                   </span>
                   <input value={sPhrase} onChange={(e) => setPhrase(e.target.value)} maxLength={60} autoComplete="off" className={`${sINPUT} sm:w-72`} />
                 </label>
@@ -166,7 +160,7 @@ export default function ArchiveCard() {
                   onClick={run}
                   className="mt-3 btn btn-danger"
                 >
-                  {bBusy ? 'Archiving…' : 'Archive now (cannot be undone)'}
+                  {bBusy ? t('archiving') : t('archiveNowCannotBeUndone')}
                 </button>
               </div>
             </>
@@ -176,17 +170,16 @@ export default function ArchiveCard() {
 
       {vDone && (
         <div className="rounded-lg bg-success-soft p-3 text-body">
-          <p className="font-semibold text-success">Archived {vDone.Range}</p>
+          <p className="font-semibold text-success">{t('archived')} {vDone.Range}</p>
           <p className="text-xs">
-            {vDone.Removed.toLocaleString('id-ID')} records removed · storage now {fmtBytes(vDone.UsedBytes)} ({vDone.Pct}%) ·
-            go-live is now {vDone.NewGoLive} · email sent to {vDone.Emailed.join(', ') || 'nobody (email failed)'}.
+            {vDone.Removed.toLocaleString('id-ID')} {t('recordsRemovedStorageNow')} {fmtBytes(vDone.UsedBytes)} ({vDone.Pct}{t('goLiveIsNow')} {vDone.NewGoLive} {t('emailSentTo')} {vDone.Emailed.join(', ') || t('nobodyEmailFailed')}.
           </p>
           {vDone.Repairs.length > 0 && (
             <p className="mt-1 text-xs text-warning">
-              Opening balance adjusted to keep today&apos;s balance: {vDone.Repairs.map((r) => `${r.Wallet} ${r.Adjusted}`).join(', ')}.
+              {t('openingBalanceAdjustedToKeepToday')} {vDone.Repairs.map((r) => `${r.Wallet} ${r.Adjusted}`).join(', ')}.
             </p>
           )}
-          {vDone.Warnings.length > 0 && <p className="mt-1 text-xs text-danger">Please check: {vDone.Warnings.join('; ')}</p>}
+          {vDone.Warnings.length > 0 && <p className="mt-1 text-xs text-danger">{t('pleaseCheck')} {vDone.Warnings.join('; ')}</p>}
         </div>
       )}
     </div>

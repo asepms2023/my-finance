@@ -7,20 +7,21 @@ import { useState } from 'react'
 import FilterBar from '../../shared/FilterBar.jsx'
 import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
+import { t } from '../../i18n/index.js'
 
 export const vSOURCE = {
-  INSTALLMENT: 'Installment',
-  INSTALLPAY: 'Installment · paid early',
-  TRFFEE: 'Transfer fee',
-  RECUR: 'Recurring',
-  SPLIT: 'Split bill',
-  GOALSPEND: 'From savings',
-  PARTNERTRF: 'Partner transfer',
-  SETTLE: 'Split bill payback',
+  INSTALLMENT: t('installment'),
+  INSTALLPAY: t('installmentPaidEarly'),
+  TRFFEE: t('transferFee'),
+  RECUR: t('recurring'),
+  SPLIT: t('splitBill2'),
+  GOALSPEND: t('fromSavings'),
+  PARTNERTRF: t('partnerTransfer'),
+  SETTLE: t('splitBillPayback'),
 }
 export const bIn = (v) => v.Type === 'INCOME' || v.Type === 'TRANSFER_IN'
-export const sourceLabel = (s) => (s === 'MANUAL' ? 'Manual' : vSOURCE[s] || s)
-export const walletLabel = (v) => v.Wallet || 'No wallet'
+export const sourceLabel = (s) => (s === 'MANUAL' ? t('manual') : vSOURCE[s] || s)
+export const walletLabel = (v) => v.Wallet || t('noWallet2')
 
 // Jumlah masuk/keluar (transaksi VOID tidak dihitung)
 export function sumInOut(aItems) {
@@ -61,21 +62,21 @@ export function useTxnFilter(aItems, vPeriod) {
     <FilterBar
       sText={sText}
       onText={setText}
-      sPlaceholder="Search note, category, amount…"
+      sPlaceholder={t('searchNoteCategoryAmount')}
       nShown={aShown.length}
       nTotal={aItems.length}
       aSelects={[
-        { sKey: 'cat', sLabel: 'Category', sValue: sCat, onChange: setCat, aOptions: distinctOptions(aItems, (v) => v.Category) },
-        { sKey: 'wallet', sLabel: 'Wallet', sValue: sWallet, onChange: setWallet, aOptions: distinctOptions(aItems, walletLabel) },
-        { sKey: 'source', sLabel: 'Source', sValue: sSource, onChange: setSource, aOptions: distinctOptions(aItems, (v) => v.Source, sourceLabel) },
+        { sKey: 'cat', sLabel: t('category'), sValue: sCat, onChange: setCat, aOptions: distinctOptions(aItems, (v) => v.Category) },
+        { sKey: 'wallet', sLabel: t('wallet'), sValue: sWallet, onChange: setWallet, aOptions: distinctOptions(aItems, walletLabel) },
+        { sKey: 'source', sLabel: t('source'), sValue: sSource, onChange: setSource, aOptions: distinctOptions(aItems, (v) => v.Source, sourceLabel) },
       ]}
       aDates={[
-        { sKey: 'from', sLabel: 'From', sValue: sFrom, onChange: setFrom, sMin, sMax: sTo || sMax },
-        { sKey: 'to', sLabel: 'To', sValue: sTo, onChange: setTo, sMin: sFrom || sMin, sMax },
+        { sKey: 'from', sLabel: t('from'), sValue: sFrom, onChange: setFrom, sMin, sMax: sTo || sMax },
+        { sKey: 'to', sLabel: t('to'), sValue: sTo, onChange: setTo, sMin: sFrom || sMin, sMax },
       ]}
     >
-      {nIn > 0 && <span className="text-success">in {formatRp(nIn)}</span>}
-      {nOut > 0 && <span className="text-danger">out {formatRp(nOut)}</span>}
+      {nIn > 0 && <span className="text-success">{t('in2')} {formatRp(nIn)}</span>}
+      {nOut > 0 && <span className="text-danger">{t('out2')} {formatRp(nOut)}</span>}
     </FilterBar>
   )
   return { aShown, bar }

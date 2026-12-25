@@ -7,11 +7,12 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import AuthCard, { Notice, PrimaryButton } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import useCountdown from '../../shared/useCountdown.js'
+import { t } from '../../i18n/index.js'
 
 const vREASON = {
-  idle: 'You were signed out after 30 minutes of inactivity.',
-  expired: 'Your session has ended. Please sign in again.',
-  reset: 'Password has been reset. Please sign in with your new password.',
+  idle: t('youWereSignedOutAfter30'),
+  expired: t('yourSessionHasEndedPleaseSign'),
+  reset: t('passwordHasBeenResetPleaseSign'),
 }
 
 export default function LoginPage() {
@@ -47,12 +48,12 @@ export default function LoginPage() {
   const sReason = vREASON[vParams.get('reason')]
 
   return (
-    <AuthCard sSubtitle="Sign in to myfinaa">
+    <AuthCard sSubtitle={t('signInToMyfinaa')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {sReason && !sError && <Notice sType={vParams.get('reason') === 'reset' ? 'ok' : 'warn'}>{sReason}</Notice>}
 
         <FormField
-          sLabel="Username or Email"
+          sLabel={t('usernameOrEmail')}
           type="text"
           autoComplete="username"
           autoCapitalize="none"
@@ -61,7 +62,7 @@ export default function LoginPage() {
           required
         />
         <FormField
-          sLabel="Password"
+          sLabel={t('password')}
           type="password"
           autoComplete="current-password"
           value={sPassword}
@@ -69,14 +70,14 @@ export default function LoginPage() {
           required
         />
 
-        <Notice>{nLock > 0 ? `Too many failed attempts. Try again in ${nLock} seconds.` : sError}</Notice>
+        <Notice>{nLock > 0 ? t('tooManyFailedAttemptsTryAgain', { lock: nLock }) : sError}</Notice>
 
         <PrimaryButton bBusy={bBusy} disabled={nLock > 0}>
-          Sign In
+          {t('signIn')}
         </PrimaryButton>
 
         <Link to="/forgot-password" className="block text-center text-sm text-link hover:underline">
-          Forgot password?
+          {t('forgotPassword')}
         </Link>
       </form>
     </AuthCard>

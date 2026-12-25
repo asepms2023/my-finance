@@ -1,3 +1,4 @@
+import { sLANG, t } from '../i18n/index.js'
 // =========================
 // API CLIENT
 // Semua request ke "/api/..." (alamat yang sama dengan frontend).
@@ -22,7 +23,7 @@ export function setApiHooks({ onSuccess, onUnauthorized }) {
 }
 
 export async function apiFetch(sPath, { sMethod = 'GET', vBody, bSkipAuthRedirect = false } = {}) {
-  const vHeaders = { 'X-MYF-Client': 'web' }
+  const vHeaders = { 'X-MYF-Client': 'web', 'X-MYF-Lang': sLANG } // pesan dari server mengikuti bahasa tampilan
   if (vBody !== undefined) vHeaders['Content-Type'] = 'application/json'
 
   let vResponse
@@ -34,21 +35,21 @@ export async function apiFetch(sPath, { sMethod = 'GET', vBody, bSkipAuthRedirec
       credentials: 'include',
     })
   } catch {
-    throw new ApiError('Cannot reach server. Check your connection.', 0, null)
+    throw new ApiError(t('cannotReachServerCheckYour'), 0, null)
   }
 
   let vJson = null
   try {
     vJson = await vResponse.json()
   } catch {
-    throw new ApiError(`Unexpected server response (${vResponse.status})`, vResponse.status, null)
+    throw new ApiError(t('unexpectedServerResponseStatus', { status: vResponse.status }), vResponse.status, null)
   }
 
   if (vResponse.status === 401 && !bSkipAuthRedirect) {
     vHooks.onUnauthorized?.(vJson?.Message)
   }
   if (!vResponse.ok || vJson?.Status !== 1) {
-    throw new ApiError(vJson?.Message || 'Request failed', vResponse.status, vJson?.Data ?? null)
+    throw new ApiError(vJson?.Message || t('requestFailed'), vResponse.status, vJson?.Data ?? null)
   }
   vHooks.onSuccess?.()
   return vJson.Data
@@ -60,7 +61,7 @@ export async function apiDownload(sPath, sFallbackName = 'download') {
   try {
     vResponse = await fetch(`/api${sPath}`, { headers: { 'X-MYF-Client': 'web' }, credentials: 'include' })
   } catch {
-    throw new ApiError('Cannot reach server. Check your connection.', 0, null)
+    throw new ApiError(t('cannotReachServerCheckYour'), 0, null)
   }
   const sType = vResponse.headers.get('Content-Type') || ''
   if (!vResponse.ok || sType.includes('application/json')) {
@@ -71,7 +72,7 @@ export async function apiDownload(sPath, sFallbackName = 'download') {
       /* bukan JSON */
     }
     if (vResponse.status === 401) vHooks.onUnauthorized?.(vJson?.Message)
-    throw new ApiError(vJson?.Message || `Download failed (${vResponse.status})`, vResponse.status, null)
+    throw new ApiError(vJson?.Message || t('downloadFailedStatus', { status: vResponse.status }), vResponse.status, null)
   }
   const sDisp = vResponse.headers.get('Content-Disposition') || ''
   const sName = /filename="?([^";]+)"?/.exec(sDisp)?.[1] || sFallbackName

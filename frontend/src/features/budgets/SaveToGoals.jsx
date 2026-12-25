@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
+import { t as tr } from '../../i18n/index.js'
 
 const sPCT_KEY = 'myf-urgent-pct'
 const sINPUT = 'input input-sm'
@@ -81,9 +82,9 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
 
   if (nAmount <= 0) return null
   if (sError) return <p className="text-sm text-danger">{sError}</p>
-  if (!vData) return <p className="text-sm text-muted">Working out the split…</p>
+  if (!vData) return <p className="text-sm text-muted">{tr('workingOutTheSplit')}</p>
   if (vData.Rows.length === 0)
-    return <p className="text-sm text-muted">No active goals to fill. Add one in Savings Goals first.</p>
+    return <p className="text-sm text-muted">{tr('noActiveGoalsToFillAdd')}</p>
 
   // dompet penyimpan: pilihan user, atau default dompet non-tunai lain selain dompet asal
   const aOther = vData.Wallets.filter((w) => String(w.WalletId) !== sFrom)
@@ -103,7 +104,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
   return (
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-body">Urgent goals get</span>
+        <span className="text-body">{tr('urgentGoalsGet')}</span>
         <input
           type="number"
           min={0}
@@ -111,9 +112,9 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
           value={nPct}
           onChange={(e) => setPct(e.target.value)}
           className={`${sINPUT} w-20 text-right`}
-          aria-label="Urgent goals percent"
+          aria-label={tr('urgentGoalsPercent')}
         />
-        <span className="text-muted">% · the rest goes to goals without a deadline</span>
+        <span className="text-muted">{tr('theRestGoesToGoalsWithout')}</span>
       </label>
 
       <ul className="divide-y divide-line rounded-xl border border-line">
@@ -123,39 +124,39 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
               <p className="truncate text-sm font-medium text-body">{r.Name}</p>
               <p className="text-xs text-muted">
                 {r.Group === 'urgent' ? (
-                  <span className="text-warning">{r.Emergency && !r.Deadline ? 'Emergency fund' : `Due ${r.Deadline}`}</span>
+                  <span className="text-warning">{r.Emergency && !r.Deadline ? tr('emergencyFund2') : tr('dueDeadline', { deadline: r.Deadline })}</span>
                 ) : (
-                  'No deadline'
+                  tr('noDeadline')
                 )}
-                {r.Group === 'urgent' && ` · needs ${formatRp(r.Need)} this month`} · {formatRp(r.Remaining)} to go
+                {r.Group === 'urgent' && tr('needsV1ThisMonth', { v1: formatRp(r.Need) })} · {formatRp(r.Remaining)} {tr('toGo')}
               </p>
             </div>
             <div className="w-32 sm:w-40">
-              <MoneyInput sValue={String(vAmt[r.GoalId] ?? 0)} onChange={(s) => change(r, s)} aria-label={`Amount for ${r.Name}`} />
+              <MoneyInput sValue={String(vAmt[r.GoalId] ?? 0)} onChange={(s) => change(r, s)} aria-label={tr('amountForName', { name: r.Name })} />
             </div>
           </li>
         ))}
       </ul>
 
       <p className={`text-sm ${bOver ? 'text-danger' : 'text-muted'}`}>
-        Total {formatRp(nTotal)} of {formatRp(nAmount)}
-        {nTotal < nAmount && ` · ${formatRp(nAmount - nTotal)} stays in your wallet`}
-        {bOver && ' · more than the amount to save'}
+        {tr('total')} {formatRp(nTotal)} {tr('of')} {formatRp(nAmount)}
+        {nTotal < nAmount && tr('v1StaysInYourWallet', { v1: formatRp(nAmount - nTotal) })}
+        {bOver && tr('moreThanTheAmountToSave')}
       </p>
 
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
-          <span className="text-body">Take from</span>
+          <span className="text-body">{tr('takeFrom')}</span>
           <select value={sFrom} onChange={(e) => setFrom(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
             {vData.Wallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
-                {w.Name} (free {formatRp(w.Free)})
+                {w.Name} {tr('free')} {formatRp(w.Free)})
               </option>
             ))}
           </select>
         </label>
         <label className="text-sm">
-          <span className="text-body">Keep the savings in</span>
+          <span className="text-body">{tr('keepTheSavingsIn')}</span>
           <select value={sKeep} onChange={(e) => setTo(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
             {aOther.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
@@ -165,7 +166,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
           </select>
         </label>
       </div>
-      {bNoFree && <p className="text-xs text-danger">{vFromW.Name} only has {formatRp(vFromW.Free)} free.</p>}
+      {bNoFree && <p className="text-xs text-danger">{vFromW.Name} {tr('onlyHas')} {formatRp(vFromW.Free)} {tr('free2')}</p>}
 
       <button
         type="button"
@@ -179,7 +180,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
         }
         className="btn btn-primary"
       >
-        {bBusy ? 'Saving…' : sSubmitLabel}
+        {bBusy ? tr('saving') : sSubmitLabel}
       </button>
     </div>
   )

@@ -5,30 +5,31 @@ import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart, WealthChart } 
 import { rp } from './chartFormat.js'
 import Icon from '../../shared/Icon.jsx'
 import Segmented from '../../shared/Segmented.jsx'
+import { t as tr } from '../../i18n/index.js'
 
 const aCHARTS = [
-  ['ie', 'Money in vs out', 'per period'],
-  ['pace', 'Spending pace', 'this period vs last, day by day'],
-  ['cat', 'By category', 'this period vs last'],
-  ['debt', 'Installments ahead', 'next 6 periods'],
-  ['wealth', 'Money over time', 'end of each closed period'],
+  ['ie', tr('moneyInVsOut'), tr('perPeriod2')],
+  ['pace', tr('spendingPace'), tr('thisPeriodVsLastDayBy')],
+  ['cat', tr('byCategory'), tr('thisPeriodVsLast')],
+  ['debt', tr('installmentsAhead'), tr('next6Periods')],
+  ['wealth', tr('moneyOverTime'), tr('endOfEachClosedPeriod')],
 ]
 const aRANGE = [
-  [6, '6 periods'],
+  [6, tr('n6Periods')],
   [12, '12'],
   [24, '24'],
 ]
 
 function DataTable({ sKey, d, sCompare }) {
   const vTables = {
-    ie: [['Period', 'Money in', 'Money out', 'Net'], d.IncomeExpense.map((r) => [r.Label + (r.Running ? ' (running)' : ''), rp(r.In), rp(r.Out), rp(r.Net)])],
-    pace: [['Day', 'This period', 'Last period'], d.Pace.Days.filter((r) => r.This != null || r.Last != null).map((r) => [r.Day, r.This == null ? '–' : rp(r.This), r.Last == null ? '–' : rp(r.Last)])],
+    ie: [[tr('period'), tr('moneyIn'), tr('moneyOut'), tr('net2')], d.IncomeExpense.map((r) => [r.Label + (r.Running ? tr('runningSuffix') : ''), rp(r.In), rp(r.Out), rp(r.Net)])],
+    pace: [['Day', tr('thisPeriod2'), tr('lastPeriod')], d.Pace.Days.filter((r) => r.This != null || r.Last != null).map((r) => [r.Day, r.This == null ? '–' : rp(r.This), r.Last == null ? '–' : rp(r.Last)])],
     cat: [
-      ['Category', 'This period', sCompare === 'full' ? 'Last (full)' : 'Last, same days', 'Change'],
+      ['Category', tr('thisPeriod2'), sCompare === 'full' ? tr('lastFull') : tr('lastSameDays'), tr('change')],
       d.Categories.map((c) => [c.Category, rp(c.This), rp(sCompare === 'full' ? c.LastFull : c.LastSameDay), c.ChangePct == null ? '–' : `${c.ChangePct > 0 ? '+' : ''}${c.ChangePct}%`]),
     ],
-    wealth: [['Period', 'Total money', 'Net'], (d.Wealth || []).map((r) => [r.Running ? 'Now (not closed)' : r.Label, rp(r.Total), rp(r.Net)])],
-    debt: [['Period', 'Installments', 'Debt ceiling', 'Paid off'], d.Debt.Rows.map((r) => [r.Label, rp(r.Debt), r.Ceiling == null ? '–' : rp(r.Ceiling), r.Ending.join(', ') || '–'])],
+    wealth: [['Period', tr('totalMoney'), tr('net2')], (d.Wealth || []).map((r) => [r.Running ? tr('nowNotClosed') : r.Label, rp(r.Total), rp(r.Net)])],
+    debt: [['Period', tr('installments'), tr('debtCeiling'), tr('paidOff2')], d.Debt.Rows.map((r) => [r.Label, rp(r.Debt), r.Ceiling == null ? '–' : rp(r.Ceiling), r.Ending.join(', ') || '–'])],
   }
   const [aHead, aRows] = vTables[sKey]
   return (
@@ -70,30 +71,28 @@ function ChartBody({ sKey, d, nRange, sCompare, bFull }) {
 function summary(sKey, d) {
   if (sKey === 'ie') {
     const r = d.IncomeExpense[d.IncomeExpense.length - 1]
-    if (!r) return 'No data yet'
-    const sHead = `${r.Running ? 'This period so far' : r.Label}: net ${rp(r.Net)}`
+    if (!r) return tr('noDataYet')
+    const sHead = tr('v1NetV2', { v1: r.Running ? tr('thisPeriodSoFar2') : r.Label, v2: rp(r.Net) })
     const nSplit = Number(r.SplitNet || 0)
     // jembatan ke "Left over" di Income & Expense: split bill bukan penghasilan/pengeluaran tapi mengubah isi dompet
     if (!nSplit) return sHead
-    return `${sHead} (income − spending) · ${nSplit > 0 ? '+' : '−'} ${rp(Math.abs(nSplit))} split bills ${
-      nSplit > 0 ? 'paid back' : 'paid'
-    } = ${rp(Number(r.Net) + nSplit)} left over (as in Income & Expense)`
+    return tr('headIncomeSpendingV2V3Split', { head: sHead, v2: nSplit > 0 ? '+' : '−', v3: rp(Math.abs(nSplit)), v4: nSplit > 0 ? tr('paidBack') : 'paid', v5: rp(Number(r.Net) + nSplit) })
   }
   if (sKey === 'pace') {
     const p = d.Pace
-    if (!p.HasLast || p.LastToDate == null) return `Day ${p.Today}: ${rp(p.ThisToDate)} spent`
+    if (!p.HasLast || p.LastToDate == null) return tr('dayTodayV2Spent', { today: p.Today, v2: rp(p.ThisToDate) })
     const n = Number(p.LastToDate) > 0 ? Math.round(((p.ThisToDate - p.LastToDate) / p.LastToDate) * 100) : null
-    return `Day ${p.Today}: ${rp(p.ThisToDate)} vs ${rp(p.LastToDate)}${n != null ? ` (${n > 0 ? '+' : ''}${n}%)` : ''}`
+    return tr('dayTodayV2VsV3V4', { today: p.Today, v2: rp(p.ThisToDate), v3: rp(p.LastToDate), v4: n != null ? ` (${n > 0 ? '+' : ''}${n}%)` : '' })
   }
   if (sKey === 'wealth') {
     const a = d.Wealth || []
-    if (a.length < 2) return 'No closed period yet'
+    if (a.length < 2) return tr('noClosedPeriodYet')
     const n = a[a.length - 1].Total - a[a.length - 2].Total
-    return `Now ${rp(a[a.length - 1].Total)} · ${n >= 0 ? '▲' : '▼'} ${rp(Math.abs(n))} since ${a[a.length - 2].Label}`
+    return tr('nowV1V2V3SinceLabel', { v1: rp(a[a.length - 1].Total), v2: n >= 0 ? '▲' : '▼', v3: rp(Math.abs(n)), label: a[a.length - 2].Label })
   }
-  if (sKey === 'cat') return d.Categories[0] ? `Top: ${d.Categories[0].Category} ${rp(d.Categories[0].This)}` : 'No spending yet'
+  if (sKey === 'cat') return d.Categories[0] ? `Top: ${d.Categories[0].Category} ${rp(d.Categories[0].This)}` : tr('noSpendingYet')
   const a = d.Debt.Rows
-  return a.length ? `${rp(a[0].Debt)} now → ${rp(a[a.length - 1].Debt)} in 6 periods` : ''
+  return a.length ? tr('v1NowV2In6Periods', { v1: rp(a[0].Debt), v2: rp(a[a.length - 1].Debt) }) : ''
 }
 
 // toggle Me/Kita hanya berlaku untuk grafik Analysis; pilihan diingat per browser
@@ -141,20 +140,20 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
   }, [sOpen])
 
   if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
-  if (!d) return <p className="card card-pad text-sm text-muted">Loading charts…</p>
+  if (!d) return <p className="card card-pad text-sm text-muted">{tr('loadingCharts')}</p>
   const vMeta = Object.fromEntries(aCHARTS.map(([k, t, s]) => [k, { t, s }]))
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 px-1">
         <div className="flex-1">
-          <p className="eyebrow">Analysis</p>
+          <p className="eyebrow">{tr('analysis')}</p>
           <p className="text-xs text-muted">
-            {d.Scope === 'kita' ? `${sMe} + ${sPartner} combined · transfers between you are not counted` : 'Only my income & spending'}
+            {d.Scope === 'kita' ? tr('mePartnerCombinedTransfersBetweenYou', { me: sMe, partner: sPartner }) : tr('onlyMyIncomeSpending')}
           </p>
         </div>
         {sPartner && (
-          <Segmented aOptions={[['me', 'Me'], ['kita', 'Kita']]} sValue={sScope} onChange={(k) => setScope(k)} sLabel="Analysis scope" />
+          <Segmented aOptions={[['me', tr('me')], ['kita', tr('kita')]]} sValue={sScope} onChange={(k) => setScope(k)} sLabel={tr('analysisScope')} />
         )}
       </div>
       <div className={`grid gap-4 transition-opacity md:grid-cols-2 ${bBusy ? 'opacity-50' : ''}`}>
@@ -164,7 +163,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
             type="button"
             onClick={() => (setOpen(k), setTable(false))}
             className={`group card p-4 text-left transition hover:border-line-strong focus:ring-2 focus:ring-accent/40 focus:outline-none ${k === 'wealth' ? 'md:col-span-2' : ''}`}
-            aria-label={`Open ${sTitle} full screen`}
+            aria-label={tr('openTitleFullScreen', { title: sTitle })}
           >
             <div className="flex items-start gap-2">
               <div className="flex-1">
@@ -178,7 +177,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
             <div className="pointer-events-none mt-2 h-52">
               <ChartBody sKey={k} d={d} nRange={6} sCompare="same" bFull={false} />
             </div>
-            <p className="mt-1 text-xs text-faint">{sSub} · tap to zoom</p>
+            <p className="mt-1 text-xs text-faint">{sSub} {tr('tapToZoom')}</p>
           </button>
         ))}
       </div>
@@ -190,9 +189,9 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
               <p className="font-semibold text-heading">{vMeta[sOpen].t}</p>
               <p className="text-xs text-muted">{summary(sOpen, d)}</p>
             </div>
-            <button type="button" onClick={() => setOpen('')} className="btn" aria-label="Close">
+            <button type="button" onClick={() => setOpen('')} className="btn" aria-label={tr('close')}>
               <Icon sName="close" className="h-4 w-4" />
-              Close
+              {tr('close')}
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
@@ -204,15 +203,15 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
               ))}
             {sOpen === 'cat' &&
               [
-                ['same', 'Same days so far'],
-                ['full', 'Full last period'],
+                ['same', tr('sameDaysSoFar')],
+                ['full', tr('fullLastPeriod')],
               ].map(([k, s]) => (
                 <button key={k} type="button" onClick={() => setCompare(k)} className={`rounded-full px-3 py-1.5 ${sCompare === k ? 'bg-strong text-on-strong' : 'border border-line-strong'}`}>
                   {s}
                 </button>
               ))}
             <button type="button" onClick={() => setTable(!bTable)} className="ml-auto rounded-full border border-line-strong px-3 py-1.5">
-              {bTable ? 'Show chart' : 'Show table'}
+              {bTable ? tr('showChart') : tr('showTable')}
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-2 pb-4 sm:px-6">
@@ -228,8 +227,8 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
           </div>
           {!bTable && (sOpen === 'ie' || sOpen === 'pace') && (
             <p className="px-4 pb-3 text-center text-xs text-muted">
-              Drag the slider handles under the chart to zoom in; drag the middle to move. Tap a bar or point for details.
-              <span className="sm:hidden"> Turn your phone sideways for a wider view.</span>
+              {tr('dragTheSliderHandlesUnderThe')}
+              <span className="sm:hidden"> {tr('turnYourPhoneSidewaysForA')}</span>
             </p>
           )}
         </div>

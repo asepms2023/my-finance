@@ -11,6 +11,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import AppSettings from './AppSettings.jsx'
 import AppearanceCard from './AppearanceCard.jsx'
+import { t } from '../../i18n/index.js'
 
 // Semua bagian bisa dibuka-tutup, tertutup saat halaman dibuka
 function Section({ sTitle, children }) {
@@ -39,7 +40,7 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
           currentPassword: bUsernameChanged ? sPassword : null,
         },
       })
-      toast.success('Profile updated')
+      toast.success(t('profileUpdated'))
       onSaved(vData)
     } catch (vErr) {
       setError(vErr.message)
@@ -51,19 +52,19 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <FormField sLabel="Display name" value={sDisplay} maxLength={50} onChange={(e) => setDisplay(e.target.value)} required />
+      <FormField sLabel={t('displayName')} value={sDisplay} maxLength={50} onChange={(e) => setDisplay(e.target.value)} required />
       <FormField
-        sLabel="Username"
+        sLabel={t('username')}
         value={sUsername}
         maxLength={30}
         autoCapitalize="none"
         onChange={(e) => setUsername(e.target.value.toLowerCase())}
-        sHint="3-30 characters: lowercase letters, numbers, dot, underscore"
+        sHint={t('n330CharactersLowercaseLettersNumbers')}
         required
       />
       {bUsernameChanged && (
         <FormField
-          sLabel="Current password (required to change username)"
+          sLabel={t('currentPasswordRequiredToChangeUsername')}
           type="password"
           autoComplete="current-password"
           value={sPassword}
@@ -78,10 +79,10 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
           disabled={bBusy}
           className="btn btn-primary"
         >
-          {bBusy ? 'Please wait…' : 'Save'}
+          {bBusy ? t('pleaseWait') : t('save')}
         </button>
         <button type="button" onClick={onClose} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>
@@ -117,7 +118,7 @@ export default function SettingsPage() {
       setTemp(vData.TemporaryPassword)
       setMyPassword('')
       setConfirm(false)
-      toast.success('Temporary password created')
+      toast.success(t('temporaryPasswordCreated'))
     } catch (vErr) {
       setError(vErr.message)
       toast.error(vErr.message)
@@ -137,7 +138,7 @@ export default function SettingsPage() {
 
   return (
     <div className="page page-narrow">
-      <Section sTitle="My Account">
+      <Section sTitle={t('myAccount')}>
         {bEdit ? (
           <ProfileEditor
             vUser={vUser}
@@ -150,13 +151,13 @@ export default function SettingsPage() {
         ) : (
           <>
             <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
-              <dt className="text-muted">Name</dt>
+              <dt className="text-muted">{t('name')}</dt>
               <dd>{vUser?.DisplayName}</dd>
-              <dt className="text-muted">Username</dt>
+              <dt className="text-muted">{t('username')}</dt>
               <dd>{vUser?.Username}</dd>
-              <dt className="text-muted">Primary email</dt>
+              <dt className="text-muted">{t('primaryEmail')}</dt>
               <dd className="break-all">{vUser?.EmailPrimary}</dd>
-              <dt className="text-muted">Secondary email</dt>
+              <dt className="text-muted">{t('secondaryEmail')}</dt>
               <dd className="break-all">{vUser?.EmailSecondary || '-'}</dd>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -165,38 +166,36 @@ export default function SettingsPage() {
                 onClick={() => setEdit(true)}
                 className="btn btn-primary"
               >
-                Edit profile
+                {t('editProfile')}
               </button>
               <Link
                 to="/change-password"
                 className="btn"
               >
-                Change password
+                {t('changePassword')}
               </Link>
               <button
                 type="button"
                 onClick={logoutAll}
                 className="btn"
               >
-                Sign out all devices
+                {t('signOutAllDevices')}
               </button>
             </div>
           </>
         )}
       </Section>
 
-      <Section sTitle="Appearance">
+      <Section sTitle={t('appearance')}>
         <AppearanceCard />
       </Section>
 
-      <Section sTitle="Reset Partner Password">
-        {!vPartner && !sError && <p className="text-sm text-muted">No partner account yet.</p>}
+      <Section sTitle={t('resetPartnerPassword')}>
+        {!vPartner && !sError && <p className="text-sm text-muted">{t('noPartnerAccountYet')}</p>}
         {vPartner && !sTemp && (
           <form onSubmit={resetPartner} className="space-y-3">
             <p className="text-sm text-muted">
-              Use this if <b>{vPartner.DisplayName}</b> forgot their password and cannot use the email code. A
-              temporary password (valid 24 hours) will be shown once. {vPartner.DisplayName} will be signed out on all
-              devices.
+              {t('useThisIf')} <b>{vPartner.DisplayName}</b> {t('forgotTheirPasswordAndCannotUse')} {vPartner.DisplayName} {t('willBeSignedOutOnAll')}
             </p>
             {!bConfirm ? (
               <button
@@ -204,12 +203,12 @@ export default function SettingsPage() {
                 onClick={() => setConfirm(true)}
                 className="btn btn-danger-outline"
               >
-                Reset {vPartner.DisplayName}&apos;s password
+                {t('reset')} {vPartner.DisplayName}{t('sPassword')}
               </button>
             ) : (
               <>
                 <FormField
-                  sLabel="Confirm with YOUR password"
+                  sLabel={t('confirmWithYourPassword')}
                   type="password"
                   autoComplete="current-password"
                   value={sMyPassword}
@@ -222,14 +221,14 @@ export default function SettingsPage() {
                     disabled={bBusy || !sMyPassword}
                     className="btn btn-danger"
                   >
-                    {bBusy ? 'Please wait…' : 'Confirm reset'}
+                    {bBusy ? t('pleaseWait') : t('confirmReset')}
                   </button>
                   <button
                     type="button"
                     onClick={() => (setConfirm(false), setMyPassword(''))}
                     className="btn"
                   >
-                    Cancel
+                    {t('cancel')}
                   </button>
                 </div>
               </>
@@ -238,13 +237,13 @@ export default function SettingsPage() {
         )}
         {sTemp && (
           <div className="space-y-2">
-            <Notice sType="ok">Temporary password for {vPartner?.DisplayName} (shown only once):</Notice>
+            <Notice sType="ok">{t('temporaryPasswordFor')} {vPartner?.DisplayName} {t('shownOnlyOnce')}</Notice>
             <p className="select-all rounded-lg bg-sunken p-3 text-center font-mono text-xl tracking-wider">{sTemp}</p>
             <p className="text-xs text-muted">
-              Give it directly (in person / phone). Valid 24 hours; they must set a new password after signing in.
+              {t('giveItDirectlyInPersonPhone')}
             </p>
             <button type="button" onClick={() => setTemp('')} className="text-sm text-link hover:underline">
-              Done
+              {t('done')}
             </button>
           </div>
         )}

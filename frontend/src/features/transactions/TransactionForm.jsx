@@ -12,6 +12,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
+import { t } from '../../i18n/index.js'
 
 function daysAgo(sDate) {
   const nMs = new Date(`${todayWib()}T00:00:00`) - new Date(`${sDate}T00:00:00`)
@@ -22,10 +23,10 @@ function daysAgo(sDate) {
 function dateNote(sDate, vCur) {
   if (!sDate || sDate === todayWib()) return null
   if (vCur && (sDate < vCur.Start || sDate > vCur.End)) {
-    return { sCls: 'text-warning font-semibold', sText: `${fmtDate(sDate, true)} is outside the current period (${fmtDate(vCur.Start)} – ${fmtDate(vCur.End)}).` }
+    return { sCls: 'text-warning font-semibold', sText: t('v1IsOutsideTheCurrentPeriod', { v1: fmtDate(sDate, true), v2: fmtDate(vCur.Start), v3: fmtDate(vCur.End) }) }
   }
   const n = daysAgo(sDate)
-  return { sCls: 'text-link', sText: `${fmtDate(sDate, true)} · ${n === 1 ? 'yesterday' : `${n} days ago`}` }
+  return { sCls: 'text-link', sText: `${fmtDate(sDate, true)} · ${n === 1 ? t('yesterday') : t('nDaysAgo', { n: n })}` }
 }
 
 export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onSavedAnother, onCancel }) {
@@ -91,7 +92,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           parts: vForm.type === 'EXPENSE' ? vCover.aPayload : [],
         },
       })
-      toast.success(vItem ? 'Transaction updated' : `Saved · ${fmtDate(vForm.date)}`)
+      toast.success(vItem ? t('transactionUpdated') : t('savedV1', { v1: fmtDate(vForm.date) }))
       vData.Warnings?.forEach((s) => toast.info(s))
       if (bKeepOpen) {
         // tanggal & jenis tetap; dompet ikut dikosongkan agar dipilih ulang
@@ -126,34 +127,34 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
                 : 'border border-line-strong bg-panel text-muted'
             }`}
           >
-            {s === 'EXPENSE' ? 'Expense' : 'Income'}
+            {s === 'EXPENSE' ? t('expense') : t('income2')}
           </button>
         ))}
       </div>
 
       {nCount > 0 && (
         <p className="text-xs text-success">
-          {nCount} saved. The date is kept for the next one; choose the wallet again.
+          {nCount} {t('savedTheDateIsKeptFor')}
         </p>
       )}
 
-      <MoneyInput key={nRound} sLabel="Amount" sValue={vForm.amount} onChange={set('amount')} autoFocus />
+      <MoneyInput key={nRound} sLabel={t('amount')} sValue={vForm.amount} onChange={set('amount')} autoFocus />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <CategorySelect aCategories={aCats} sValue={vForm.categoryId} onChange={set('categoryId')} />
         <label className="block">
-          <span className="text-sm font-medium text-body">Wallet</span>
+          <span className="text-sm font-medium text-body">{t('wallet')}</span>
           <select
             value={vForm.walletId}
             onChange={set('walletId')}
             className="mt-1 w-full input"
           >
             <option value="" disabled>
-              Choose…
+              {t('choose')}
             </option>
             {aWallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
-                {w.Name} ({formatRp(w.Balance)}){w.IsSavings ? ' · savings' : ''}
+                {w.Name} ({formatRp(w.Balance)}){w.IsSavings ? t('savings2') : ''}
               </option>
             ))}
           </select>
@@ -164,10 +165,10 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <FormField sLabel="Date" type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
+          <FormField sLabel={t('date')} type="date" value={vForm.date} max={todayWib()} onChange={set('date')} />
           {vNote && <p className={`mt-1 text-xs ${vNote.sCls}`}>{vNote.sText}</p>}
         </div>
-        <FormField sLabel="Note (optional)" value={vForm.note} maxLength={200} onChange={set('note')} />
+        <FormField sLabel={t('noteOptional')} value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
 
       {vForm.type === 'EXPENSE' && (
@@ -179,10 +180,9 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             className="mt-0.5 h-4 w-4"
           />
           <span>
-            One-off (not a usual expense)
+            {t('oneOffNotAUsualExpense')}
             <span className="block text-xs text-muted">
-              Still counts in this period&apos;s spending, but is left out of averages and suggested budgets (e.g. motor
-              service, a trip).
+              {t('stillCountsInThisPeriodS')}
             </span>
           </span>
         </label>
@@ -195,7 +195,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             disabled={bBusy || !bReady}
             className="btn btn-primary"
           >
-            {bBusy ? 'Saving…' : 'Save'}
+            {bBusy ? t('saving') : t('save')}
           </button>
         )}
         {vCover.bOk && bAnother && (
@@ -205,12 +205,12 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             onClick={(e) => submit(e, true)}
             className="btn btn-outline"
           >
-            Save &amp; add another
+            {t('saveAddAnother')}
           </button>
         )}
-        {!bReady && <span className="self-center text-xs text-muted">Fill in amount, category and wallet.</span>}
+        {!bReady && <span className="self-center text-xs text-muted">{t('fillInAmountCategoryAndWallet')}</span>}
         <button type="button" onClick={onCancel} className="btn">
-          {nCount > 0 ? 'Done' : 'Cancel'}
+          {nCount > 0 ? t('done') : t('cancel')}
         </button>
       </div>
     </form>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function ShiftForm({ vPeriod, onDone, onCancel }) {
   const toast = useToast()
@@ -21,7 +22,7 @@ export default function ShiftForm({ vPeriod, onDone, onCancel }) {
         vBody: { newEnd: sEnd, reason: sReason },
       })
       const nMoved = Object.values(vData.Moved || {}).reduce((a, b) => a + b, 0)
-      toast.success(`Period dates updated. ${nMoved} record(s) moved to the correct period.`)
+      toast.success(t('periodDatesUpdatedMovedRecordS', { moved: nMoved }))
       onDone(vData)
     } catch (vErr) {
       toast.error(vErr.message)
@@ -32,23 +33,22 @@ export default function ShiftForm({ vPeriod, onDone, onCancel }) {
   return (
     <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-4">
       <p className="text-sm text-muted">
-        Move the end of <b>{vPeriod.Label}</b>. The next period starts the day after. Transactions in the moved dates
-        are re-assigned automatically.
+        {t('moveTheEndOf')} <b>{vPeriod.Label}</b>{t('theNextPeriodStartsTheDay')}
       </p>
       <FormField
-        sLabel="New end date"
+        sLabel={t('newEndDate')}
         type="date"
         value={sEnd}
         onChange={(e) => setEnd(e.target.value)}
-        sHint={`Period length: ${nDays} days (allowed 25-35)`}
+        sHint={t('periodLengthDaysDaysAllowed25', { days: nDays })}
         required
       />
       <FormField
-        sLabel="Reason"
+        sLabel={t('reason')}
         value={sReason}
         maxLength={200}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="e.g. Salary paid early on the 22nd"
+        placeholder={t('eGSalaryPaidEarlyOn')}
         required
       />
       <div className="flex gap-2">
@@ -57,10 +57,10 @@ export default function ShiftForm({ vPeriod, onDone, onCancel }) {
           disabled={bBusy}
           className="btn btn-primary"
         >
-          {bBusy ? 'Saving…' : 'Save'}
+          {bBusy ? t('saving') : t('save')}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

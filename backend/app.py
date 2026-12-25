@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.settings import get_settings
 from core import reqcache
+from core.i18n import norm_lang, vLangCtx
 from core.response import res
 from core.security import cookie_params, sCOOKIE_NAME
 from routers import (advisor, archive, auth, budgets, categories, closing, export, goals, health, installments, jobs,
@@ -49,7 +50,7 @@ def create_app() -> FastAPI:
         allow_origins=[vCfg.FRONTEND_ORIGIN],
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Content-Type", "X-MYF-Client"],
+        allow_headers=["Content-Type", "X-MYF-Client", "X-MYF-Lang"],
     )
 
     # =========================
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
     # =========================
     @vApp.middleware("http")
     async def _catch_all(vRequest: Request, call_next):
+        vLangCtx.set(norm_lang(vRequest.headers.get("X-MYF-Lang")))  # bahasa pesan respons
         # Proteksi CSRF: request yang mengubah data wajib membawa header X-MYF-Client
         if (
             vRequest.method in ("POST", "PUT", "PATCH", "DELETE")
