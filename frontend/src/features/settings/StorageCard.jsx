@@ -45,7 +45,7 @@ function CleanupRow({ o, onDone }) {
             type="button"
             disabled={o.Count === 0}
             onClick={() => setAsk(true)}
-            className="shrink-0 rounded-lg border border-line-strong px-3 py-1 text-xs text-body hover:bg-sunken disabled:opacity-40"
+            className="shrink-0 btn btn-sm"
           >
             {o.Count === 0 ? 'Nothing to clean' : 'Clean up'}
           </button>
@@ -61,10 +61,10 @@ function CleanupRow({ o, onDone }) {
             Remove {o.Count} record(s) permanently? This cannot be undone. Money, balances and reports are not affected.
           </p>
           <div className="mt-2 flex gap-2">
-            <button type="button" disabled={bBusy} onClick={run} className="rounded-lg bg-danger px-3 py-1 font-semibold text-white disabled:opacity-50">
+            <button type="button" disabled={bBusy} onClick={run} className="btn btn-danger btn-sm">
               {bBusy ? 'Removing…' : 'Yes, remove'}
             </button>
-            <button type="button" onClick={() => setAsk(false)} className="rounded-lg border border-line-strong px-3 py-1">
+            <button type="button" onClick={() => setAsk(false)} className="btn btn-sm">
               Cancel
             </button>
           </div>

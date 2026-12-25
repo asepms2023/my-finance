@@ -76,11 +76,11 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
         <button
           type="submit"
           disabled={bBusy}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="btn btn-primary"
         >
           {bBusy ? 'Please wait…' : 'Save'}
         </button>
-        <button type="button" onClick={onClose} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onClose} className="btn">
           Cancel
         </button>
       </div>
@@ -136,7 +136,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="page page-narrow">
       <Section sTitle="My Account">
         {bEdit ? (
           <ProfileEditor
@@ -163,20 +163,20 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setEdit(true)}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white"
+                className="btn btn-primary"
               >
                 Edit profile
               </button>
               <Link
                 to="/change-password"
-                className="rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-body"
+                className="btn"
               >
                 Change password
               </Link>
               <button
                 type="button"
                 onClick={logoutAll}
-                className="rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-body"
+                className="btn"
               >
                 Sign out all devices
               </button>
@@ -202,7 +202,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setConfirm(true)}
-                className="rounded-lg border border-danger px-4 py-2 text-sm font-semibold text-danger"
+                className="btn btn-danger-outline"
               >
                 Reset {vPartner.DisplayName}&apos;s password
               </button>
@@ -220,14 +220,14 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={bBusy || !sMyPassword}
-                    className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    className="btn btn-danger"
                   >
                     {bBusy ? 'Please wait…' : 'Confirm reset'}
                   </button>
                   <button
                     type="button"
                     onClick={() => (setConfirm(false), setMyPassword(''))}
-                    className="rounded-lg border border-line-strong px-4 py-2 text-sm"
+                    className="btn"
                   >
                     Cancel
                   </button>

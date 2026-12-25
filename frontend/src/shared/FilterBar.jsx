@@ -4,7 +4,7 @@
 // yang sudah dimuat. aDates: [{ sKey, sLabel, sValue, onChange, sMin, sMax }]
 // textMatch & distinctOptions ada di filterUtils.js
 // =========================
-const sINPUT = 'rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm'
+const sINPUT = 'input input-sm'
 
 export default function FilterBar({
   sText,

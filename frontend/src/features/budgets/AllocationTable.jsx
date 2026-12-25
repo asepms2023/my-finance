@@ -7,7 +7,7 @@ import { formatRp } from '../../shared/money.js'
 function Row({ sLabel, sSub, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
   const sBase = bTotal ? 'border-t-2 border-line pt-2 font-semibold text-heading' : 'border-t border-line pt-2'
   const vBtn = vAction && (
-    <Link to={vAction.sPath} className="rounded-lg border border-accent px-2 py-1 text-xs font-normal text-link hover:bg-info-soft">
+    <Link to={vAction.sPath} className="btn btn-outline btn-sm">
       {vAction.sLabel}
     </Link>
   )

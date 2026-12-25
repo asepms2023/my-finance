@@ -11,8 +11,8 @@ import { createPortal } from 'react-dom'
 import { groupRp, parseRp } from '../../shared/money.js'
 import { isColActive } from './txnColumns.js'
 
-const sBTN = 'rounded-md border border-line-strong px-2 py-1 text-xs font-semibold hover:bg-sunken'
-const sINPUT = 'w-full rounded-md border border-line-strong px-2 py-1.5 text-sm'
+const sBTN = 'btn btn-sm'
+const sINPUT = 'input input-sm w-full'
 const nMENU_W = 260
 
 function SortButtons({ vCol, vSort, onSort }) {

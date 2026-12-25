@@ -3,6 +3,7 @@
 // Pemakaian: const toast = useToast(); toast.success('Saved'); toast.error('...')
 // =========================
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import Icon from './Icon.jsx'
 
 const ToastContext = createContext(null)
 let iNextId = 1
@@ -31,7 +32,7 @@ export function ToastProvider({ children }) {
     error: 'border-danger bg-danger-soft text-danger',
     info: 'border-accent bg-info-soft text-link',
   }
-  const vIcon = { success: '✓', error: '✕', info: 'i' }
+  const vIcon = { success: 'check', error: 'close', info: 'info' }
 
   return (
     <ToastContext.Provider value={vApi}>
@@ -44,7 +45,7 @@ export function ToastProvider({ children }) {
             onClick={() => remove(v.iId)}
             className={`pointer-events-auto flex w-full max-w-sm cursor-pointer items-start gap-2 rounded-xl border-l-4 px-4 py-3 text-sm font-medium shadow-lg ${vStyle[v.sType]}`}
           >
-            <span className="font-bold">{vIcon[v.sType]}</span>
+            <Icon sName={vIcon[v.sType]} className="mt-0.5 h-4 w-4" />
             <span>{v.sMessage}</span>
           </div>
         ))}

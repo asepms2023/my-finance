@@ -112,7 +112,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
             value={vF.liabType}
             disabled={bLocked}
             onChange={set('liabType')}
-            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5 disabled:bg-sunken"
+            className="mt-1 w-full input"
           >
             {Object.entries(vLIAB).map(([k, s]) => (
               <option key={k} value={k}>
@@ -143,7 +143,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           <select
             value={vF.defaultMode}
             onChange={set('defaultMode')}
-            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+            className="mt-1 w-full input"
           >
             <option value="FLAT">Fixed every month (FLAT)</option>
             <option value="ADJUSTMENT">Can change, confirm each month (ADJUSTMENT)</option>
@@ -214,10 +214,10 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
       <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
 
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

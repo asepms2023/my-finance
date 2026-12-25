@@ -22,7 +22,7 @@ const sHEAD = 'sticky z-20 bg-panel'
 const sCORNER = 'sticky left-0 z-30 bg-panel text-left shadow-[inset_-1px_0_0_var(--c-line)]'
 const nRow1 = 'top-0'
 const nRow2 = 'top-[29px]'
-const sSELECT = 'rounded-md border border-line-strong bg-panel px-2 py-1 text-xs'
+const sSELECT = 'input input-xs'
 
 const shortCode = (sCode) =>
   new Date(`${sCode}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })

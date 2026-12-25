@@ -69,7 +69,7 @@ function ReminderButton({ vRem, sPartner, onDone }) {
         disabled={!vRem.CanRemind || bBusy}
         title={vRem.Reason || ''}
         onClick={send}
-        className="rounded-lg border border-accent px-3 py-1.5 font-semibold text-link disabled:border-line-strong disabled:text-faint"
+        className="btn btn-outline btn-sm"
       >
         ✉ {bBusy ? 'Sending…' : `Remind ${sPartner} by email`}
       </button>
@@ -111,7 +111,7 @@ function InboxRow({ v, aWallets, onDone }) {
         <span className="ml-auto font-semibold text-danger">−{formatRp(v.MyShare)}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2 text-sm">
-        <select value={sWallet} onChange={(e) => setWallet(e.target.value)} className="rounded-lg border border-line-strong bg-panel px-2 py-1.5">
+        <select value={sWallet} onChange={(e) => setWallet(e.target.value)} className="input input-sm">
           {aWallets.map((w) => (
             <option key={w.WalletId} value={w.WalletId}>
               {w.Name} ({formatRp(w.Balance)})
@@ -120,7 +120,7 @@ function InboxRow({ v, aWallets, onDone }) {
         </select>
         <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel="Reject" sConfirm="Confirm reject" sSuccess="Share rejected" onDone={onDone} />
         {bEnough ? (
-          <button type="button" disabled={bBusy} onClick={confirm} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={bBusy} onClick={confirm} className="btn btn-primary btn-sm">
             Confirm
           </button>
         ) : (

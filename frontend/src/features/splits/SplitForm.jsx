@@ -9,7 +9,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 
-const sSELECT = 'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5'
+const sSELECT = 'input mt-1 w-full'
 
 export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onSaved, onCancel }) {
   const toast = useToast()
@@ -134,11 +134,11 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
       {vCover.node}
       <div className="flex gap-2">
         {vCover.bOk && (
-          <button type="submit" disabled={bBusy || bBad} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={bBusy || bBad} className="btn btn-primary">
             {bBusy ? 'Saving…' : 'Save'}
           </button>
         )}
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

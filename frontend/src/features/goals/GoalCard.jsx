@@ -102,10 +102,10 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
             )}
             <button type="button" onClick={() => setStatus('CANCELLED')} className="text-muted hover:underline">Cancel goal</button>
             <span className="ml-auto flex gap-2">
-              <button type="button" onClick={() => setMode('withdraw')} className="rounded-lg border border-line-strong px-3 py-1 text-body">
+              <button type="button" onClick={() => setMode('withdraw')} className="btn btn-sm">
                 Withdraw
               </button>
-              <button type="button" onClick={() => setMode('deposit')} className="rounded-lg bg-success px-3 py-1 font-semibold text-white">
+              <button type="button" onClick={() => setMode('deposit')} className="btn btn-success btn-sm">
                 Deposit
               </button>
             </span>

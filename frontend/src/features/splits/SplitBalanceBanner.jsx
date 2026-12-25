@@ -30,7 +30,7 @@ function WriteOff({ vBalance, onDone }) {
   }
   if (!bOpen)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-accent bg-panel px-3 py-1.5 text-xs font-semibold text-link">
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-outline btn-sm">
         Write off…
       </button>
     )
@@ -44,10 +44,10 @@ function WriteOff({ vBalance, onDone }) {
         <div className="w-44">
           <MoneyInput sValue={sAmount} onChange={setAmount} aria-label="Amount to write off" />
         </div>
-        <button type="submit" disabled={bBusy || nAmount <= 0 || nAmount > vBalance.Amount} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy || nAmount <= 0 || nAmount > vBalance.Amount} className="btn btn-primary btn-sm">
           {bBusy ? 'Saving…' : `Write off ${formatRp(nAmount)}`}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-line-strong px-3 py-2 text-xs">
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-sm">
           Cancel
         </button>
       </div>
@@ -66,11 +66,11 @@ export default function SplitBalanceBanner({ vBalance, onSettle, onChanged }) {
       </span>
       {bIOwe &&
         (onSettle ? (
-          <button type="button" onClick={() => onSettle(vBalance.Amount)} className="rounded-lg bg-warning px-3 py-1.5 text-xs font-semibold text-white">
+          <button type="button" onClick={() => onSettle(vBalance.Amount)} className="btn btn-warning btn-sm">
             Settle up {formatRp(vBalance.Amount)}
           </button>
         ) : (
-          <Link to="/transfers?settle=1" className="rounded-lg bg-warning px-3 py-1.5 text-xs font-semibold text-white">
+          <Link to="/transfers?settle=1" className="btn btn-warning btn-sm">
             Settle up
           </Link>
         ))}

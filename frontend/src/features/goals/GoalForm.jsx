@@ -136,7 +136,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           {vF.initialBalance && (
             <label className="block">
               <span className="text-sm font-medium text-body">Kept in wallet</span>
-              <select value={vF.initialWalletId} onChange={set('initialWalletId')} className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5">
+              <select value={vF.initialWalletId} onChange={set('initialWalletId')} className="mt-1 w-full input">
                 <option value="" disabled>Choose…</option>
                 {aWallets.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
@@ -150,10 +150,10 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
       )}
       <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

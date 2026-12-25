@@ -165,7 +165,7 @@ export default function PlanForm({ vData, onSaved }) {
       <PlanCheck vData={vData} sIncome={sIncome} sSave={sSave} />
 
       {bEdit && (
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? 'Saving…' : 'Save plan'}
         </button>
       )}

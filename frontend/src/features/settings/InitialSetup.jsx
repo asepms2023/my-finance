@@ -10,6 +10,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { usePaged } from '../../shared/Collapsible.jsx'
 import FinishSetup, { FinishInfo } from './FinishSetup.jsx'
+import Icon from '../../shared/Icon.jsx'
 
 function Step({ nNo, sTitle, bDone, children }) {
   return (
@@ -20,7 +21,7 @@ function Step({ nNo, sTitle, bDone, children }) {
             bDone ? 'bg-success text-white' : 'bg-line-strong text-muted'
           }`}
         >
-          {bDone ? '✓' : nNo}
+          {bDone ? <Icon sName="check" className="h-3.5 w-3.5" /> : nNo}
         </span>
         <h4 className="font-semibold text-ink">{sTitle}</h4>
       </div>
@@ -110,7 +111,7 @@ function HistoryForm({ aHistory, onSaved }) {
       <button
         type="submit"
         disabled={bBusy}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-primary"
       >
         {bBusy ? 'Saving…' : 'Save history'}
       </button>

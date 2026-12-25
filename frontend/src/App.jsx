@@ -1,24 +1,27 @@
 // =========================
 // ROUTING UTAMA
 // =========================
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './shared/AppLayout.jsx'
 import PlaceholderPage from './shared/PlaceholderPage.jsx'
 import RequireAuth from './shared/RequireAuth.jsx'
 import { aMENU } from './shared/menu.js'
-import ClosingPage from './features/closing/ClosingPage.jsx'
 import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
-import OverviewPage from './features/overview/OverviewPage.jsx'
-import SettingsPage from './features/settings/SettingsPage.jsx'
-import WalletsPage from './features/wallets/WalletsPage.jsx'
-import TransactionsPage from './features/transactions/TransactionsPage.jsx'
-import TransfersPage from './features/transfers/TransfersPage.jsx'
-import InstallmentsPage from './features/installments/InstallmentsPage.jsx'
-import GoalsPage from './features/goals/GoalsPage.jsx'
-import BudgetsPage from './features/budgets/BudgetsPage.jsx'
-import AdvisorPage from './features/advisor/AdvisorPage.jsx'
+
+// Halaman dimuat saat dibuka (file JS per halaman) -> pembukaan pertama lebih cepat, terutama di HP
+const OverviewPage = lazy(() => import('./features/overview/OverviewPage.jsx'))
+const ClosingPage = lazy(() => import('./features/closing/ClosingPage.jsx'))
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage.jsx'))
+const WalletsPage = lazy(() => import('./features/wallets/WalletsPage.jsx'))
+const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage.jsx'))
+const TransfersPage = lazy(() => import('./features/transfers/TransfersPage.jsx'))
+const InstallmentsPage = lazy(() => import('./features/installments/InstallmentsPage.jsx'))
+const GoalsPage = lazy(() => import('./features/goals/GoalsPage.jsx'))
+const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'))
+const AdvisorPage = lazy(() => import('./features/advisor/AdvisorPage.jsx'))
 
 const vPAGES = {
   '/overview': <OverviewPage />,
@@ -49,7 +52,7 @@ export default function App() {
             <Route
               key={vItem.sPath}
               path={vItem.sPath}
-              element={vPAGES[vItem.sPath] ?? <PlaceholderPage sTitle={vItem.sLabel} sCode={vItem.sCode} />}
+              element={<Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>{vPAGES[vItem.sPath] ?? <PlaceholderPage sTitle={vItem.sLabel} sCode={vItem.sCode} />}</Suspense>}
             />
           ))}
         </Route>

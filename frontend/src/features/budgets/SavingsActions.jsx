@@ -11,7 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import SaveToGoals from './SaveToGoals.jsx'
 
-const sINPUT = 'w-20 rounded-lg border border-line-strong bg-panel px-2 py-2 text-right text-sm'
+const sINPUT = 'input input-sm w-20 text-right'
 const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0))
 
 export function MoveLeftover({ sPeriod, nRev, onDone }) {
@@ -98,7 +98,7 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
             <SaveToGoals nAmount={nSaveAmt} sSubmitLabel={`Save ${formatRp(nSaveAmt)}${nSpendAmt > 0 ? ` & add ${formatRp(nSpendAmt)} to spending` : ''}`} fnSubmit={send} bBusy={bBusy} />
           ) : (
             nSpendAmt > 0 && (
-              <button type="button" disabled={bBusy || bBad} onClick={() => send(null)} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <button type="button" disabled={bBusy || bBad} onClick={() => send(null)} className="btn btn-primary">
                 {bBusy ? 'Saving…' : `Add ${formatRp(nSpendAmt)} to this period's spending`}
               </button>
             )

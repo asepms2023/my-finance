@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
 import { formatRp } from './money.js'
+import Icon from './Icon.jsx'
 
 const nMAX_PARTS = 3
 
@@ -59,7 +60,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
                 <select
                   value={p.id}
                   onChange={(e) => setPart(k, { id: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-2 py-2"
+                  className="mt-1 w-full input"
                 >
                   {[vW, ...aFree].map((w) => (
                     <option key={w.WalletId} value={w.WalletId}>
@@ -70,7 +71,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
               </label>
               <MoneyInput aria-label={`Amount from ${vW.Name}`} sValue={p.amount} onChange={(s) => setPart(k, { amount: s })} />
               <button type="button" onClick={() => setParts(aValid.filter((_, i) => i !== k))} className="pb-2 text-faint hover:text-danger" aria-label="Remove">
-                ✕
+                <Icon sName="close" className="h-4 w-4" />
               </button>
               {bOver && <p className="col-span-3 text-xs text-danger">More than {vW.Name} has ({formatRp(vW.Balance)}).</p>}
             </div>

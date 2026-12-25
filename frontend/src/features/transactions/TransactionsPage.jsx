@@ -14,6 +14,8 @@ import RecurringPanel from '../recurring/RecurringPanel.jsx'
 import ToConfirmList from '../recurring/ToConfirmList.jsx'
 import SplitSection from '../splits/SplitSection.jsx'
 import TransactionSection from './TransactionSection.jsx'
+import Segmented from '../../shared/Segmented.jsx'
+import Icon from '../../shared/Icon.jsx'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
@@ -82,7 +84,7 @@ export default function TransactionsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="page">
       {!vOptions.GoLive && (
         <Notice sType="warn">
           Set the go-live date and add wallets first (
@@ -96,26 +98,12 @@ export default function TransactionsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
         {vData.PartnerName && (
-          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
-            {[
-              ['me', 'Me'],
-              ['partner', vData.PartnerName],
-            ].map(([k, s]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => (setOwner(k), setEditing(null))}
-                className={`px-3 py-2 ${sOwner === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          <Segmented aOptions={[['me', 'Me'], ['partner', vData.PartnerName]]} sValue={sOwner} onChange={(k) => (setOwner(k), setEditing(null))} />
         )}
         <select
           value={sType}
           onChange={(e) => setType(e.target.value)}
-          className="rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm"
+          className="input input-sm"
         >
           <option value="">All types</option>
           <option value="INCOME">Income</option>
@@ -130,11 +118,12 @@ export default function TransactionsPage() {
           <button
             type="button"
             onClick={() => setRecurring(!bRecurring)}
-            className={`ml-auto rounded-lg border px-3 py-2 text-sm ${
+            className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm ${
               bRecurring ? 'border-strong bg-strong text-on-strong' : 'border-line-strong bg-panel text-muted'
             }`}
           >
-            ↻ Recurring
+            <Icon sName="refresh" className="h-4 w-4" />
+            Recurring
           </button>
         )}
       </div>

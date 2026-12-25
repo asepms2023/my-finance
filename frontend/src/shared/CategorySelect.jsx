@@ -14,7 +14,7 @@ export default function CategorySelect({ aCategories, sValue, onChange, sLabel =
       <select
         value={sValue}
         onChange={onChange}
-        className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+        className="mt-1 w-full input"
       >
         <option value="" disabled>
           Choose…

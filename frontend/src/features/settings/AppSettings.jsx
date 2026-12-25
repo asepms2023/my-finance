@@ -21,7 +21,7 @@ function SaveBar({ bBusy }) {
       <button
         type="submit"
         disabled={bBusy}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-primary"
       >
         {bBusy ? 'Saving…' : 'Save'}
       </button>
@@ -100,7 +100,7 @@ function GlobalForm({ vGlobal, onSaved }) {
         <select
           value={nEF}
           onChange={(e) => setEF(e.target.value)}
-          className="mt-1 block w-full max-w-full sm:w-auto rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm"
+          className="mt-1 block w-full max-w-full sm:w-auto input input-sm"
         >
           {[3, 6, 9, 12].map((n) => (
             <option key={n} value={n}>
@@ -237,7 +237,7 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
       <select
         value={sCode}
         onChange={(e) => setCode(e.target.value)}
-        className="w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+        className="w-full input"
       >
         <option value="" disabled>Choose go-live date…</option>
         {aOptions.map((v) => (

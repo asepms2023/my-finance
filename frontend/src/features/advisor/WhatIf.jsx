@@ -20,7 +20,7 @@ function periodLabel(sCode) {
   return `${aMON[m - 1]} ${y} – ${aMON[m2 - 1]} ${y2}`
 }
 
-const sSELECT = 'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5'
+const sSELECT = 'input mt-1 w-full'
 
 // Lebih dari Safe Limit tapi tipis (≤ 5% dari cicilan): kuning "slightly over", bukan merah.
 // Hitungan tidak berubah; hanya cara menampilkannya agar selisih kecil tidak terlihat sama gentingnya.
@@ -249,7 +249,7 @@ export default function WhatIf({ vAdvisor }) {
             <FormField sLabel="First due date (optional)" type="date" value={vF.firstDueDate} onChange={set('firstDueDate')} sHint="for the cash check until payday" />
           )}
         </div>
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? 'Checking…' : 'Check'}
         </button>
       </form>

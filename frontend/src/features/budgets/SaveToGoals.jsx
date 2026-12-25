@@ -10,7 +10,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 
 const sPCT_KEY = 'myf-urgent-pct'
-const sINPUT = 'rounded-lg border border-line-strong bg-panel px-2 py-2 text-sm'
+const sINPUT = 'input input-sm'
 
 function readPct() {
   try {
@@ -177,7 +177,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
             toWalletId: Number(sKeep),
           })
         }
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-primary"
       >
         {bBusy ? 'Saving…' : sSubmitLabel}
       </button>

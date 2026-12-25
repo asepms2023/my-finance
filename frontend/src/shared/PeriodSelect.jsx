@@ -3,6 +3,7 @@
 // Tanggal lengkap: laptop -> hover pada pilihan / ikon i; HP -> ketuk ikon i (bottom sheet).
 import { fmtDate } from './dates.js'
 import InfoTip from './InfoTip.jsx'
+import Icon from './Icon.jsx'
 
 export const periodRange = (v) => (v?.Start && v?.End ? `${fmtDate(v.Start)} – ${fmtDate(v.End)}` : '')
 
@@ -15,7 +16,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
         value={sValue || ''}
         onChange={(e) => onChange(e.target.value)}
         title={sRange || undefined}
-        className="max-w-full min-w-0 truncate rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm"
+        className="max-w-full min-w-0 truncate input input-sm"
         aria-label="Period"
       >
         {aPeriods.map((v) => (
@@ -30,7 +31,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
       {sRange && (
         <InfoTip sTitle={`Period ${vSel.Label}`} aLines={[sRange, 'A period runs from one payday to the day before the next.']}>
           <span className="cursor-help text-sm text-faint" aria-label={`Period dates: ${sRange}`}>
-            ⓘ
+            <Icon sName="info" className="h-4 w-4" />
           </span>
         </InfoTip>
       )}

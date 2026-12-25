@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { useToast } from '../../shared/Toast.jsx'
+import Icon from '../../shared/Icon.jsx'
 
 export default function ExportExcel() {
   const toast = useToast()
@@ -38,7 +39,7 @@ export default function ExportExcel() {
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
           <span className="text-sm font-medium text-body">Period</span>
-          <select value={sCode} onChange={(e) => setCode(e.target.value)} className="mt-1 block rounded-lg border border-line-strong bg-panel px-3 py-2.5">
+          <select value={sCode} onChange={(e) => setCode(e.target.value)} className="mt-1 block input">
             {aPeriods.map((p) => (
               <option key={p.Code} value={p.Code}>
                 {p.Label}
@@ -47,8 +48,9 @@ export default function ExportExcel() {
             ))}
           </select>
         </label>
-        <button type="button" onClick={download} disabled={bBusy || !sCode} className="rounded-lg bg-accent px-4 py-2.5 font-semibold text-white disabled:opacity-50">
-          {bBusy ? 'Preparing…' : '⬇ Download Excel'}
+        <button type="button" onClick={download} disabled={bBusy || !sCode} className="btn btn-primary">
+          {!bBusy && <Icon sName="download" className="h-4 w-4" />}
+          {bBusy ? 'Preparing…' : 'Download Excel'}
         </button>
       </div>
       {vSel?.Status === 'OPEN' && <p className="text-xs text-warning">This period is still open, so the numbers can still change (the file is marked DRAFT).</p>}

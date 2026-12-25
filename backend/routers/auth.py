@@ -11,6 +11,7 @@ from core.database import get_db
 from services.settings.appearance_service import get_appearance
 from core.response import res
 from core.security import check_password_policy, cookie_params, sCOOKIE_NAME
+from services.auth import auth_reset as rst
 from services.auth import auth_service as svc
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -124,7 +125,7 @@ def password_policy(vBody: PolicyIn):
 @router.post("/forgot")
 def forgot(vBody: ForgotIn):
     try:
-        svc.request_otp(get_db(), vBody.email)
+        rst.request_otp(get_db(), vBody.email)
     except svc.AuthError as vError:
         return _err(vError)
     return res(1, svc.sGENERIC_FORGOT_MSG, {"ValidSeconds": svc.nOTP_VALID_MINUTES * 60,
@@ -134,7 +135,7 @@ def forgot(vBody: ForgotIn):
 @router.post("/verify-otp")
 def verify_otp(vBody: VerifyOtpIn):
     try:
-        sResetToken = svc.verify_otp(get_db(), vBody.email, vBody.otp)
+        sResetToken = rst.verify_otp(get_db(), vBody.email, vBody.otp)
     except svc.AuthError as vError:
         return _err(vError)
     return res(1, "Code verified", {"ResetToken": sResetToken})
@@ -143,7 +144,7 @@ def verify_otp(vBody: VerifyOtpIn):
 @router.post("/reset-password")
 def reset_password(vBody: ResetIn):
     try:
-        svc.reset_password_with_token(get_db(), vBody.email, vBody.resetToken, vBody.newPassword)
+        rst.reset_password_with_token(get_db(), vBody.email, vBody.resetToken, vBody.newPassword)
     except svc.AuthError as vError:
         return _err(vError)
     return res(1, "Password has been reset. Please sign in.")

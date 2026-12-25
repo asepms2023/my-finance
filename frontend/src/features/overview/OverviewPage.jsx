@@ -272,7 +272,7 @@ export default function OverviewPage() {
 
   const refresh = () => (load(), setVer((n) => n + 1))
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="page page-wide">
       <div className="grid gap-5 lg:grid-cols-12">
         <Today t={vData.Today} vOptions={vOptions} onAdded={refresh} />
         <Recent aRecent={vData.Recent} />

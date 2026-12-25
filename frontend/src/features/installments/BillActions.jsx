@@ -8,8 +8,8 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 
-const sBTN = 'rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
-const sBTN2 = 'rounded-lg border border-line-strong px-4 py-2 text-sm'
+const sBTN = 'btn btn-primary'
+const sBTN2 = 'btn'
 
 export function ConfirmForm({ vBill, onDone, onCancel }) {
   const toast = useToast()
@@ -133,7 +133,7 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
           <select
             value={sWallet}
             onChange={(e) => setWallet(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+            className="mt-1 w-full input"
           >
             {aWallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>

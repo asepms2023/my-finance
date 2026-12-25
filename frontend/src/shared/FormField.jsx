@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Icon from './Icon.jsx'
 
 const sINPUT =
-  'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:bg-sunken'
+  'input mt-1 w-full'
 
 const EyeIcon = ({ bOpen }) => <Icon sName={bOpen ? 'eye' : 'eye-off'} className="h-5 w-5" />
 

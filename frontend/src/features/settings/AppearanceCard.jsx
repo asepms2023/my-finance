@@ -143,7 +143,7 @@ export default function AppearanceCard() {
                 value={aVal[i]}
                 onChange={(e) => setChannel(i, e.target.value)}
                 aria-label={`${sLabel} value`}
-                className="w-full rounded-lg border border-line-strong px-2 py-1.5 text-right text-sm"
+                className="w-full text-right input input-sm"
               />
             </div>
           ))}
@@ -156,7 +156,7 @@ export default function AppearanceCard() {
               value={sAccent.toUpperCase()}
               onChange={(e) => setAccent(e.target.value.trim())}
               maxLength={7}
-              className="w-32 rounded-lg border border-line-strong px-2 py-1.5 font-mono text-sm"
+              className="w-32 font-mono input input-sm"
             />
           </div>
         </div>

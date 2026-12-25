@@ -4,6 +4,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart, WealthChart } from './Charts.jsx'
 import { rp } from './chartFormat.js'
 import Icon from '../../shared/Icon.jsx'
+import Segmented from '../../shared/Segmented.jsx'
 
 const aCHARTS = [
   ['ie', 'Money in vs out', 'per period'],
@@ -153,16 +154,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
           </p>
         </div>
         {sPartner && (
-          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm" role="group" aria-label="Analysis scope">
-            {[
-              ['me', 'Me'],
-              ['kita', 'Kita'],
-            ].map(([k, s]) => (
-              <button key={k} type="button" onClick={() => setScope(k)} aria-pressed={sScope === k} className={`px-4 py-1.5 ${sScope === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}>
-                {s}
-              </button>
-            ))}
-          </div>
+          <Segmented aOptions={[['me', 'Me'], ['kita', 'Kita']]} sValue={sScope} onChange={(k) => setScope(k)} sLabel="Analysis scope" />
         )}
       </div>
       <div className={`grid gap-4 transition-opacity md:grid-cols-2 ${bBusy ? 'opacity-50' : ''}`}>
@@ -198,8 +190,9 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
               <p className="font-semibold text-heading">{vMeta[sOpen].t}</p>
               <p className="text-xs text-muted">{summary(sOpen, d)}</p>
             </div>
-            <button type="button" onClick={() => setOpen('')} className="rounded-lg border border-line-strong px-3 py-2 text-sm" aria-label="Close">
-              ✕ Close
+            <button type="button" onClick={() => setOpen('')} className="btn" aria-label="Close">
+              <Icon sName="close" className="h-4 w-4" />
+              Close
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">

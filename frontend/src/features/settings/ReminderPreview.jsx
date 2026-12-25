@@ -55,7 +55,7 @@ export default function ReminderPreview({ nVersion }) {
           type="button"
           onClick={sendTest}
           disabled={bBusy || vData.Items.length === 0}
-          className="rounded-lg border border-accent px-3 py-1.5 font-semibold text-link disabled:border-line-strong disabled:text-faint"
+          className="btn btn-outline btn-sm"
         >
           {bBusy ? 'Sending…' : '✉ Send me a test email'}
         </button>

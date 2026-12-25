@@ -89,7 +89,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
               onClick={() => setPage(nCur - 1)}
               disabled={nCur === 0}
               aria-label="Previous"
-              className="rounded-md border border-line-strong px-2 py-1 disabled:opacity-30"
+              className="btn btn-sm"
             >
               ‹
             </button>
@@ -101,7 +101,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
               onClick={() => setPage(nCur + 1)}
               disabled={nCur >= nPages - 1}
               aria-label="Next"
-              className="rounded-md border border-line-strong px-2 py-1 disabled:opacity-30"
+              className="btn btn-sm"
             >
               ›
             </button>

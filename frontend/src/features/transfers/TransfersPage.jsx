@@ -78,7 +78,7 @@ export default function TransfersPage() {
   const sDefaultDate = vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="page">
       {(!vData.GoLive || vData.MyWallets.length === 0) && (
         <Notice sType="warn">
           Set the go-live date and add wallets first (
@@ -90,7 +90,7 @@ export default function TransfersPage() {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
-        <select value={sType} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm" aria-label="Transfer type">
+        <select value={sType} onChange={(e) => setType(e.target.value)} className="input input-sm" aria-label="Transfer type">
           <option value="">All types</option>
           <option value="SELF">Between my wallets</option>
           {vData.PartnerName && <option value="PARTNER">With {vData.PartnerName}</option>}
@@ -103,7 +103,7 @@ export default function TransfersPage() {
 
       <SplitBalanceBanner vBalance={vBalance} onSettle={vData.CanAdd ? (n) => (setInit({ type: 'SETTLE', amount: n }), setAdding(true)) : null} onChanged={load} />
       {vData.PartnerName && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="card p-4">
             <p className="text-xs text-muted">Sent to {vData.PartnerName}</p>
             <p className="mt-1 font-bold text-danger">{formatRp(vData.Summary.SentToPartner)}</p>
@@ -112,7 +112,7 @@ export default function TransfersPage() {
             <p className="text-xs text-muted">Received from {vData.PartnerName}</p>
             <p className="mt-1 font-bold text-success">{formatRp(vData.Summary.ReceivedFromPartner)}</p>
           </div>
-          <div className="card p-4">
+          <div className="card col-span-2 p-4 sm:col-span-1">
             <p className="text-xs text-muted">Net with {vData.PartnerName} (received − sent)</p>
             <p className="mt-1 font-bold text-heading">{formatRp(vData.Summary.PartnerNet, { bSign: true })}</p>
           </div>
@@ -127,7 +127,7 @@ export default function TransfersPage() {
           vData.CanAdd &&
           vData.MyWallets.some((w) => w.Type !== 'CREDIT') &&
           !bAdding && (
-            <button type="button" onClick={() => (setInit(null), setAdding(true))} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
+            <button type="button" onClick={() => (setInit(null), setAdding(true))} className="btn btn-primary btn-sm">
               + New transfer
             </button>
           )

@@ -7,13 +7,14 @@ import FormField from '../../shared/FormField.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import ReconcileCard from './ReconcileCard.jsx'
+import Icon from '../../shared/Icon.jsx'
 
 function Step({ n, sTitle, sState, children }) {
   const sCls = { ok: 'bg-success text-white', warn: 'bg-warning text-white' }[sState] || 'bg-line-strong text-muted'
   return (
     <section className="card p-5">
       <div className="mb-3 flex items-center gap-2">
-        <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${sCls}`}>{sState === 'ok' ? '✓' : n}</span>
+        <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${sCls}`}>{sState === 'ok' ? <Icon sName="check" className="h-3.5 w-3.5" /> : n}</span>
         <h3 className="font-semibold text-heading">{sTitle}</h3>
       </div>
       {children}
@@ -133,7 +134,7 @@ function CloseBox({ s, onDone }) {
   if (!bAsk)
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setAsk(true)} className="rounded-lg bg-strong px-5 py-2.5 text-sm font-semibold text-on-strong">
+        <button type="button" onClick={() => setAsk(true)} className="btn btn-strong">
           Close {s.Label}
         </button>
         {s.AutoCloseOn && <span className="text-xs text-muted">If nobody closes it, it closes automatically on {fmtDate(s.AutoCloseOn)}.</span>}
@@ -150,10 +151,10 @@ function CloseBox({ s, onDone }) {
         <li>You can reopen it later (up to 3 periods back) with a reason.</li>
       </ul>
       <div className="flex gap-2">
-        <button type="button" onClick={close} disabled={bBusy} className="rounded-lg bg-strong px-4 py-2 font-semibold text-on-strong disabled:opacity-50">
+        <button type="button" onClick={close} disabled={bBusy} className="btn btn-strong">
           {bBusy ? 'Closing…' : 'Yes, close it'}
         </button>
-        <button type="button" onClick={() => setAsk(false)} className="rounded-lg border border-line-strong bg-panel px-4 py-2">
+        <button type="button" onClick={() => setAsk(false)} className="btn">
           Cancel
         </button>
       </div>
@@ -181,7 +182,7 @@ function ReopenBox({ s, onDone }) {
   }
   if (!bOpen)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+      <button type="button" onClick={() => setOpen(true)} className="btn">
         Reopen to correct
       </button>
     )
@@ -194,10 +195,10 @@ function ReopenBox({ s, onDone }) {
       )}
       <FormField sLabel="Reason" value={sReason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Forgot to record a receipt" required />
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? 'Reopening…' : 'Reopen'}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-line-strong bg-panel px-4 py-2">
+        <button type="button" onClick={() => setOpen(false)} className="btn">
           Cancel
         </button>
       </div>

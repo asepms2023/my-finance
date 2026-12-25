@@ -14,6 +14,7 @@ import CapBreakdown from './CapBreakdown.jsx'
 import CategoryBudgets from './CategoryBudgets.jsx'
 import PlanForm from './PlanForm.jsx'
 import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
+import Segmented from '../../shared/Segmented.jsx'
 
 // "2026-11" → "Nov 26" (periode dinamai dari bulan awalnya)
 const aMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -55,25 +56,11 @@ export default function BudgetsPage() {
   const bMine = vData.Owner === 'me'
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="page">
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} sFutureLabel="plan ahead" />
         {vData.PartnerName && (
-          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
-            {[
-              ['me', 'Me'],
-              ['partner', vData.PartnerName],
-            ].map(([k, s]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setOwner(k)}
-                className={`px-3 py-2 ${sOwner === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          <Segmented aOptions={[['me', 'Me'], ['partner', vData.PartnerName]]} sValue={sOwner} onChange={(k) => setOwner(k)} />
         )}
         <span className="text-xs text-muted">
           {fmtDate(vData.PeriodInfo.Start)} – {fmtDate(vData.PeriodInfo.End)}

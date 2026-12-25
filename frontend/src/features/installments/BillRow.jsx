@@ -108,7 +108,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
             <button
               type="button"
               onClick={() => setOpen('pay')}
-              className="rounded-lg bg-success px-3 py-1 font-semibold text-white hover:opacity-90"
+              className="btn btn-success btn-sm"
             >
               Pay
             </button>

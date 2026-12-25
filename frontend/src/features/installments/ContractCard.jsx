@@ -44,10 +44,10 @@ function CloseEarlyForm({ vC, onDone, onCancel }) {
         <FormField sLabel="Payoff date" type="date" value={sDate} onChange={(e) => setDate(e.target.value)} />
       </div>
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           Create payoff bill
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

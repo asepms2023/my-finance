@@ -57,7 +57,7 @@ export default function ClosingPage() {
   const sNext = [...vData.Periods].reverse().find((p) => p.Status === 'OPEN' && !p.CloseBlock)
 
   return (
-    <div className="mx-auto max-w-6xl space-y-3">
+    <div className="page page-wide">
       {vData.TestToday && (
         <p className="rounded-xl bg-danger-soft p-3 text-sm font-semibold text-danger">
           TEST MODE: the backend treats today as {fmtDate(vData.TestToday)} (TEST_TODAY in .env, DVMYFIN only). Remove it after testing.

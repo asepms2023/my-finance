@@ -103,7 +103,7 @@ export default function AdvisorPage() {
   if (!vData) return <p className="text-sm text-muted">Loading…</p>
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="page">
       {!vData.HasData ? (
         <p className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
           Not enough data yet. Fill in the 3 periods before go-live in{' '}

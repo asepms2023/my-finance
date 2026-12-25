@@ -39,12 +39,12 @@ export default function VoidAction({ sPath, sLabel = 'Void', sConfirm = 'Confirm
         maxLength={200}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (required)"
-        className="min-w-0 flex-1 rounded-lg border border-line-strong px-3 py-1.5 text-sm"
+        className="min-w-0 flex-1 input input-sm"
       />
       <button
         type="submit"
         disabled={bBusy}
-        className="rounded-lg bg-danger px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-danger btn-sm"
       >
         {sConfirm}
       </button>

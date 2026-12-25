@@ -6,7 +6,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
-const sSEL = 'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5'
+const sSEL = 'input mt-1 w-full'
 
 export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
   const toast = useToast()
@@ -189,10 +189,10 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
       </div>
 
       <div className="flex gap-2">
-        <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

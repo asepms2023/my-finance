@@ -55,17 +55,17 @@ export default function FinishSetup({ vSetup, onDone }) {
           type="button"
           disabled={vSetup.FinishBlockers?.length > 0}
           onClick={() => setConfirm(true)}
-          className="rounded-lg bg-strong px-4 py-2 text-sm font-semibold text-on-strong disabled:opacity-40"
+          className="btn btn-strong"
         >
           Finish Setup
         </button>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-danger">Sure? This cannot be undone.</span>
-          <button type="button" disabled={bBusy} onClick={finish} className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={bBusy} onClick={finish} className="btn btn-danger">
             {bBusy ? 'Please wait…' : 'Yes, finish'}
           </button>
-          <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+          <button type="button" onClick={() => setConfirm(false)} className="btn">
             Cancel
           </button>
         </div>

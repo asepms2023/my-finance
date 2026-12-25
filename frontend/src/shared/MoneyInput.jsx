@@ -19,7 +19,7 @@ export default function MoneyInput({ sLabel, sHint, sValue, onChange, bAllowNega
           inputMode={bAllowNegative ? 'text' : 'numeric'}
           value={groupRp(sValue ?? '')}
           onChange={handle}
-          className="w-full rounded-lg border border-line-strong bg-panel py-2.5 pr-3 pl-10 text-right outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:bg-sunken"
+          className="input w-full pl-10 text-right"
         />
       </div>
       {sHint && <span className="mt-1 block text-xs text-muted">{sHint}</span>}

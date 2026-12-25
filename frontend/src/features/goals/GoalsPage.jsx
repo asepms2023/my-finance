@@ -48,7 +48,7 @@ export default function GoalsPage() {
   if (aPartner.length) aGroups.push(['partner', `${vData.PartnerName}'s personal goals`, 'View only · ', aPartner])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="page">
       {!vData.GoLive && (
         <Notice sType="warn">
           Set the go-live date first (<Link to="/settings" className="underline">Initial Setup</Link>).
@@ -71,7 +71,7 @@ export default function GoalsPage() {
           <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> Show cancelled
         </label>
         {vData.GoLive && !bAdding && (
-          <button type="button" onClick={() => setAdding(true)} className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
+          <button type="button" onClick={() => setAdding(true)} className="ml-auto btn btn-primary btn-sm">
             + New goal
           </button>
         )}

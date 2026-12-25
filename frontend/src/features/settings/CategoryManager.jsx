@@ -5,7 +5,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
-const sINPUT = 'rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm'
+const sINPUT = 'input input-sm'
 
 function Row({ r, onSaved }) {
   const toast = useToast()
@@ -32,10 +32,10 @@ function Row({ r, onSaved }) {
           className="flex flex-1 flex-wrap gap-2"
         >
           <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} className={`${sINPUT} min-w-0 flex-1`} autoFocus />
-          <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={bBusy} className="btn btn-primary btn-sm">
             Save
           </button>
-          <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="rounded-lg border border-line-strong px-3 py-1.5">
+          <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="btn btn-sm">
             Cancel
           </button>
         </form>
@@ -132,7 +132,7 @@ export default function CategoryManager() {
           <option value="INCOME">Income</option>
         </select>
         <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. Personal Care" className={`${sINPUT} min-w-0 flex-1`} />
-        <button type="submit" disabled={bBusy || sName.trim().length < 2} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy || sName.trim().length < 2} className="btn btn-primary">
           + Add category
         </button>
       </form>

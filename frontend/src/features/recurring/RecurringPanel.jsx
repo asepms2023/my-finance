@@ -44,7 +44,7 @@ export default function RecurringPanel({ onChanged }) {
           <button
             type="button"
             onClick={() => setEdit('new')}
-            className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
+            className="ml-auto btn btn-primary btn-sm"
           >
             + New
           </button>

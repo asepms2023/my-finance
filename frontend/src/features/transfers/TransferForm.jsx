@@ -117,7 +117,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           <select
             value={vForm.fromWalletId}
             onChange={(e) => setForm((v) => ({ ...v, fromWalletId: e.target.value, toWalletId: '' }))}
-            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+            className="mt-1 w-full input"
           >
             {aSources.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
@@ -131,7 +131,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           <select
             value={vForm.toWalletId}
             onChange={set('toWalletId')}
-            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+            className="mt-1 w-full input"
           >
             <option value="" disabled>Choose…</option>
             {aTargets.map((w) => (
@@ -170,12 +170,12 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           <button
             type="submit"
             disabled={bBusy}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="btn btn-primary"
           >
             {bBusy ? 'Saving…' : 'Save'}
           </button>
         )}
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

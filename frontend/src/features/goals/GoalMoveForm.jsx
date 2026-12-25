@@ -11,7 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import OutlookBox from './OutlookBox.jsx'
 
-const sSELECT = 'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5'
+const sSELECT = 'input mt-1 w-full'
 const aMODES = [
   ['MOVE', 'Move to another wallet', 'A transfer. Record the expense later from that wallet.'],
   ['SPENT', 'Spent from this wallet', 'Recorded as an expense now (funded by savings).'],
@@ -174,19 +174,19 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
       </div>
       <div className="flex flex-wrap gap-2">
         {nSuggest > 0 && !sAmount && (
-          <button type="button" onClick={() => setAmount(String(nSuggest))} className="rounded-lg border border-accent px-3 py-2 text-sm text-link">
+          <button type="button" onClick={() => setAmount(String(nSuggest))} className="btn btn-outline">
             Use suggestion
           </button>
         )}
         {!bDeposit && vHeld && !sAmount && (
-          <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="rounded-lg border border-line-strong px-3 py-2 text-sm">
+          <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="btn">
             All {formatRp(vHeld.Amount)}
           </button>
         )}
-        <button type="submit" disabled={bBusy || bBlock} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={bBusy || bBlock} className="btn btn-primary">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           Cancel
         </button>
       </div>

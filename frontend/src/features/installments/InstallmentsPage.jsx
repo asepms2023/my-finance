@@ -15,6 +15,7 @@ import useFocusTarget from '../../shared/useFocusTarget.js'
 import BillRow from './BillRow.jsx'
 import ContractCard from './ContractCard.jsx'
 import ContractForm from './ContractForm.jsx'
+import Segmented from '../../shared/Segmented.jsx'
 
 function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
   return (
@@ -68,7 +69,7 @@ export default function InstallmentsPage() {
   const vS = vBills.Summary
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="page">
       {!vOptions.GoLive && (
         <Notice sType="warn">
           Set the go-live date first (
@@ -80,37 +81,9 @@ export default function InstallmentsPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
-          {[
-            ['bills', 'Bills'],
-            ['contracts', 'Contracts'],
-          ].map(([k, s]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setTab(k)}
-              className={`px-4 py-2 ${sTab === k ? 'bg-accent text-white' : 'bg-panel text-muted'}`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        <Segmented aOptions={[['bills', 'Bills'], ['contracts', 'Contracts']]} sValue={sTab} onChange={(k) => setTab(k)} />
         {vBills.PartnerName && (
-          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
-            {[
-              ['me', 'Me'],
-              ['partner', vBills.PartnerName],
-            ].map(([k, s]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => (setOwner(k), setAdding(false))}
-                className={`px-3 py-2 ${sOwner === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          <Segmented aOptions={[['me', 'Me'], ['partner', vBills.PartnerName]]} sValue={sOwner} onChange={(k) => (setOwner(k), setAdding(false))} />
         )}
         {sTab === 'bills' && <PeriodSelect aPeriods={vBills.Periods} sValue={vBills.Period} onChange={setPeriod} />}
         {sTab === 'contracts' && (
@@ -190,7 +163,7 @@ export default function InstallmentsPage() {
             bMine &&
             vOptions.GoLive &&
             !bAdding && (
-              <button type="button" onClick={() => setAdding(true)} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">
+              <button type="button" onClick={() => setAdding(true)} className="btn btn-primary btn-sm">
                 + Add installment
               </button>
             )

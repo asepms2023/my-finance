@@ -2,6 +2,16 @@
    KOMPONEN UMUM (dipakai lewat className, isi gaya di sini)
    ========================= */
 @layer components {
+  /* Wadah halaman: lebar konten seragam */
+  .page {
+    @apply mx-auto max-w-5xl space-y-5;
+  }
+  .page-narrow {
+    @apply max-w-3xl;
+  }
+  .page-wide {
+    @apply max-w-6xl;
+  }
   .card {
     @apply rounded-2xl border border-line bg-panel shadow-card;
   }
@@ -11,20 +21,59 @@
   .eyebrow {
     @apply text-xs font-semibold tracking-wider text-muted uppercase;
   }
+  /* Tombol: .btn (garis) + varian warna; .btn-sm untuk baris tabel / kartu kecil */
   .btn {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 text-sm font-semibold text-ink transition hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-panel px-4 py-2 text-sm font-semibold text-ink transition hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-sm {
-    @apply h-8 rounded-lg px-3 text-xs;
+    @apply min-h-8 rounded-lg px-3 py-1 text-xs;
   }
   .btn-primary {
     @apply border-accent bg-accent text-on-accent hover:bg-accent hover:brightness-110;
+  }
+  .btn-strong {
+    @apply border-strong bg-strong text-on-strong hover:bg-strong hover:opacity-90;
+  }
+  .btn-danger {
+    @apply border-danger bg-danger text-white hover:bg-danger hover:brightness-110;
+  }
+  .btn-success {
+    @apply border-success bg-success text-white hover:bg-success hover:brightness-110;
+  }
+  .btn-warning {
+    @apply border-warning bg-warning text-white hover:bg-warning hover:brightness-110;
+  }
+  .btn-outline {
+    @apply border-accent text-link hover:bg-accent-soft;
+  }
+  .btn-danger-outline {
+    @apply border-danger text-danger hover:bg-danger-soft;
+  }
+  /* Kolom isian & pilihan */
+  .input {
+    @apply rounded-lg border border-line-strong bg-panel px-3 py-2.5 text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:bg-sunken disabled:text-muted;
+  }
+  .input-sm {
+    @apply px-2.5 py-2 text-sm;
+  }
+  .input-xs {
+    @apply rounded-md px-2 py-1 text-xs;
+  }
+  /* Pilihan berdampingan (Me / Anti, Bills / Contracts) */
+  .seg {
+    @apply inline-flex overflow-hidden rounded-xl border border-line-strong text-sm;
+  }
+  .seg > button {
+    @apply bg-panel px-3.5 py-2 text-muted transition hover:bg-sunken;
+  }
+  .seg > button[aria-pressed='true'] {
+    @apply bg-strong font-semibold text-on-strong hover:bg-strong;
   }
   .icon-btn {
     @apply relative grid h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:bg-sunken hover:text-ink;
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-xs text-muted;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-xs whitespace-nowrap text-muted;
   }
   .pill {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;

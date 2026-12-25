@@ -137,7 +137,7 @@ export function AuthProvider({ children }) {
             <button
               type="button"
               onClick={staySignedIn}
-              className="mt-4 w-full rounded-lg bg-accent py-2.5 font-semibold text-white"
+              className="btn btn-primary mt-4 w-full"
             >
               Stay signed in
             </button>

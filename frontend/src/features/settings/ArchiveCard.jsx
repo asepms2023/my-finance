@@ -8,7 +8,7 @@ import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
 
-const sINPUT = 'mt-1 block w-full rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm'
+const sINPUT = 'input input-sm mt-1 block w-full'
 
 export default function ArchiveCard() {
   const toast = useToast()
@@ -134,7 +134,7 @@ export default function ArchiveCard() {
                   Save it to Google Drive (or another cloud folder) so you can open it from any device. It cannot be
                   downloaded again after archiving.
                 </p>
-                <button type="button" disabled={bBusy} onClick={download} className="mt-2 rounded-lg border border-accent px-3 py-1.5 text-link hover:bg-info-soft disabled:opacity-50">
+                <button type="button" disabled={bBusy} onClick={download} className="mt-2 btn btn-outline btn-sm">
                   {bBusy ? 'Preparing…' : 'Download ZIP'}
                 </button>
                 {v.Ticket && (
@@ -164,7 +164,7 @@ export default function ArchiveCard() {
                   type="button"
                   disabled={bBusy || !v.Ticket || !bSaved || !sPass || sPhrase.trim() !== v.Phrase}
                   onClick={run}
-                  className="mt-3 rounded-lg bg-danger px-4 py-2 font-semibold text-white disabled:opacity-40"
+                  className="mt-3 btn btn-danger"
                 >
                   {bBusy ? 'Archiving…' : 'Archive now (cannot be undone)'}
                 </button>

@@ -146,7 +146,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           <select
             value={vForm.walletId}
             onChange={set('walletId')}
-            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
+            className="mt-1 w-full input"
           >
             <option value="" disabled>
               Choose…
@@ -193,7 +193,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           <button
             type="submit"
             disabled={bBusy || !bReady}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="btn btn-primary"
           >
             {bBusy ? 'Saving…' : 'Save'}
           </button>
@@ -203,13 +203,13 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             type="button"
             disabled={bBusy || !bReady}
             onClick={(e) => submit(e, true)}
-            className="rounded-lg border border-accent bg-panel px-4 py-2 text-sm font-semibold text-link disabled:opacity-50"
+            className="btn btn-outline"
           >
             Save &amp; add another
           </button>
         )}
         {!bReady && <span className="self-center text-xs text-muted">Fill in amount, category and wallet.</span>}
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="btn">
           {nCount > 0 ? 'Done' : 'Cancel'}
         </button>
       </div>

@@ -22,18 +22,18 @@ function AutoClosed({ p, onChanged }) {
     }
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-warning-soft p-4 text-sm shadow-sm">
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-warning/40 bg-warning-soft p-4 text-sm">
       <p className="min-w-0 flex-1 text-body">
         <b>{p.Label}</b> was closed automatically. Wallet balances were not checked.
       </p>
-      <Link to={`/closing?period=${p.Code}`} className="rounded-lg border border-line-strong bg-panel px-3 py-1.5">
+      <Link to={`/closing?period=${p.Code}`} className="btn btn-sm">
         Review
       </Link>
       <button
         type="button"
         disabled={bBusy}
         onClick={() => act(`/closing/${p.Code}/reopen`, { reason: 'Correction after auto-close' }, `${p.Label} reopened`)}
-        className="rounded-lg border border-accent bg-panel px-3 py-1.5 font-semibold text-link disabled:opacity-50"
+        className="btn btn-outline btn-sm"
       >
         Reopen to correct
       </button>
@@ -41,7 +41,7 @@ function AutoClosed({ p, onChanged }) {
         type="button"
         disabled={bBusy}
         onClick={() => act(`/closing/${p.Code}/ack`, undefined, 'Noted')}
-        className="rounded-lg bg-strong px-3 py-1.5 font-semibold text-on-strong disabled:opacity-50"
+        className="btn btn-strong btn-sm"
       >
         Numbers are fine
       </button>
@@ -54,11 +54,11 @@ export default function ClosingBanner({ c, onChanged }) {
   return (
     <div className="space-y-2">
       {c.ToClose.map((p) => (
-        <div key={p.Code} className="flex flex-wrap items-center gap-2 rounded-2xl bg-info-soft p-4 text-sm shadow-sm">
+        <div key={p.Code} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-info-soft p-4 text-sm">
           <p className="min-w-0 flex-1 text-body">
             <b>{p.Label}</b> has ended. Check balances and close it; otherwise it closes automatically on {fmtDate(p.AutoCloseOn)}.
           </p>
-          <Link to={`/closing?period=${p.Code}`} className="rounded-lg bg-strong px-3 py-1.5 font-semibold text-on-strong">
+          <Link to={`/closing?period=${p.Code}`} className="btn btn-strong btn-sm">
             Close period →
           </Link>
         </div>

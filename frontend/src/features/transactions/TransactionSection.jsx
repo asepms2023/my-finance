@@ -14,6 +14,7 @@ import { bIn, useTxnFilter, vSOURCE } from './txnFilter.jsx'
 import { vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import TxnTable from './TxnTable.jsx'
 import NoteText from '../../shared/NoteText.jsx'
+import Icon from '../../shared/Icon.jsx'
 
 function TxnList({ aItems, sResetKey, renderRow }) {
   const { aPage, footer } = usePaged(aItems, 3, sResetKey)
@@ -109,11 +110,13 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
                     title={v.Link.Label}
                     className="rounded-full bg-info-soft px-2 py-0.5 text-xs text-link hover:underline"
                   >
-                    {v.Source === 'PARTNERTRF' ? '⇄' : '🔒'} {vSOURCE[v.Source] || v.Source} ↗
+                    <Icon sName={v.Source === 'PARTNERTRF' ? 'transfer' : 'lock'} className="mr-0.5 inline h-3 w-3 align-[-2px]" />
+                    {vSOURCE[v.Source] || v.Source} ↗
                   </Link>
                 ) : (
                   <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">
-                    🔒 {vSOURCE[v.Source] || v.Source}
+                    <Icon sName="lock" className="mr-0.5 inline h-3 w-3 align-[-2px]" />
+                    {vSOURCE[v.Source] || v.Source}
                   </span>
                 ))}
               {v.Status === 'VOID' && (
@@ -161,7 +164,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
               <button
                 type="button"
                 onClick={() => setEditing('split')}
-                className="rounded-lg border border-accent px-3 py-1.5 text-sm font-semibold text-link"
+                className="btn btn-outline btn-sm"
               >
                 ⅟₂ Split bill
               </button>
@@ -169,7 +172,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             <button
               type="button"
               onClick={() => setEditing('new')}
-              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white"
+              className="btn btn-primary btn-sm"
             >
               + Add
             </button>
