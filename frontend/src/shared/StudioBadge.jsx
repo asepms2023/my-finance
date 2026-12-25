@@ -8,7 +8,7 @@ import sMark from '../assets/brand/antiastech-mark.svg'
 import { sSERVICE_LABEL, sSERVICE_PREFIX } from './brand.js'
 import { t } from '../i18n/index.js'
 
-export default function StudioBadge({ bFull = false, className = '' }) {
+export default function StudioBadge({ bFull = false, bMarkOnly = false, className = '' }) {
   if (bFull)
     return (
       <div className={className}>
@@ -18,9 +18,9 @@ export default function StudioBadge({ bFull = false, className = '' }) {
       </div>
     )
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`}>
-      <img src={sMark} alt="" className="h-4 w-auto" />
-      {sSERVICE_LABEL}
+    <span className={`inline-flex items-center gap-1.5 ${className}`} title={bMarkOnly ? sSERVICE_LABEL : undefined}>
+      <img src={sMark} alt={bMarkOnly ? sSERVICE_LABEL : ''} className="h-4 w-auto" />
+      {!bMarkOnly && sSERVICE_LABEL}
     </span>
   )
 }

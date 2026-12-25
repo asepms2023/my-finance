@@ -1118,6 +1118,8 @@ export default {
   shownInIncomeExpenseAsFrom: 'Tampil di Pemasukan & Pengeluaran sebagai “Dari tabungan”',
   shownOnlyOnce: '(hanya ditampilkan sekali):',
   showsAfterYourFirstPeriodClosing: 'Tampil setelah Tutup Periode pertama Anda.',
+  sideSlim: 'Ciutkan menu',
+  sideWide: 'Lebarkan menu',
   signIn: 'Masuk',
   signInToMyfinaa: 'Masuk ke myfinaa',
   signOut: 'Keluar',

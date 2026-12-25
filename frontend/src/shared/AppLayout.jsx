@@ -20,7 +20,7 @@ import { t } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
 
-const sKEY = 'myf_sidebar_hidden'
+const sKEY = 'myf_sidebar_slim'
 const sKEY_GROUPS = 'myf_menu_collapsed'
 
 function readJson(sKey, vDefault) {
@@ -39,16 +39,34 @@ function saveJson(sKey, v) {
   }
 }
 
-function MenuItem({ vItem, onPick }) {
+function MenuItem({ vItem, onPick, bSlim }) {
   return (
-    <NavLink to={vItem.sPath} onClick={onPick} title={vItem.sHint} className={({ isActive }) => `nav-item ${isActive ? 'nav-item-active' : ''}`}>
+    <NavLink
+      to={vItem.sPath}
+      onClick={onPick}
+      title={bSlim ? vItem.sLabel : vItem.sHint}
+      aria-label={bSlim ? vItem.sLabel : undefined}
+      className={({ isActive }) => `nav-item ${bSlim ? 'justify-center px-0' : ''} ${isActive ? 'nav-item-active' : ''}`}
+    >
       <span className="nav-no">{vItem.nNo ?? <Icon sName="home" className="h-3.5 w-3.5" />}</span>
-      <span className="min-w-0 flex-1 truncate">{vItem.sLabel}</span>
+      {!bSlim && <span className="min-w-0 flex-1 truncate">{vItem.sLabel}</span>}
     </NavLink>
   )
 }
 
-function SideMenu({ vUser, onPick, onLogout }) {
+// Laptop: menu bisa diciutkan jadi kolom ikon (tombol panel di kepala menu), seperti Rampio
+function useDesktop() {
+  const [bDesk, setDesk] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => {
+    const vMq = window.matchMedia('(min-width: 1024px)')
+    const fn = (e) => setDesk(e.matches)
+    vMq.addEventListener('change', fn)
+    return () => vMq.removeEventListener('change', fn)
+  }, [])
+  return bDesk
+}
+
+function SideMenu({ vUser, onPick, onLogout, bSlim, onToggleSlim, bDesk }) {
   const vLocation = useLocation()
   const [aCollapsed, setCollapsed] = useState(() => readJson(sKEY_GROUPS, []))
   function toggleGroup(sKey) {
@@ -59,15 +77,29 @@ function SideMenu({ vUser, onPick, onLogout }) {
     })
   }
   return (
-    <div className="flex min-h-full flex-col px-3 py-4">
-      <Logo sTone="light" bTagline className="px-2 pb-4" />
-      <nav className="space-y-0.5">
+    <div className={`flex min-h-full flex-col py-4 ${bSlim ? 'items-center px-2' : 'px-3'}`}>
+      <div className={`flex gap-2 pb-4 ${bSlim ? 'flex-col items-center' : 'items-start px-2'}`}>
+        <Logo sTone="light" bTagline={!bSlim} bMark={bSlim} className={bSlim ? '' : 'min-w-0 flex-1'} />
+        {bDesk && (
+          <button
+            type="button"
+            onClick={onToggleSlim}
+            title={t(bSlim ? 'sideWide' : 'sideSlim')}
+            aria-label={t(bSlim ? 'sideWide' : 'sideSlim')}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-nav-muted hover:bg-white/5 hover:text-white"
+          >
+            <Icon sName="panel" className={`h-[18px] w-[18px] transition-transform ${bSlim ? 'rotate-180' : ''}`} />
+          </button>
+        )}
+      </div>
+      <nav className={`space-y-0.5 ${bSlim ? 'w-full' : ''}`}>
         {aMENU_GROUPS.map((vGroup) => {
           const bHasActive = vGroup.aItems.some((v) => vLocation.pathname.startsWith(v.sPath))
-          const bOpen = !vGroup.sTitle || bHasActive || !aCollapsed.includes(vGroup.sKey)
+          const bOpen = bSlim || !vGroup.sTitle || bHasActive || !aCollapsed.includes(vGroup.sKey)
           return (
             <div key={vGroup.sKey}>
-              {vGroup.sTitle && (
+              {vGroup.sTitle && bSlim && <hr className="mx-2 my-2 border-nav-line" />}
+              {vGroup.sTitle && !bSlim && (
                 <button
                   type="button"
                   onClick={() => toggleGroup(vGroup.sKey)}
@@ -78,25 +110,29 @@ function SideMenu({ vUser, onPick, onLogout }) {
                   <Icon sName="chevron-right" className={`h-3.5 w-3.5 transition-transform ${bOpen ? 'rotate-90' : ''}`} />
                 </button>
               )}
-              {bOpen && vGroup.aItems.map((vItem) => <MenuItem key={vItem.sPath} vItem={vItem} onPick={onPick} />)}
+              {bOpen && vGroup.aItems.map((vItem) => <MenuItem key={vItem.sPath} vItem={vItem} onPick={onPick} bSlim={bSlim} />)}
             </div>
           )
         })}
       </nav>
-      <div className="mt-auto pt-6">
-        <div className="flex items-center gap-2.5 border-t border-nav-line px-2 pt-4">
-          <span className="avatar bg-brand-blue">{initials(vUser?.DisplayName)}</span>
+      <div className={`mt-auto pt-6 ${bSlim ? 'w-full' : ''}`}>
+        <div className={`flex gap-2.5 border-t border-nav-line pt-4 ${bSlim ? 'flex-col items-center' : 'items-center px-2'}`}>
+          <span className="avatar bg-brand-blue" title={vUser?.DisplayName}>
+            {initials(vUser?.DisplayName)}
+          </span>
+          {!bSlim && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-white">{vUser?.DisplayName}</span>
             <span className="block truncate text-[11px] text-nav-muted">@{vUser?.Username}</span>
           </span>
+          )}
           <LangToggle bSignedIn className="border-nav-line text-nav-ink hover:bg-white/5 hover:text-white md:hidden" />
           <button type="button" onClick={onLogout} title={t('signOut')} aria-label={t('signOut')} className="rounded-lg p-2 text-nav-muted hover:bg-white/5 hover:text-white">
             <Icon sName="logout" />
           </button>
         </div>
-        <p className="px-2 pt-3 text-[11px] text-nav-muted">
-          <StudioBadge />
+        <p className={`pt-3 text-[11px] text-nav-muted ${bSlim ? 'text-center' : 'px-2'}`}>
+          <StudioBadge bMarkOnly={bSlim} />
         </p>
       </div>
     </div>
@@ -164,7 +200,9 @@ export default function AppLayout() {
   const { vUser, logout } = useAuth()
   const vLocation = useLocation()
   const [bMenuOpen, setMenuOpen] = useState(false)
-  const [bHidden, setHidden] = useState(() => readJson(sKEY, false) === true || readJson(sKEY, false) === 1)
+  const [bSlimPref, setSlimPref] = useState(() => readJson(sKEY, false) === true)
+  const bDesk = useDesktop()
+  const bSlim = bDesk && bSlimPref // di HP menu geser selalu lebar
   const [bAdd, setAdd] = useState(false)
   const [vPeriod, setPeriod] = useState(null)
   const vActive = aMENU.find((vItem) => vLocation.pathname.startsWith(vItem.sPath))
@@ -176,8 +214,8 @@ export default function AppLayout() {
   }, [])
   const closeAdd = useCallback(() => setAdd(false), [])
 
-  function toggleSidebar() {
-    setHidden((b) => (saveJson(sKEY, !b), !b))
+  function toggleSlim() {
+    setSlimPref((b) => (saveJson(sKEY, !b), !b))
   }
 
   return (
@@ -185,18 +223,15 @@ export default function AppLayout() {
       {/* Menu geser (HP) */}
       {bMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenuOpen(false)} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 overflow-y-auto bg-nav transition-transform lg:static lg:z-auto lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 shrink-0 overflow-y-auto bg-nav transition-[transform,width] lg:static lg:z-auto lg:translate-x-0 ${
           bMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${bHidden ? 'lg:hidden' : ''}`}
+        } ${bSlim ? 'w-16' : 'w-64'}`}
       >
-        <SideMenu vUser={vUser} onPick={() => setMenuOpen(false)} onLogout={() => logout()} />
+        <SideMenu vUser={vUser} onPick={() => setMenuOpen(false)} onLogout={() => logout()} bSlim={bSlim} onToggleSlim={toggleSlim} bDesk={bDesk} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 lg:px-7">
-          <button type="button" onClick={toggleSidebar} className="icon-btn hidden lg:grid" title={t('showHideMenu')} aria-label={t('toggleMenu')}>
-            <Icon sName="menu" />
-          </button>
           <span className="lg:hidden">
             <Logo bMark />
           </span>

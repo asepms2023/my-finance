@@ -1118,6 +1118,8 @@ export default {
   shownInIncomeExpenseAsFrom: 'Shown in Income & Expense as “From savings”',
   shownOnlyOnce: '(shown only once):',
   showsAfterYourFirstPeriodClosing: 'Shows after your first Period Closing.',
+  sideSlim: 'Collapse menu',
+  sideWide: 'Expand menu',
   signIn: 'Sign In',
   signInToMyfinaa: 'Sign in to myfinaa',
   signOut: 'Sign out',
