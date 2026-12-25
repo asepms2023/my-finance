@@ -6,6 +6,7 @@
 # - Pesan yang belum ada di katalog tetap tampil dalam bahasa Inggris.
 # =========================
 import re
+from functools import lru_cache
 from contextvars import ContextVar
 
 vLangCtx: ContextVar[str] = ContextVar("vLangCtx", default="EN")
@@ -351,6 +352,121 @@ vID = {
     "{0} is invalid": "{0} tidak valid",
     "Invalid request": "Isian tidak valid",
     "Language must be EN or ID": "Bahasa harus EN atau ID",
+    # --- teks di dalam Data (label, catatan sistem, penjelasan) ---
+    'Emergency fund covers {0} months of must-pay expenses (target {1} months, short by Rp {2}). If your income stops, a new installment would have to be paid from a fund that cannot yet cover {3} months of spending and installments. Consider building the emergency fund first or choosing a smaller installment.': 'Dana darurat baru cukup {0} bulan pengeluaran wajib (target {1} bulan, kurang Rp {2}). Kalau penghasilan berhenti, cicilan baru harus dibayar dari dana yang belum cukup untuk {3} bulan belanja dan cicilan. Sebaiknya bangun dana darurat dulu atau pilih cicilan yang lebih kecil.',
+    'Installment per month': 'Cicilan per bulan',
+    'Split balance carried from archived periods': 'Saldo split bill dari periode yang diarsipkan',
+    'goal money per wallet': 'dana goal per dompet',
+    'expense cap this period': 'batas belanja periode ini',
+    'split balance changed: {0} → {1}': 'saldo split bill berubah: {0} → {1}',
+    'Balance carried from archived periods': 'Saldo dari periode yang diarsipkan',
+    '{0} changed for #{1}: {2} → {3}': '{0} berubah untuk #{1}: {2} → {3}',
+    'Income & expense': 'Pemasukan & pengeluaran',
+    'Installment payments': 'Pembayaran cicilan',
+    'Savings goal entries': 'Catatan savings goal',
+    'Installment bills': 'Tagihan cicilan',
+    'Installment contracts': 'Kontrak cicilan',
+    'Split bills': 'Split bill',
+    'Recurring items': 'Item berulang',
+    'Balance checks': 'Cek saldo',
+    'Budgets / plans': 'Budget / rencana',
+    '{0} MB of 512 MB ({1}%)': '{0} MB dari 512 MB ({1}%)',
+    'Set the go-live date first.': 'Atur tanggal go-live dulu.',
+    'Nothing to archive yet: your data starts at {0}, which is inside the period you keep.': 'Belum ada yang bisa diarsipkan: data Anda mulai {0}, masih di dalam periode yang disimpan.',
+    'These periods are not closed and locked yet: ': 'Periode ini belum ditutup dan dikunci: ',
+    'Amount for spending': 'Nominal untuk belanja',
+    'Leftover from {0}': 'Sisa dari {0}',
+    "Only Rp {0} of last period's leftover is still available": 'Sisa periode lalu yang masih tersedia hanya Rp {0}',
+    'Expected income': 'Perkiraan pemasukan',
+    'Planned partner transfer': 'Rencana transfer ke pasangan',
+    'Savings target': 'Target tabungan',
+    'average of {0} finished period(s), without one-off': 'rata-rata {0} periode selesai, tanpa sekali-pakai',
+    'spent so far (fixed)': 'terpakai sejauh ini (tetap)',
+    'spent so far + daily pace × {0} days left': 'terpakai sejauh ini + laju harian × {0} hari tersisa',
+    'Skipped automatically at Period Closing': 'Dilewati otomatis saat Period Closing',
+    'Before go-live (history only)': 'Sebelum go-live (hanya riwayat)',
+    'Can be closed after {0}': 'Bisa ditutup setelah {0}',
+    'Close {0} first': 'Tutup {0} dulu',
+    'Locked (older than 3 periods)': 'Terkunci (lebih dari 3 periode)',
+    'Not closed': 'Belum ditutup',
+    'Already closed': 'Sudah ditutup',
+    '{0} only has Rp {1} free. Lower the amounts or choose another wallet.': '{0} hanya punya Rp {1} yang bebas. Kurangi nominalnya atau pilih dompet lain.',
+    'From savings: {0}': 'Dari tabungan: {0}',
+    'Savings withdrawal voided: {0}': 'Penarikan tabungan dibatalkan: {0}',
+    'Current balance': 'Saldo saat ini',
+    'Balance before go-live': 'Saldo sebelum go-live',
+    '{0} balance is now negative. Check the amount.': 'Saldo {0} sekarang minus. Periksa nominalnya.',
+    'Bill re-confirmed': 'Tagihan dikonfirmasi ulang',
+    'Payment exceeds the remaining bill (Rp {0})': 'Pembayaran melebihi sisa tagihan (Rp {0})',
+    '{0} · paid early, due {1}': '{0} · dibayar lebih awal, jatuh tempo {1}',
+    'Recalculated from payments': 'Dihitung ulang dari pembayaran',
+    'Installment is lower than principal per month. Check the numbers.': 'Cicilan lebih kecil dari pokok per bulan. Periksa angkanya.',
+    'Early payoff': 'Pelunasan dipercepat',
+    'Total loan': 'Total pinjaman',
+    'Only name, note and default mode were changed because bills were already confirmed or paid.': 'Hanya nama, catatan, dan mode bawaan yang diubah karena tagihan sudah dikonfirmasi atau dibayar.',
+    '{0} · {1} · {2} · confirm or skip': '{0} · {1} · {2} · konfirmasi atau lewati',
+    '{0} has ended. Check your wallet balances and close it (it closes automatically on {1}).': '{0} sudah berakhir. Cek saldo dompet lalu tutup periodenya (tertutup otomatis pada {1}).',
+    '{0} was closed automatically; balances were not checked. Open it to review, or reopen it to correct.': '{0} ditutup otomatis; saldo belum dicek. Buka untuk meninjau, atau buka kembali untuk mengoreksi.',
+    '{0} credit card bill · due {1} · {2}': 'Tagihan kartu kredit {0} · jatuh tempo {1} · {2}',
+    'Last day: {0} will be closed automatically tomorrow morning.': 'Hari terakhir: {0} akan ditutup otomatis besok pagi.',
+    'Recurring undo: {0}': 'Batal item berulang: {0}',
+    'Transfer to {0}': 'Transfer ke {0}',
+    'the destination wallet': 'dompet tujuan',
+    'Go-live date is not set': 'Tanggal go-live belum diatur',
+    '{0} routine expense': 'Pengeluaran rutin {0}',
+    '{0} partner transfer': 'Transfer pasangan {0}',
+    '{0} has no wallet yet': '{0} belum punya dompet',
+    'Cannot finish yet: ': 'Belum bisa diselesaikan: ',
+    'Activity log (audit)': 'Log aktivitas (audit)',
+    'Period summaries': 'Ringkasan periode',
+    'Email reminder log': 'Log pengingat email',
+    'Balance checks (closing)': 'Cek saldo (closing)',
+    'Login codes (OTP)': 'Kode login (OTP)',
+    'Savings goals': 'Savings goal',
+    'Recurring templates': 'Template berulang',
+    'ID counters': 'Penghitung ID',
+    'Automatic every day: email reminder log older than {0} days and activity log older than 2 years. Expired login codes are removed every hour.': 'Otomatis tiap hari: log pengingat email lebih dari {0} hari dan log aktivitas lebih dari 2 tahun. Kode login kedaluwarsa dihapus tiap jam.',
+    'Almost full': 'Hampir penuh',
+    'Getting full': 'Mulai penuh',
+    'Expired login codes (OTP)': 'Kode login kedaluwarsa (OTP)',
+    'No effect: these codes can no longer be used. They are also removed automatically every hour.': 'Tidak berpengaruh: kode ini sudah tidak bisa dipakai. Kode juga dihapus otomatis tiap jam.',
+    'Email reminder log older than 90 days': 'Log pengingat email lebih dari 90 hari',
+    'You can no longer see which reminders were sent before that date. Old bills will not be emailed again.': 'Anda tidak bisa lagi melihat pengingat yang terkirim sebelum tanggal itu. Tagihan lama tidak akan diemail ulang.',
+    'Activity log older than 1 year': 'Log aktivitas lebih dari 1 tahun',
+    'You can no longer trace who changed what before that date. Balances and reports do not change.': 'Anda tidak bisa lagi melacak siapa mengubah apa sebelum tanggal itu. Saldo dan laporan tidak berubah.',
+    'Activity log older than 2 years': 'Log aktivitas lebih dari 2 tahun',
+    '{0} owes you {1}': '{0} berutang ke Anda {1}',
+    'Split rejected by partner: {0}': 'Split ditolak pasangan: {0}',
+    'Remaining share written off': 'Sisa bagian direlakan',
+    'You owe {0} {1}': 'Anda berutang ke {0} {1}',
+    'Your partner has no email address': 'Pasangan Anda belum punya alamat email',
+    'Sent {0} times in the last {1} hours; you can send again later': 'Sudah dikirim {0} kali dalam {1} jam terakhir; coba kirim lagi nanti',
+    'Split bill edited': 'Split bill diubah',
+    "Your partner's share changed, so they need to confirm it again.": 'Bagian pasangan berubah, jadi perlu dikonfirmasi ulang.',
+    'Split bill void: {0}': 'Split bill dibatalkan: {0}',
+    'Partly paid (Rp {0} from {1})': 'Dibayar sebagian (Rp {0} dari {1})',
+    'Not paid yet': 'Belum dibayar',
+    'Paid from {0}': 'Dibayar dari {0}',
+    '{0} is over its credit limit': '{0} melebihi limit kreditnya',
+    '{0} balance is now negative. Check the amount or record missing income.': 'Saldo {0} sekarang minus. Periksa nominal atau catat pemasukan yang terlewat.',
+    'Open bill': 'Buka tagihan',
+    'Open transfer': 'Buka transfer',
+    'Open goal': 'Buka goal',
+    'Open split bill': 'Buka split bill',
+    'Open recurring': 'Buka item berulang',
+    '{0} now holds less than the Rp {1} kept for savings goals. Withdraw from the goal (Spent) if this was paid from savings.': '{0} sekarang kurang dari Rp {1} yang disisihkan untuk savings goal. Tarik dari goal (Spent) kalau ini dibayar dari tabungan.',
+    'Transfers (void the transfer)': 'Transfers (batalkan transfernya)',
+    'the recurring item': 'item berulang',
+    'Savings Goals (void the withdrawal)': 'Savings Goals (batalkan penarikannya)',
+    'Paid for {0}': 'Dibayarkan untuk {0}',
+    'Paid by {0}': 'Dibayar oleh {0}',
+    'You paid more than the {0} bill; the card now has a positive balance.': 'Anda membayar lebih dari tagihan {0}; saldo kartu sekarang plus.',
+    'Split bill paid back to {0}': 'Split bill dibayar kembali ke {0}',
+    'Split bill paid back by {0}': 'Split bill dibayar kembali oleh {0}',
+    'Transfer from {0}': 'Transfer dari {0}',
+    'Transfer fee #{0}': 'Biaya transfer #{0}',
+    'Transfer #{0} void: {1}': 'Transfer #{0} dibatalkan: {1}',
+    'Credit limit': 'Limit kredit',
 }
 
 # Pesan bertemplate -> pola regex: "{0} only has {1} free" cocok dengan "BCA only has Rp 5.000 free"
@@ -361,6 +477,35 @@ for _sEn, _sId in vID.items():
         _sRx = "".join("(?P<p%s>.+?)" % p[1:-1] if re.fullmatch(r"\{\d+\}", p) else re.escape(p.replace("{{", "{").replace("}}", "}")) for p in _aParts)
         _aPATTERNS.append((len(re.sub(r"\{\d+\}", "", _sEn)), re.compile("^" + _sRx + "$", re.S), _sId))
 _aPATTERNS.sort(key=lambda x: -x[0])  # pola paling spesifik (teks tetap terpanjang) dicoba lebih dulu
+
+
+# Kolom yang diisi pengguna sendiri: tidak pernah diterjemahkan
+_sKEEP = {"Name", "DisplayName", "Username", "EmailPrimary", "EmailSecondary", "Email", "Category", "Provider",
+          "Wallet", "ToWallet", "FromWallet", "Partner", "PartnerName", "Creator", "Phrase", "VoidReason",
+          "AdjReason", "Code", "Database", "By"}
+
+
+def tr_data(pData, pLang: str | None = None):
+    """Terjemahkan teks sistem di dalam Data (rekursif). Teks yang tidak ada di katalog tetap apa adanya."""
+    sLang = pLang or vLangCtx.get()
+    if sLang == "EN":
+        return pData
+    return _walk(pData, sLang)
+
+
+def _walk(v, sLang):
+    if isinstance(v, dict):
+        return {k: (x if k in _sKEEP else _walk(x, sLang)) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_walk(x, sLang) for x in v]
+    if isinstance(v, str) and " " in v and len(v) < 600:
+        return _tr_cached(v, sLang)
+    return v
+
+
+@lru_cache(maxsize=4096)
+def _tr_cached(s: str, sLang: str) -> str:
+    return tr(s, sLang)
 
 
 def tr(pMessage: str, pLang: str | None = None) -> str:

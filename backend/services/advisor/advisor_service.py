@@ -153,7 +153,7 @@ def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
     nMonths = ef_months(pDb)
     dMonthly = ef_monthly(pDb, iMe, pAvgRoutine)
     if dMonthly is None:
-        return {"Status": "NO_DATA", "Balance": out(dMine), "TargetMonths": nMonths}
+        return {"Status": "NO_DATA", "Balance": out(dMine), "TargetMonths": nMonths, "HasGoal": bool(aEF)}
     dTarget = (nMonths * dMonthly).quantize(Decimal(1))
     dMonths = (dMine / dMonthly).quantize(Decimal("0.01")) if dMonthly > 0 else None
     dGap = max(dZERO, dTarget - dMine)
@@ -168,7 +168,7 @@ def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
                    "emergency fund first or choosing a smaller installment.")
     return {"Status": "WARNING" if bWarn else "OK", "Balance": out(dMine), "Target": out(dTarget),
             "Months": out(dMonths) if dMonths is not None else None, "Gap": out(dGap), "Reason": sReason,
-            "TargetMonths": nMonths, "Monthly": out(dMonthly)}
+            "TargetMonths": nMonths, "Monthly": out(dMonthly), "HasGoal": bool(aEF)}
 
 
 # =========================

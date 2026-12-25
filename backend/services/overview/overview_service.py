@@ -126,7 +126,8 @@ def _couple_ef(pDb, pUser: dict, vPartner: dict, sCur: str) -> dict:
     dTarget = (nMonths * dMonthly).quantize(Decimal(1))
     return {"Status": "WARNING" if dBal < dTarget else "OK", "Balance": out(dBal), "Target": out(dTarget),
             "Months": out((dBal / dMonthly).quantize(Decimal("0.01"))) if dMonthly > 0 else None,
-            "Gap": out(max(dZERO, dTarget - dBal)), "TargetMonths": nMonths, "Monthly": out(dMonthly)}
+            "Gap": out(max(dZERO, dTarget - dBal)), "TargetMonths": nMonths, "Monthly": out(dMonthly),
+            "HasGoal": bool(aEF)}
 
 
 def overview(pDb, pUser: dict) -> dict:

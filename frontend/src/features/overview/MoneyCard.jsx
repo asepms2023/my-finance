@@ -64,6 +64,21 @@ function EmergencyBox({ sTitle, v, sBar = 'bg-accent' }) {
   if (v.Status === 'NO_DATA') return <p className="rounded-xl bg-sunken p-3 text-xs text-muted">{sTitle}{t('needs1CompletePeriodOfData')}</p>
   const nMonths = v.Months != null ? Number(v.Months) : null
   const nGoal = v.TargetMonths || 6
+  // belum ada goal bertanda Dana darurat: tampilkan saran target saja, bukan progres 0%
+  if (v.HasGoal === false)
+    return (
+      <div className="rounded-xl border border-dashed border-line-strong p-3 text-xs text-muted">
+        <p className="font-semibold text-body">{sTitle}</p>
+        <p className="mt-1">
+          {t('noEmergencyGoalYet')} {t('suggestedTargetV1', { v1: rp(v.Target) })}{' '}
+          {v.Monthly != null && t('targetMonthsTimesV1', { n: nGoal, v1: rp(v.Monthly) })}
+        </p>
+        <p className="mt-1 text-faint">{t('emergencyHowTo')}</p>
+        <Link to="/savings" className="link mt-1 inline-block">
+          {t('createInSavingsGoals')}
+        </Link>
+      </div>
+    )
   const bOk = v.Status === 'OK'
   const sMonths = nMonths != null ? nMonths.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '–'
   return (

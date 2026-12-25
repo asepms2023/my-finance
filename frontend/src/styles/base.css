@@ -30,3 +30,13 @@ textarea {
 .theme-switching * {
   transition: none !important;
 }
+
+/* Tailwind 4 mengembalikan kursor tombol ke panah; kembalikan tangan untuk semua yang bisa diklik */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+summary,
+select:not(:disabled),
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']) {
+  cursor: pointer;
+}

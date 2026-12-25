@@ -97,7 +97,7 @@
     @apply bg-accent/20 font-semibold text-white;
   }
   .nav-no {
-    @apply grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-nav-line text-[11px] font-semibold text-nav-ink;
+    @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-nav-line text-nav-ink;
   }
   .nav-item-active .nav-no {
     @apply bg-accent text-on-accent;

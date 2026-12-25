@@ -49,7 +49,7 @@ function MenuItem({ vItem, onPick, bSlim }) {
       aria-label={bSlim ? vItem.sLabel : undefined}
       className={({ isActive }) => `nav-item ${bSlim ? 'justify-center px-0' : ''} ${isActive ? 'nav-item-active' : ''}`}
     >
-      <span className="nav-no">{vItem.nNo ?? <Icon sName="home" className="h-3.5 w-3.5" />}</span>
+      <span className="nav-no"><Icon sName={vItem.sIcon} className="h-4 w-4" /></span>
       {!bSlim && <span className="min-w-0 flex-1 truncate">{vItem.sLabel}</span>}
     </NavLink>
   )

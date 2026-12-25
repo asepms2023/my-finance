@@ -6,38 +6,38 @@ export const aMENU_GROUPS = [
   {
     sKey: 'home',
     sTitle: null, // tanpa judul grup: halaman utama
-    aItems: [{ sCode: 'MYFFAFIN001', sPath: '/overview', sLabel: 'Overview' }],
+    aItems: [{ sCode: 'MYFFAFIN001', sPath: '/overview', sIcon: 'home', sLabel: 'Overview' }],
   },
   {
     sKey: 'setup',
     sTitle: 'Setup (once)',
     aItems: [
-      { sCode: 'MYFFAFIN010', sPath: '/settings', sLabel: 'Users & Settings', sHint: 'Go-live, Initial Setup' },
-      { sCode: 'MYFFAFIN006', sPath: '/wallets', sLabel: 'Wallets & Accounts' },
+      { sCode: 'MYFFAFIN010', sPath: '/settings', sIcon: 'settings', sLabel: 'Users & Settings', sHint: 'Go-live, Initial Setup' },
+      { sCode: 'MYFFAFIN006', sPath: '/wallets', sIcon: 'wallet', sLabel: 'Wallets & Accounts' },
     ],
   },
   {
     sKey: 'plan',
     sTitle: 'Plan the month',
     aItems: [
-      { sCode: 'MYFFAFIN004', sPath: '/installments', sLabel: 'Installments & Bills' },
-      { sCode: 'MYFFAFIN008', sPath: '/savings', sLabel: 'Savings Goals' },
-      { sCode: 'MYFFAFIN007', sPath: '/budgets', sLabel: 'Budgets & Expense Cap' },
+      { sCode: 'MYFFAFIN004', sPath: '/installments', sIcon: 'card', sLabel: 'Installments & Bills' },
+      { sCode: 'MYFFAFIN008', sPath: '/savings', sIcon: 'target', sLabel: 'Savings Goals' },
+      { sCode: 'MYFFAFIN007', sPath: '/budgets', sIcon: 'pie', sLabel: 'Budgets & Expense Cap' },
     ],
   },
   {
     sKey: 'daily',
     sTitle: 'Day to day',
     aItems: [
-      { sCode: 'MYFFAFIN002', sPath: '/transactions', sLabel: 'Income & Expense' },
-      { sCode: 'MYFFAFIN003', sPath: '/transfers', sLabel: 'Transfers' },
-      { sCode: 'MYFFAFIN005', sPath: '/paylater-advisor', sLabel: 'PayLater Advisor' },
+      { sCode: 'MYFFAFIN002', sPath: '/transactions', sIcon: 'receipt', sLabel: 'Income & Expense' },
+      { sCode: 'MYFFAFIN003', sPath: '/transfers', sIcon: 'transfer', sLabel: 'Transfers' },
+      { sCode: 'MYFFAFIN005', sPath: '/paylater-advisor', sIcon: 'bulb', sLabel: 'PayLater Advisor' },
     ],
   },
   {
     sKey: 'close',
     sTitle: 'Month end',
-    aItems: [{ sCode: 'MYFFAFIN009', sPath: '/closing', sLabel: 'Period Closing' }],
+    aItems: [{ sCode: 'MYFFAFIN009', sPath: '/closing', sIcon: 'calendar', sLabel: 'Period Closing' }],
   },
 ]
 
