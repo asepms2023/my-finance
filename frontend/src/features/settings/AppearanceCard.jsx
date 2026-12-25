@@ -98,16 +98,7 @@ export default function AppearanceCard() {
 
       <div>
         <p className="text-sm font-semibold text-body">Accent colour</p>
-        <p className="mb-3 text-xs text-muted">Only for you. Used for buttons, links and the active menu.</p>
-        <div className="mb-4 flex items-center gap-3 rounded-xl px-4 py-3" style={{ background: bHex ? `color-mix(in oklab, ${sAccent} 12%, var(--c-panel))` : undefined }}>
-          <span className="inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-bold text-white" style={{ background: bHex ? sAccent : 'var(--c-faint)' }}>
-            MYF
-          </span>
-          <b className="text-sm text-ink">myfinaa</b>
-          <span className="ml-auto text-sm font-semibold" style={{ color: bHex ? sAccent : undefined }}>
-            Link text
-          </span>
-        </div>
+        <p className="mb-3 text-xs text-muted">Only for you. Used for buttons, links and the active menu; the whole app previews the colour as you change it.</p>
         <div className="flex flex-wrap items-center gap-2.5">
           {aPresets.map((p) => {
             const bOn = sAccent.toLowerCase() === p.Hex
@@ -187,7 +178,7 @@ export default function AppearanceCard() {
       </div>
 
       <Notice>{sError}</Notice>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={save} disabled={!bDirty || !bValid || bBusy} className="btn btn-primary">
           {bBusy ? 'Please wait…' : 'Save'}
         </button>
@@ -196,6 +187,10 @@ export default function AppearanceCard() {
             Undo changes
           </button>
         )}
+        <button type="button" onClick={() => setAccent(sDEFAULT_ACCENT)} disabled={sAccent.toLowerCase() === sDEFAULT_ACCENT} className="btn ml-auto" title={`Default colour ${sDEFAULT_ACCENT.toUpperCase()}`}>
+          <Icon sName="refresh" className="h-4 w-4" />
+          Reset to default
+        </button>
       </div>
     </div>
   )
