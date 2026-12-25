@@ -182,7 +182,15 @@ export default function CategoryBudgets({ vData, onSaved }) {
                 ))}
               </select>
             )}
-            <button type="submit" disabled={bBusy || nGap < 0} className="ml-auto rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {/* tombol nonaktif harus menjelaskan alasannya (dulu hanya abu-abu tanpa keterangan) */}
+            {nGap < 0 && (
+              <span className="ml-auto text-right text-xs text-danger">
+                Can't save: limits are {formatRp(-nGap)} over the Expense Cap ({formatRp(nCap)}).
+                <br />
+                Lower some limits or press <b>Fit to cap</b>.
+              </span>
+            )}
+            <button type="submit" disabled={bBusy || nGap < 0} className={`${nGap < 0 ? '' : 'ml-auto '}rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50`}>
               {bBusy ? 'Saving…' : 'Save budgets'}
             </button>
           </div>
