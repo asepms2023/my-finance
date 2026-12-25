@@ -73,6 +73,9 @@ def _clean(pDb, pUser: dict, pIn: dict) -> dict:
         vCat = pDb[sCOL_C].find_one({"ICATID": int(pIn.get("categoryId") or 0), "BACTIVE": "Y"})
         if not vCat or vCat["VCATTYPE"] != sType:
             raise TxnError(422, f"Choose an {sType.lower()} category")
+        if sType == "EXPENSE" and vW.get("BSAVINGS") == "Y" and vCat["VCATNM"] != "Bank Fee":
+            raise TxnError(422, f"{vW['VWALLETNM']} is a savings wallet: a recurring expense can only be Bank Fee "
+                                "(e.g. monthly admin fee)")
         vOut["ICATID"] = vCat["ICATID"]
     return vOut
 
@@ -138,7 +141,8 @@ def list_templates(pDb, pUser: dict) -> dict:
     return {
         "Templates": aOut,
         "Options": {
-            "MyWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"]}
+            "MyWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
+                           "IsSavings": v.get("BSAVINGS") == "Y"}
                           for v in vWallets.values() if v["IUSERID"] == pUser["IUSERID"] and v["VSTATUS"] == "ACTIVE"],
             "PartnerWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"]}
                                for v in vWallets.values()

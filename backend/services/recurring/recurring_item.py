@@ -155,11 +155,12 @@ def confirm_item(pDb, pUser: dict, pItemId: int, pIn: dict, pTxn) -> dict:
         pDb[trf.sCOL].update_one({"ITRFID": vRes["TransferId"]}, {"$set": {"IRECITID": pItemId}})
         vSet, aWarn = {"ITRFID": vRes["TransferId"]}, vRes["Warnings"]
     else:
-        vFields, vW = trx._clean(pDb, pUser, {"type": vR["VTRANSTYPE"], "date": sDate, "walletId": vR["IWALLETID"],
+        vFields, vW, vCat = trx._clean(pDb, pUser, {"type": vR["VTRANSTYPE"], "date": sDate, "walletId": vR["IWALLETID"],
                                               "categoryId": vR["ICATID"], "amount": str(dAmount),
                                               "note": vR.get("VNOTE")})
         if vR["VTRANSTYPE"] == "EXPENSE":
             ws.assert_enough(pDb, vW, dAmount)
+            ws.assert_savings_expense(pDb, vW, vCat, dAmount)
         dNow = now_utc()
         iTransId = next_seq(pDb, "SE_TXNTRANS")
         pDb[sCOL_T].insert_one(dict(vFields, ITRANSID=iTransId, IUSERID=pUser["IUSERID"], VSOURCE="RECUR",

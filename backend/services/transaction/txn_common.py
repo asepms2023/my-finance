@@ -57,6 +57,11 @@ def partner_of(vDb, vUser: dict) -> dict | None:
                   lambda: vDb["MYFFAFIN_MSTUSERS"].find_one({"BACTIVE": "Y", "IUSERID": {"$ne": vUser["IUSERID"]}}))
 
 
+def _range(pP: dict) -> dict:
+    """Tanggal awal & akhir periode (untuk hover label satu bulan)."""
+    return {"Start": wib_date(pP["DSTART"]).isoformat(), "End": wib_date(pP["DEND"]).isoformat()}
+
+
 def period_options(vDb) -> list[dict]:
     """Periode yang bisa dipilih di filter: dari go-live (atau periode tertua) s.d. periode berjalan."""
     vCur = prd.current_period(vDb)
@@ -65,18 +70,19 @@ def period_options(vDb) -> list[dict]:
     if vG.get("DGOLIVE"):
         vFilter["DEND"] = {"$gte": vG["DGOLIVE"]}
     aOut = [{"Code": v["VPERIODCD"], "Label": v["VLABEL"], "IsCurrent": v["VPERIODCD"] == vCur["VPERIODCD"],
-             "Status": v["VSTATUS"]}
+             "Status": v["VSTATUS"], **_range(v)}
             for v in vDb[prd.sCOL_PERIODS].find(vFilter).sort("DSTART", -1)]
     # Periode berikutnya juga ditampilkan (hanya lihat), karena tagihan cicilan yang dikonfirmasi/dibayar
     # lebih awal tercatat di periode jatuh temponya
     vNext = prd.period_by_code(vDb, prd.add_months(vCur["VPERIODCD"], 1))
     if aOut and vNext and (not vG.get("DGOLIVE") or vNext["DEND"] >= vG["DGOLIVE"]):
         aOut.insert(0, {"Code": vNext["VPERIODCD"], "Label": vNext["VLABEL"], "IsCurrent": False,
-                        "Status": vNext["VSTATUS"], "IsFuture": True})
+                        "Status": vNext["VSTATUS"], "IsFuture": True, **_range(vNext)})
     if not aOut and vG.get("DGOLIVE"):
         # Go-live masih di masa depan: tampilkan periode go-live saja (belum bisa diisi)
         vGo = prd.ensure_period(vDb, wib_date(vG["DGOLIVE"]))
-        aOut = [{"Code": vGo["VPERIODCD"], "Label": vGo["VLABEL"], "IsCurrent": False, "Status": vGo["VSTATUS"]}]
+        aOut = [{"Code": vGo["VPERIODCD"], "Label": vGo["VLABEL"], "IsCurrent": False, "Status": vGo["VSTATUS"],
+                 **_range(vGo)}]
     return aOut
 
 

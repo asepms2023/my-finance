@@ -178,7 +178,7 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
   if (!vData) return null
   const bAnySplit = vData.Items.length > 0 || sState !== 'ALL' || vData.Balance.Direction !== 'SETTLED'
   const done = () => (setLocal((n) => n + 1), onChanged())
-  const aWallets = vOptions?.Wallets || []
+  const aWallets = (vOptions?.Wallets || []).filter((w) => !w.IsSavings) // dompet tabungan tidak untuk split bill
   const sFocus = vParams.get('focus') || ''
   const bFocus = vParams.get('splits') === '1' && sFocus.startsWith('split-')
 

@@ -44,6 +44,9 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
   const bTrf = vF.type === 'TRANSFER'
   const aFrom = bTrf ? aMy.filter((w) => w.Type !== 'CREDIT') : aMy
+  // Recurring expense dari dompet tabungan hanya untuk Bank Fee (mis. biaya admin bulanan)
+  const bFee = vOptions.Categories.find((c) => String(c.CategoryId) === String(vF.categoryId))?.Name === 'Bank Fee'
+  const aTxnW = vF.type === 'EXPENSE' ? aMy.filter((w) => !w.IsSavings || bFee || String(w.WalletId) === String(vF.walletId)) : aMy
   const aTo = vF.trfType === 'SELF' ? aMy.filter((w) => String(w.WalletId) !== vF.walletId) : vOptions.PartnerWallets
 
   async function submit(e) {
@@ -170,7 +173,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           <label className="block">
             <span className="text-sm font-medium text-slate-700">Wallet</span>
             <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
-              {aMy.map((w) => (
+              {aTxnW.map((w) => (
                 <option key={w.WalletId} value={w.WalletId}>
                   {w.Name}
                 </option>

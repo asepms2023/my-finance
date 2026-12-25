@@ -105,6 +105,48 @@ def confirm_bill(pDb, pUser: dict, pSchedId: int, pIn: dict, pTxn) -> None:
 
 
 # =========================
+# UNDO CONFIRM - mengembalikan tagihan ke status belum dikonfirmasi
+# Syarat: tagihan sendiri, sudah Confirmed, belum ada pembayaran, tagihan sesudahnya belum dikonfirmasi/dibayar,
+# periode masih bisa diubah. Expense pengakuan tagihan di-VOID; kontrak tanpa aktivitas lain bisa dihapus lagi.
+# =========================
+def unconfirm_bill(pDb, pUser: dict, pSchedId: int, pReason, pTxn) -> None:
+    vS = _own_schedule(pDb, pUser, pSchedId)
+    sReason = clean_reason(pReason)
+    if vS.get("VCONFSTAT") != "CONFIRMED":
+        raise TxnError(409, "This bill is not confirmed")
+    if to_dec(vS.get("MPAIDAMT")) > 0 or vS["VPAYSTAT"] != "UNPAID":
+        raise TxnError(409, "This bill already has payments; void them first")
+    vC = pDb[sCOL_I].find_one({"IINSTLID": vS["IINSTLID"]})
+    if not vC or vC["VSTATUS"] != "ACTIVE":
+        raise TxnError(409, "Installment is not active")
+    vLater = pDb[sCOL_S].find_one({"IINSTLID": vS["IINSTLID"], "VSTATUS": "ACTIVE", "BHISTORIC": "N",
+                                   "ISEQNO": {"$gt": vS["ISEQNO"]},
+                                   "$or": [{"VCONFSTAT": "CONFIRMED"}, {"VPAYSTAT": {"$ne": "UNPAID"}}]},
+                                  sort=[("ISEQNO", -1)])
+    if vLater:
+        raise TxnError(409, f"Undo bill {vLater['ISEQNO']}/{vC['ITENOR']} first (later bills are already confirmed)")
+    try:
+        prd.assert_code_writable(pDb, vS["VPERIODCD"])
+    except prd.PeriodError as vErr:
+        raise TxnError(vErr.nHttp, vErr.sMessage) from None
+
+    def _do(pSession):
+        dNow = now_utc()
+        pDb[sCOL_T].update_many({"ISCHEDID": pSchedId, "VSOURCE": {"$in": ["INSTALLMENT", "INSTALLPAY"]},
+                                 "VSTATUS": "ACTIVE"}, {"$set": {
+            "VSTATUS": "VOID", "VVOIDRSN": "Bill confirmation undone", "IVOIDBY": pUser["IUSERID"],
+            "DVOIDED": dNow}}, session=pSession)
+        pDb[sCOL_S].update_one({"ISCHEDID": pSchedId}, {"$set": {
+            "VMODE": vC["VDEFMODE"], "MACTUALAMT": None, "MCONFAMT": None, "MDIFFAMT": None, "VADJRSN": None,
+            "VCONFSTAT": "PENDING", "ITRANSID": None, "ICONFBY": None, "DCONFIRMED": None}}, session=pSession)
+        _sync_recognition(pDb, pSchedId, pSession)
+
+    pTxn(_do)
+    write_audit(pDb, pUser["IUSERID"], "BILL_UNCONFIRMED", "SCHEDULE", pSchedId,
+                {"Amount": str(vS.get("MCONFAMT")), "Reason": sReason})
+
+
+# =========================
 # RECORD PAYMENT (PROCMYFFAFINRECORDPAY) & VOID PAYMENT
 # =========================
 def _recalc_paid(pDb, pSchedId: int, pSession=None) -> None:
@@ -136,6 +178,7 @@ def record_payment(pDb, pUser: dict, pSchedId: int, pIn: dict, pTxn) -> dict:
         raise TxnError(403, "You can only pay from your own wallets")
     if vW["VSTATUS"] != "ACTIVE":
         raise TxnError(409, f"Wallet {vW['VWALLETNM']} is archived")
+    ws.assert_not_savings(vW)
     if vW["VWALLETTYP"] == "CREDIT":
         raise TxnError(422, "Pay installments from cash or bank / e-wallet")
 

@@ -118,7 +118,7 @@ function HistoryForm({ aHistory, onSaved }) {
   )
 }
 
-export default function InitialSetup({ GoLiveForm, nVersion }) {
+export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = false, bUseHistory = true }) {
   const [vSetup, setSetup] = useState(null)
   const [nLocal, setLocal] = useState(0)
 
@@ -129,6 +129,32 @@ export default function InitialSetup({ GoLiveForm, nVersion }) {
   if (!vSetup) return <p className="text-sm text-slate-500">Loading…</p>
 
   const bHistoryDone = vSetup.History.length > 0 && vSetup.History.every((h) => h.Mine)
+
+  // Setup sudah selesai: yang tersisa hanya ringkasan sebelum go-live (bisa dikoreksi selama masih di jendela 3 periode)
+  if (bSummaryOnly) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600">
+          Go-live <b>{vSetup.GoLive}</b>. These rough totals of the periods before go-live are{' '}
+          {bUseHistory ? (
+            <b>used in averages</b>
+          ) : (
+            <b className="text-warning">not used in averages</b>
+          )}{' '}
+          (PayLater Advisor, Smart Savings, emergency fund) until enough real periods are recorded. Change it in Shared
+          Settings.
+        </p>
+        <HistoryForm
+          key={`${vSetup.GoLive}-${nLocal}`}
+          aHistory={vSetup.History}
+          onSaved={(vData) => {
+            setSetup(vData)
+            setLocal((n) => n + 1)
+          }}
+        />
+      </div>
+    )
+  }
 
   // 6 langkah ditampilkan 3-3 (Show more = semua); tombol Finish Setup selalu terlihat di bawah
   const aSteps = [

@@ -27,6 +27,7 @@ export default function BudgetsPage() {
   const [sPeriod, setPeriod] = useState('')
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
+  const [nRev, setRev] = useState(0) // naik setiap data dimuat ulang -> kartu Leftover ikut membaca ulang
 
   const load = useCallback(() => {
     const sQ = new URLSearchParams({ owner: sOwner })
@@ -35,6 +36,7 @@ export default function BudgetsPage() {
       .then((d) => {
         setData(d)
         setError('')
+        setRev((n) => n + 1)
       })
       .catch((e) => setError(e.message))
   }, [sOwner, sPeriod])
@@ -103,7 +105,7 @@ export default function BudgetsPage() {
       <AllocationTable vData={vData} />
       {bMine && vData.PeriodInfo.IsCurrent && (
         <>
-          <MoveLeftover key={`lo-${vData.Period}-${c.CarryIn}-${c.Deposited}`} sPeriod={vData.Period} onDone={load} />
+          <MoveLeftover key={`lo-${vData.Period}-${c.CarryIn}-${c.Deposited}`} sPeriod={vData.Period} nRev={nRev} onDone={load} />
           <DepositTarget key={`dt-${vData.Period}-${c.Deposited}`} nTarget={Number(c.SaveTarget)} nDeposited={Number(c.Deposited)} onDone={load} />
         </>
       )}

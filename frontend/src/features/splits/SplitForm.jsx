@@ -44,7 +44,8 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
   // uang yang keluar dari dompet saya harus cukup (split tidak bisa dibagi ke beberapa dompet)
   const nOut = vF.mode === 'ONEPAYS' ? nTotal : nMine
   const nOld = vItem && String(vItem.WalletId) === vF.walletId ? Number(vItem.Mode === 'ONEPAYS' ? vItem.Total : vItem.CreatorShare) : 0
-  const vCover = useWalletCover({ aWallets: vOptions.Wallets, sMainId: vF.walletId, nTotal: nOut, nRelease: nOld, bAllowParts: false })
+  const aSpend = vOptions.Wallets.filter((w) => !w.IsSavings) // dompet tabungan tidak untuk split bill
+  const vCover = useWalletCover({ aWallets: aSpend, sMainId: vF.walletId, nTotal: nOut, nRelease: nOld, bAllowParts: false })
 
   function setTotal(v) {
     setF((o) => ({ ...o, total: v, myShare: bAutoHalf ? String(Math.round(Number(v || 0) / 2)) : o.myShare }))
@@ -108,7 +109,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
             <option value="" disabled>
               Choose…
             </option>
-            {vOptions.Wallets.map((w) => (
+            {aSpend.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
                 {w.Name} ({formatRp(w.Balance)})
               </option>

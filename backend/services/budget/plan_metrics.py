@@ -147,6 +147,8 @@ def _base_values(pDb, pUserId: int, pCode: str, pGoLiveCode: str | None) -> dict
     # total, jadi dianggap penghasilan tetap & tanpa one-off. Periode tertutup: total dari snapshot, rincian Regular /
     # one-off dihitung dari transaksinya (transaksi tidak pernah dihapus), sehingga tanda yang diubah belakangan ikut.
     vSnap = _snapshots(pDb, pUserId).get(pCode)
+    if vSnap and vSnap.get("BHISTORIC") == "Y" and prd.get_global_config(pDb).get("BUSEHIST", "Y") == "N":
+        return None  # Settings: ringkasan sebelum go-live tidak dipakai untuk rata-rata
     if vSnap and vSnap.get("MINCOME") is not None:
         dInc, dRout = to_dec(vSnap.get("MINCOME")), to_dec(vSnap.get("MROUTEXP"))
         if vSnap.get("BHISTORIC") == "Y":

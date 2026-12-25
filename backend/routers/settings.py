@@ -24,6 +24,7 @@ class GlobalIn(BaseModel):
     notifDays: list[int] = Field(max_length=10)
     autoCloseDays: int = 3
     efMonths: int = 6
+    useHistory: bool = True
 
 
 class MeIn(BaseModel):
@@ -57,7 +58,7 @@ def get_settings(vUser: dict = Depends(get_current_user)):
 def put_global(vBody: GlobalIn, vUser: dict = Depends(get_current_user)):
     def act():
         svc.update_global(get_db(), vUser, vBody.startDay, vBody.bufferPct, vBody.penalty, vBody.notifDays, run_txn,
-                          vBody.autoCloseDays, vBody.efMonths)
+                          vBody.autoCloseDays, vBody.efMonths, vBody.useHistory)
         return svc.get_settings_view(get_db(), vUser)
     return _run(act, "Settings saved")
 

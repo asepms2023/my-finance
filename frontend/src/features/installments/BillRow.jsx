@@ -80,8 +80,18 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
           Pay {v.BlockedBy}/{v.Tenor} first
         </p>
       )}
-      {sOpen === '' && (v.CanConfirm || v.CanPay) && (
-        <div className="mt-1 flex items-center justify-end gap-4 text-sm">
+      {sOpen === '' && (v.CanConfirm || v.CanPay || v.CanUnconfirm) && (
+        <div className="mt-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
+          {/* Salah Confirm: kembalikan ke belum dikonfirmasi (kontrak tanpa aktivitas lain bisa dihapus lagi) */}
+          {v.CanUnconfirm && (
+            <VoidAction
+              sPath={`/schedules/${v.ScheduleId}/unconfirm`}
+              sLabel="Undo confirm"
+              sConfirm="Undo"
+              sSuccess="Bill confirmation undone"
+              onDone={onChanged}
+            />
+          )}
           {/* FLAT belum Confirm: Pay langsung (Confirm otomatis); ubah nominal hanya bila ada denda/biaya */}
           {v.CanConfirm && v.Mode === 'FLAT' && v.ConfStatus !== 'CONFIRMED' ? (
             <button type="button" onClick={() => setOpen('confirm')} className="text-xs text-slate-400 hover:underline">

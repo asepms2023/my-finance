@@ -78,10 +78,25 @@ def natural_code_for(pDate: date, pStartDay: int) -> str:
     return sCode if pDate >= natural_start(sCode, pStartDay) else add_months(sCode, -1)
 
 
-def make_label(pStart: date, pEnd: date) -> str:
-    sA = f"{aMONTHS[pStart.month - 1]} {pStart.year}"
-    sB = f"{aMONTHS[pEnd.month - 1]} {pEnd.year}"
-    return sA if sA == sB else f"{sA} – {sB}"
+def make_label(pCode: str) -> str:
+    """Label periode = satu bulan, yaitu bulan AWAL periode (sama dengan kodenya): 2026-11 -> "Nov 2026"
+    untuk 24 Nov 2026 - 23 Des 2026. Tanggal lengkap ditampilkan terpisah (hover)."""
+    iYear, iMonth = int(pCode[:4]), int(pCode[5:7])
+    return f"{aMONTHS[iMonth - 1]} {iYear}"
+
+
+_bLabelsChecked = False
+
+
+def normalize_labels(pDb) -> int:
+    """Periode lama berlabel dua bulan ("Nov 2026 – Dec 2026") diubah ke label satu bulan. Aman diulang."""
+    nFixed = 0
+    for v in pDb[sCOL_PERIODS].find({}, {"VPERIODCD": 1, "VLABEL": 1}):
+        sWant = make_label(v["VPERIODCD"])
+        if v.get("VLABEL") != sWant:
+            pDb[sCOL_PERIODS].update_one({"VPERIODCD": v["VPERIODCD"]}, {"$set": {"VLABEL": sWant}})
+            nFixed += 1
+    return nFixed
 
 
 def get_global_config(pDb) -> dict:
@@ -97,7 +112,7 @@ def get_global_config(pDb) -> dict:
 def _doc(pCode: str, pStart: date, pEnd: date) -> dict:
     return {
         "VPERIODCD": pCode,
-        "VLABEL": make_label(pStart, pEnd),
+        "VLABEL": make_label(pCode),
         "DSTART": wib_start(pStart),
         "DEND": wib_start(pEnd),
         "VSTATUS": "OPEN",
@@ -204,6 +219,11 @@ def ensure_period(pDb, pDate: date) -> dict:
 # JENDELA KOREKSI & LOCK (PROCMYFFAFINLOCKPRD)
 # =========================
 def current_period(pDb) -> dict:
+    global _bLabelsChecked
+    if not _bLabelsChecked:  # sekali per proses: label lama otomatis diperbarui setelah deploy
+        _bLabelsChecked = True
+        if normalize_labels(pDb):
+            reqcache_clear()
     return ensure_period(pDb, today_wib())
 
 

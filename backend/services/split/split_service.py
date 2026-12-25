@@ -57,6 +57,7 @@ def _clean(pDb, pUser: dict, pIn: dict) -> dict:
         raise TxnError(403, "You can only pay from your own wallets")
     if vW["VSTATUS"] != "ACTIVE":
         raise TxnError(409, f"Wallet {vW['VWALLETNM']} is archived")
+    ws.assert_not_savings(vW)
     dDate = parse_date(pIn.get("date"))
     sPeriod = check_date(pDb, dDate, [vW])
     return {"DSPLITDT": wib_start(dDate), "VPERIODCD": sPeriod, "ICREATORID": pUser["IUSERID"],

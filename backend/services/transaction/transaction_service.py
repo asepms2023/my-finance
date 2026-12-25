@@ -37,7 +37,7 @@ def _wallet_for_write(vDb, vUser: dict, iWalletId) -> dict:
     return vW
 
 
-def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict]:
+def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict, dict]:
     sType = str(vIn.get("type") or "").upper()
     if sType not in ("INCOME", "EXPENSE"):
         raise TxnError(422, "Type must be INCOME or EXPENSE")
@@ -66,7 +66,7 @@ def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict]:
         "VNOTE": clean_note(vIn.get("note")),
         # One-off: tetap dihitung di Actual & cap periode ini, tapi tidak ikut rata-rata / usulan batas
         "BONEOFF": "Y" if sType == "EXPENSE" and vIn.get("oneOff") else None,
-    }, vW
+    }, vW, vCat
 
 
 def _warnings(vDb, vW: dict) -> list[str]:
@@ -104,10 +104,11 @@ def _own_manual(vDb, vUser: dict, iTransId: int) -> dict:
 
 def create(vDb, vUser: dict, vIn: dict, fnTxn=None) -> dict:
     """Expense boleh dibayar dari beberapa dompet (vIn['parts']): satu transaksi per dompet, disimpan bersamaan."""
-    vFields, vW = _clean(vDb, vUser, vIn)
+    vFields, vW, vCat = _clean(vDb, vUser, vIn)
     aSrc = [(vW, to_dec(vFields["MAMOUNT"]))]
     if vFields["VTRANSTYPE"] == "EXPENSE":
         aSrc = ws.sources(vDb, vUser, vW, to_dec(vFields["MAMOUNT"]), vIn.get("parts"))
+        ws.assert_savings_expense(vDb, vW, vCat, aSrc[0][1])
     elif vIn.get("parts"):
         raise TxnError(422, "Only an expense can be paid from several wallets")
     dNow = now_utc()
@@ -130,11 +131,13 @@ def update(vDb, vUser: dict, iTransId: int, vIn: dict) -> dict:
         prd.assert_date_writable(vDb, wib_date(vOld["DTRANSDT"]))
     except prd.PeriodError as vErr:
         raise TxnError(vErr.nHttp, vErr.sMessage) from None
-    vFields, vW = _clean(vDb, vUser, vIn)
+    vFields, vW, vCat = _clean(vDb, vUser, vIn)
     if vFields["VTRANSTYPE"] == "EXPENSE":
         # nominal lama di dompet yang sama dilepas dulu sebelum dicek
         bSame = vOld["IWALLETID"] == vW["IWALLETID"] and vOld["VTRANSTYPE"] == "EXPENSE"
-        ws.assert_enough(vDb, vW, to_dec(vFields["MAMOUNT"]), to_dec(vOld["MAMOUNT"]) if bSame else dZERO)
+        dRelease = to_dec(vOld["MAMOUNT"]) if bSame else dZERO
+        ws.assert_enough(vDb, vW, to_dec(vFields["MAMOUNT"]), dRelease)
+        ws.assert_savings_expense(vDb, vW, vCat, to_dec(vFields["MAMOUNT"]), dRelease)
     vDiff = {k: [str(vOld.get(k)), str(v)] for k, v in vFields.items()
              if (to_dec(vOld.get(k)) != to_dec(v) if k == "MAMOUNT" else vOld.get(k) != v)}
     if vDiff:

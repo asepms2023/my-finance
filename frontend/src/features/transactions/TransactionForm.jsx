@@ -56,9 +56,14 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
   const [nCount, setCount] = useState(0)
   const set = (sKey) => (vVal) => setForm((v) => ({ ...v, [sKey]: vVal?.target ? vVal.target.value : vVal }))
   const aCats = vOptions.Categories.filter((c) => c.Type === vForm.type)
+  // Dompet tabungan: hanya untuk Income dan Expense kategori Bank Fee (biaya admin); belanja lain lewat Savings Goals
+  const bFee = aCats.find((c) => String(c.CategoryId) === String(vForm.categoryId))?.Name === 'Bank Fee'
+  const aWallets = vOptions.Wallets.filter(
+    (w) => vForm.type === 'INCOME' || bFee || !w.IsSavings || String(w.WalletId) === String(vForm.walletId),
+  )
   // Expense tidak boleh melebihi saldo dompet; sisanya boleh dari dompet lain (hanya saat tambah baru)
   const vCover = useWalletCover({
-    aWallets: vOptions.Wallets,
+    aWallets: vOptions.Wallets.filter((w) => !w.IsSavings || String(w.WalletId) === String(vForm.walletId)),
     sMainId: vForm.walletId,
     nTotal: Number(vForm.amount || 0),
     nRelease: vItem && vItem.Type === 'EXPENSE' && String(vItem.WalletId) === vForm.walletId ? Number(vItem.Amount) : 0,
@@ -146,9 +151,9 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             <option value="" disabled>
               Choose…
             </option>
-            {vOptions.Wallets.map((w) => (
+            {aWallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
-                {w.Name} ({formatRp(w.Balance)})
+                {w.Name} ({formatRp(w.Balance)}){w.IsSavings ? ' · savings' : ''}
               </option>
             ))}
           </select>

@@ -48,6 +48,8 @@ def _sched_row(pS: dict, pC: dict, pToday: date, pPays: list[dict], pMine: bool,
                                   and pS["ISEQNO"] > pNextSeq) else None,
         "CanConfirm": pMine and bActive and not bHist and to_dec(pS.get("MPAIDAMT")) == 0
                       and not (pNextSeq and pS["ISEQNO"] > pNextSeq),
+        "CanUnconfirm": pMine and bActive and not bHist and pS["VCONFSTAT"] == "CONFIRMED"
+                        and pS["VPAYSTAT"] == "UNPAID" and to_dec(pS.get("MPAIDAMT")) == 0,
         "CanPay": pMine and bActive and not bHist and pS["VPAYSTAT"] != "PAID"
                   and (pS["VCONFSTAT"] == "CONFIRMED" or pS["VMODE"] == "FLAT")
                   and not (pNextSeq and pS["ISEQNO"] > pNextSeq),
@@ -92,7 +94,8 @@ def bills_view(pDb, pUser: dict, pOwner: str, pPeriod: str | None) -> dict:
     vNext = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": prd.add_months(vCur["VPERIODCD"], 1)})
     if vNext and not any(p["Code"] == vNext["VPERIODCD"] for p in aPeriods):
         aPeriods.insert(0, {"Code": vNext["VPERIODCD"], "Label": vNext["VLABEL"], "IsCurrent": False,
-                            "Status": vNext["VSTATUS"]})
+                            "Status": vNext["VSTATUS"], "Start": wib_date(vNext["DSTART"]).isoformat(),
+                            "End": wib_date(vNext["DEND"]).isoformat()})
     return {
         "Owner": "me" if bMine else "partner",
         "PartnerName": (vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]) if vPartner else None,
@@ -167,6 +170,7 @@ def form_options(pDb, pUser: dict) -> dict:
     dGoLive = _golive(pDb)
     return {
         "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
+                     "IsSavings": v.get("BSAVINGS") == "Y",
                      "Balance": out(vBal[v["IWALLETID"]])}
                     for v in aW],
         "Categories": [{"CategoryId": v["ICATID"], "Name": v["VCATNM"]}

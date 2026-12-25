@@ -62,11 +62,11 @@ def shift_boundary(pDb, pActor: dict, pCode: str, pNewEnd: date, pReason: str, p
     def work(pSession):
         aMoved = {}
         vCol.update_one({"VPERIODCD": pCode}, {"$set": {
-            "DEND": wib_start(pNewEnd), "VLABEL": make_label(dStartA, pNewEnd),
+            "DEND": wib_start(pNewEnd), "VLABEL": make_label(pCode),
             "BMANUALDT": "Y", "VDTCHGRSN": pReason}}, session=pSession)
         if vB:
             vCol.update_one({"VPERIODCD": vB["VPERIODCD"]}, {"$set": {
-                "DSTART": wib_start(dNewStartB), "VLABEL": make_label(dNewStartB, wib_date(vB["DEND"])),
+                "DSTART": wib_start(dNewStartB), "VLABEL": make_label(vB["VPERIODCD"]),
                 "BMANUALDT": "Y", "VDTCHGRSN": pReason}}, session=pSession)
         for sColl, sField, sPrdField in aDATED:
             vRes = pDb[sColl].update_many({sField: vRange}, {"$set": {sPrdField: sTarget}}, session=pSession)

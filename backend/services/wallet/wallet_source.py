@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from core.money import MoneyError, dZERO, out, parse_amount
 from services.transaction.txn_common import TxnError
-from services.wallet.wallet_service import wallet_balances
+from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 nMAX_PARTS = 3
 
@@ -34,6 +34,40 @@ def assert_enough(pDb, pW: dict, pAmount: Decimal, pRelease: Decimal = dZERO) ->
                             f"short {_rp(pAmount - dAvail)}. Choose another wallet or pay the rest from another wallet.")
 
 
+# =========================
+# DOMPET TABUNGAN (BSAVINGS = "Y")
+# - Tidak bisa untuk belanja, split, cicilan, recurring expense: uang tabungan dibelanjakan lewat
+#   Savings Goals -> Withdraw -> Spent agar saldo goal tetap cocok.
+# - Pengecualian: Expense kategori "Bank Fee" (biaya admin, pajak bunga) dan hanya dari uang yang belum diberi
+#   label goal. Pemasukan (bunga) tetap boleh.
+# =========================
+sBANK_FEE = "Bank Fee"
+
+
+def is_savings(pW: dict) -> bool:
+    return pW.get("BSAVINGS") == "Y"
+
+
+def assert_not_savings(pW: dict) -> None:
+    if is_savings(pW):
+        raise TxnError(422, f"{pW['VWALLETNM']} is a savings wallet. Move the money to a spending wallet first "
+                            "(Transfers), or spend it from Savings Goals (Withdraw → Spent).")
+
+
+def assert_savings_expense(pDb, pW: dict, pCat: dict, pAmount: Decimal, pRelease: Decimal = dZERO) -> None:
+    """Expense dari dompet tabungan: hanya Bank Fee, dan tidak boleh memakai uang yang sudah diberi label goal."""
+    if not is_savings(pW):
+        return
+    if pCat.get("VCATNM") != sBANK_FEE:
+        raise TxnError(422, f"{pW['VWALLETNM']} is a savings wallet: only {sBANK_FEE} (admin fee, interest tax) can be "
+                            "recorded here. To spend savings, use Savings Goals → Withdraw → Spent.")
+    iId = pW["IWALLETID"]
+    dFree = wallet_balances(pDb, [pW])[iId] - reserved_by_wallet(pDb, [iId])[iId] + pRelease
+    if pAmount > dFree:
+        raise TxnError(422, f"Only {_rp(max(dFree, dZERO))} in {pW['VWALLETNM']} is not kept for savings goals. "
+                            "Take the rest from the goal first (Savings Goals → Withdraw → Spent).")
+
+
 def sources(pDb, pUser: dict, pMain: dict, pTotal: Decimal, pParts, pAllowCredit: bool = True) -> list[tuple[dict, Decimal]]:
     """[(dompet, nominal)]: dompet utama + dompet tambahan. Semua dicek cukup saldonya."""
     aOut = []
@@ -50,6 +84,7 @@ def sources(pDb, pUser: dict, pMain: dict, pTotal: Decimal, pParts, pAllowCredit
             raise TxnError(422, f"{vW['VWALLETNM']} is used twice")
         if vW["VWALLETTYP"] == "CREDIT" and not pAllowCredit:
             raise TxnError(422, "Pay from cash or bank / e-wallet")
+        assert_not_savings(vW)
         try:
             dAmt = parse_amount(vP.get("amount"), f"{vW['VWALLETNM']} amount")
         except MoneyError as vErr:

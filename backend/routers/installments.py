@@ -117,6 +117,11 @@ def confirm(iSchedId: int, vBody: ConfirmIn, vUser: dict = Depends(get_current_u
     return _run(lambda: svc.confirm_bill(get_db(), vUser, iSchedId, vBody.model_dump(), run_txn), "Bill confirmed")
 
 
+@router.post("/schedules/{iSchedId}/unconfirm")
+def unconfirm(iSchedId: int, vBody: ReasonIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: svc.unconfirm_bill(get_db(), vUser, iSchedId, vBody.reason, run_txn), "Bill confirmation undone")
+
+
 @router.post("/schedules/{iSchedId}/pay")
 def pay(iSchedId: int, vBody: PayIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: svc.record_payment(get_db(), vUser, iSchedId, vBody.model_dump(), run_txn), "Payment recorded")

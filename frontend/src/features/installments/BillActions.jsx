@@ -86,8 +86,9 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
   )
 }
 
-export function PayForm({ vBill, aWallets, onDone, onCancel }) {
+export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
   const toast = useToast()
+  const aWallets = aAll.filter((w) => !w.IsSavings) // cicilan tidak dibayar dari dompet tabungan
   const nLeft = vBill.ConfStatus === 'CONFIRMED' ? vBill.Outstanding : vBill.BaseAmount
   const vFirst = aWallets.find((w) => Number(w.Balance) > 0) || aWallets[0] // default: dompet yang ada saldonya
   const [sWallet, setWallet] = useState(vFirst ? String(vFirst.WalletId) : '')

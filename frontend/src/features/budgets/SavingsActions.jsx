@@ -14,7 +14,7 @@ import SaveToGoals from './SaveToGoals.jsx'
 const sINPUT = 'w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-right text-sm'
 const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0))
 
-export function MoveLeftover({ sPeriod, onDone }) {
+export function MoveLeftover({ sPeriod, nRev, onDone }) {
   const toast = useToast()
   const [v, setV] = useState(null)
   const [nSave, setSave] = useState(50)
@@ -25,7 +25,7 @@ export function MoveLeftover({ sPeriod, onDone }) {
     apiFetch(`/budgets/${sPeriod}/leftover`)
       .then(setV)
       .catch(() => setV(null))
-  }, [sPeriod])
+  }, [sPeriod, nRev])
 
   if (!v) return null
   // Tidak ada yang bisa dipindahkan: kartu tetap tampil dengan alasannya (bukan hilang diam-diam)

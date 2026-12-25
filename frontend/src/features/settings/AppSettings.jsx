@@ -53,6 +53,7 @@ function GlobalForm({ vGlobal, onSaved }) {
   const [aDays, setDays] = useState(vGlobal.NotifDays)
   const [nAutoClose, setAutoClose] = useState(vGlobal.AutoCloseDays || 3)
   const [nEF, setEF] = useState(vGlobal.EFMonths || 6)
+  const [bUseHist, setUseHist] = useState(vGlobal.UseHistory !== false)
   const vSaver = useSaver(onSaved, 'Shared settings saved')
 
   const toggleDay = (n) => setDays((a) => (a.includes(n) ? a.filter((x) => x !== n) : [...a, n]))
@@ -68,6 +69,7 @@ function GlobalForm({ vGlobal, onSaved }) {
           notifDays: aDays,
           autoCloseDays: nAutoClose,
           efMonths: Number(nEF),
+          useHistory: bUseHist,
         })
       }}
       noValidate
@@ -156,6 +158,16 @@ function GlobalForm({ vGlobal, onSaved }) {
           {23 + nAutoClose + 1} Dec at 07:00). You can reopen it with one click to correct.
         </p>
       </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={bUseHist} onChange={(e) => setUseHist(e.target.checked)} className="mt-0.5 h-4 w-4" />
+        <span>
+          Use the pre-go-live summary in averages
+          <span className="block text-xs text-slate-500">
+            Off: averages (PayLater Advisor, Smart Savings, emergency fund) use only periods recorded in the app: 1 period,
+            then 2, then the last 3. Turn off if the summary was only a rough guess.
+          </span>
+        </span>
+      </label>
       <SaveBar {...vSaver} />
     </form>
   )
@@ -265,14 +277,17 @@ export default function AppSettings({ Section }) {
 
   return (
     <>
-      <Section sTitle="Initial Setup">
-        <InitialSetup
-          nVersion={nVersion}
-          GoLiveForm={
-            <GoLiveForm key={`g${nVersion}`} vGlobal={vData.Global} aOptions={vData.GoLiveOptions} onSaved={onSaved} />
-          }
-        />
-      </Section>
+      {/* Initial Setup hanya tampil sebelum selesai; sesudahnya tinggal "Pre-go-live summary" di bagian bawah */}
+      {!vData.Global.SetupDone && (
+        <Section sTitle="Initial Setup">
+          <InitialSetup
+            nVersion={nVersion}
+            GoLiveForm={
+              <GoLiveForm key={`g${nVersion}`} vGlobal={vData.Global} aOptions={vData.GoLiveOptions} onSaved={onSaved} />
+            }
+          />
+        </Section>
+      )}
       <Section sTitle="My Preferences">
         <MeForm key={`m${nVersion}`} vMe={vData.Me} onSaved={onSaved} />
       </Section>
@@ -288,6 +303,11 @@ export default function AppSettings({ Section }) {
       <Section sTitle="Export to Excel">
         <ExportExcel />
       </Section>
+      {vData.Global.SetupDone && (
+        <Section sTitle="Pre-go-live summary">
+          <InitialSetup nVersion={nVersion} GoLiveForm={null} bSummaryOnly bUseHistory={vData.Global.UseHistory} />
+        </Section>
+      )}
       <Section sTitle="Storage">
         <StorageCard />
       </Section>

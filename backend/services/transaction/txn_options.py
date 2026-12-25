@@ -63,6 +63,7 @@ def form_options(pDb, pUser: dict) -> dict:
     vCur = prd.current_period(pDb)
     return {
         "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
+                     "IsSavings": v.get("BSAVINGS") == "Y",
                      "Balance": out(vBal[v["IWALLETID"]]), "OpenDate": wib_date(v["DOPENDATE"]).isoformat()}
                     for v in aW],
         "Categories": _sorted_categories(pDb, pUser["IUSERID"]),

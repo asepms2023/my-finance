@@ -135,6 +135,7 @@ def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False, pReserved=dZER
         "OpenDate": wib_date(vW["DOPENDATE"]).isoformat(),
         "CreditLimit": out(vW["MCREDITLIM"]) if vW.get("MCREDITLIM") is not None else None,
         "DueDay": vW.get("IDUEDAY"),
+        "IsSavings": vW.get("BSAVINGS") == "Y",
         "Status": vW["VSTATUS"],
         "Balance": out(dBal),
         "Reserved": out(pReserved),
@@ -216,8 +217,19 @@ def _clean_fields(vDb, vUser: dict, vIn: dict, iSelfId: int | None) -> dict:
         if not 1 <= nDueDay <= 31:
             raise WalletError(422, "Payment due day must be 1-31")
 
+    # Dompet tabungan: tidak muncul untuk Expense (kecuali Bank Fee), split, cicilan, recurring expense
+    bSavings = bool(vIn.get("isSavings")) and sType != "CREDIT"
+    if bSavings and iSelfId and _used_by_recurring_expense(vDb, iSelfId):
+        raise WalletError(409, "This wallet pays an active recurring expense. Change that recurring item first, "
+                               "then mark the wallet as savings")
     return {"VWALLETNM": sName, "VWALLETTYP": sType, "MINITBAL": to_d128(dInit),
-            "MCREDITLIM": to_d128(dLimit) if dLimit is not None else None, "IDUEDAY": nDueDay}
+            "MCREDITLIM": to_d128(dLimit) if dLimit is not None else None, "IDUEDAY": nDueDay,
+            "BSAVINGS": "Y" if bSavings else "N"}
+
+
+def _used_by_recurring_expense(vDb, iWalletId: int) -> bool:
+    return bool(vDb["MYFFAFIN_MSTRECURS"].find_one({"IWALLETID": iWalletId, "VTRANSTYPE": "EXPENSE",
+                                                     "BACTIVE": "Y"}, {"_id": 1}))
 
 
 def _open_date(vDb, sOpenDate: str | None) -> date:

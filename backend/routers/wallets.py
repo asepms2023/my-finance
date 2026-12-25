@@ -20,6 +20,7 @@ class WalletIn(BaseModel):
     openDate: str | None = None
     creditLimit: str | float | int | None = None
     dueDay: int | None = None
+    isSavings: bool = False
     reason: str | None = Field(default=None, max_length=300)
 
 

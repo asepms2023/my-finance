@@ -18,7 +18,7 @@ const vTYPE = {
   CREDIT: { sLabel: 'Credit card', sCls: 'bg-amber-50 text-warning' },
 }
 
-const vEMPTY = { name: '', type: 'CASHLESS', initialBalance: '', creditLimit: '', dueDay: '' }
+const vEMPTY = { name: '', type: 'CASHLESS', initialBalance: '', creditLimit: '', dueDay: '', isSavings: false }
 
 function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, onSaved, onCancel }) {
   const toast = useToast()
@@ -42,6 +42,7 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
           initialBalance: sInit,
           creditLimit: bCredit && vForm.creditLimit ? vForm.creditLimit : null,
           dueDay: bCredit && vForm.dueDay ? Number(vForm.dueDay) : null,
+          isSavings: !bCredit && Boolean(vForm.isSavings),
           openDate: vForm.openDate || null,
           reason: vForm.reason || null,
         },
@@ -107,6 +108,23 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
           />
         </div>
       )}
+      {!bCredit && (
+        <label className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={Boolean(vForm.isSavings)}
+            onChange={(e) => setForm((v) => ({ ...v, isSavings: e.target.checked }))}
+          />
+          <span>
+            <span className="font-medium text-slate-800">Savings wallet</span>
+            <span className="block text-xs text-slate-500">
+              Hidden from expenses, split bills, installments and recurring expenses. Income (interest) and Bank Fee
+              (admin fee) can still be recorded. Spend savings from Savings Goals → Withdraw → Spent.
+            </span>
+          </span>
+        </label>
+      )}
       <div className="flex gap-2">
         <button
           type="submit"
@@ -151,6 +169,9 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vT.sCls}`}>{vT.sLabel}</span>
           {vW.Status === 'ARCHIVED' && (
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Archived</span>
+          )}
+          {vW.IsSavings && (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-success">Savings</span>
           )}
           {vW.OverLimit && (
             <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-danger">Over limit</span>
@@ -295,6 +316,7 @@ export default function WalletsPage() {
                     initialBalance: String(vW.Type === 'CREDIT' ? Math.abs(vW.InitialBalance) : vW.InitialBalance),
                     creditLimit: vW.CreditLimit !== null ? String(vW.CreditLimit) : '',
                     dueDay: vW.DueDay ?? '',
+                    isSavings: Boolean(vW.IsSavings),
                   }}
                   sGoLive={vData.GoLive}
                   bSetupDone={vData.SetupDone}

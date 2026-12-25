@@ -6,12 +6,12 @@
 #   installment_bill.py     - Confirm, Record Payment, Void Payment
 #   installment_view.py     - data untuk halaman (tagihan, kontrak, detail, opsi form)
 # Ringkas aturan:
-#   1) Confirm = menetapkan nominal tagihan (tidak mengubah saldo dompet)
+#   1) Confirm = menetapkan nominal tagihan (tidak mengubah saldo dompet); Undo confirm mengembalikannya
 #   2) Pay = uang keluar dari dompet; cicilan dibayar berurutan
 #   3) Expense: pembayaran sebelum jatuh tempo diakui di bulan bayarnya (INSTALLPAY),
 #      sisanya di bulan jatuh tempo (INSTALLMENT)
 # =========================
-from services.installment.installment_bill import confirm_bill, record_payment, void_payment
+from services.installment.installment_bill import confirm_bill, record_payment, unconfirm_bill, void_payment
 from services.installment.installment_common import (
     _sync_recognition, debt_outstanding, debt_plan, nMAX_TENOR,
 )
@@ -23,5 +23,5 @@ from services.installment.installment_view import bills_view, contract_detail, c
 __all__ = [
     "bills_view", "cancel_contract", "close_early", "confirm_bill", "contract_detail", "contracts_view",
     "count_due_before_golive", "create_contract", "debt_outstanding", "debt_plan", "form_options", "nMAX_TENOR",
-    "record_payment", "update_contract", "void_payment", "_sync_recognition",
+    "record_payment", "unconfirm_bill", "update_contract", "void_payment", "_sync_recognition",
 ]

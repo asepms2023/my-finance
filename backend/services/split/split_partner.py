@@ -30,6 +30,7 @@ def confirm(pDb, pUser: dict, pSplitId: int, pWalletId, fnTxn) -> dict:
     if vW["VSTATUS"] != "ACTIVE":
         raise TxnError(409, f"Wallet {vW['VWALLETNM']} is archived")
     check_date(pDb, wib_date(vS["DSPLITDT"]), [vW])
+    ws.assert_not_savings(vW)
     ws.assert_enough(pDb, vW, to_dec(vS["MPRTSHARE"]))
 
     def work(pSession):

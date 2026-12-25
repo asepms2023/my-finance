@@ -65,6 +65,8 @@ def get_settings_view(vDb, vUser: dict) -> dict:
             "EFMonths": vG.get("IEFMONTHS") if vG.get("IEFMONTHS") in (3, 6, 9, 12) else 6,
             "GoLive": wib_date(dGoLive).isoformat() if dGoLive else None,
             "SetupDone": vG.get("BSETUPDONE") == "Y",
+            # Ringkasan 3 periode sebelum go-live ikut dihitung di rata-rata (Advisor, Smart Savings, dana darurat)
+            "UseHistory": vG.get("BUSEHIST", "Y") == "Y",
         },
         "Me": {"PayDay": vMe.get("IPAYDAY"), "NotifEmail": vMe.get("BNOTIFEML", "Y") == "Y"},
         "GoLiveOptions": go_live_options(vDb) if vG.get("BSETUPDONE") != "Y" else [],
@@ -72,7 +74,7 @@ def get_settings_view(vDb, vUser: dict) -> dict:
 
 
 def update_global(vDb, vUser: dict, nStartDay: int, nBufferPct: int, bPenalty: bool, aNotifDays: list[int],
-                  fnTxn=None, pAutoClose: int = 3, pEFMonths: int = 6) -> None:
+                  fnTxn=None, pAutoClose: int = 3, pEFMonths: int = 6, pUseHistory: bool = True) -> None:
     if not 1 <= nStartDay <= 28:
         raise SettingsError(422, "Start day must be 1-28")
     if not 0 <= nBufferPct <= 50:
@@ -93,6 +95,7 @@ def update_global(vDb, vUser: dict, nStartDay: int, nBufferPct: int, bPenalty: b
         "ANOTIFDAYS": aDays,
         "IAUTOCLOSE": pAutoClose,  # Period Closing otomatis N hari setelah periode berakhir
         "IEFMONTHS": pEFMonths,    # target dana darurat (bulan pengeluaran wajib)
+        "BUSEHIST": "Y" if pUseHistory else "N",  # ringkasan sebelum go-live dipakai di rata-rata
     }
     vDiff = {}
     for sKey, vVal in vNew.items():
@@ -100,6 +103,9 @@ def update_global(vDb, vUser: dict, nStartDay: int, nBufferPct: int, bPenalty: b
         if sKey == "NBUFFERPCT":
             if _dec(vPrev) != _dec(vVal):
                 vDiff[sKey] = [str(_dec(vPrev)), str(_dec(vVal))]
+        elif sKey == "BUSEHIST":
+            if (vPrev or "Y") != vVal:
+                vDiff[sKey] = [vPrev or "Y", vVal]
         elif vPrev != vVal:
             vDiff[sKey] = [vPrev, vVal]
     if not vDiff:
