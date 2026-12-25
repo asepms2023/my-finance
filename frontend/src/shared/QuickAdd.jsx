@@ -9,13 +9,13 @@ import { apiFetch } from './api.service.js'
 import { notifyDataChanged } from './events.js'
 import Icon from './Icon.jsx'
 import Sheet from './Sheet.jsx'
-import { t } from '../i18n/index.js'
+import { lazy, t } from '../i18n/index.js'
 
-const aCHOICES = [
+const aCHOICES = lazy(() => ([
   ['EXPENSE', t('expense'), t('spendingFromAWallet'), 'arrow-up', 'text-danger'],
   ['INCOME', t('income2'), t('moneyComingIn'), 'arrow-down', 'text-success'],
   ['TRANSFER', t('transfer'), t('betweenWalletsOrToYourPartner'), 'transfer', 'text-link'],
-]
+]))
 
 export default function QuickAdd({ onClose }) {
   const vNavigate = useNavigate()

@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useNavigate } from 'react-router-dom'
 import { apiFetch, setApiHooks } from './api.service.js'
 import { applyAppearance } from './theme.js'
-import { sLANG, setLang, t } from '../i18n/index.js'
+import { sLANG, setLang, t, useLang } from '../i18n/index.js'
 
 const nIDLE_LOGOUT_MS = 30 * 60 * 1000
 const nIDLE_WARN_MS = 28 * 60 * 1000
@@ -16,6 +16,7 @@ const nKEEPALIVE_MS = 5 * 60 * 1000
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+  useLang() // teks peringatan sesi ikut bahasa aktif
   const vNavigate = useNavigate()
   const [vUser, setUserRaw] = useState(undefined) // undefined = sedang dicek, null = belum login
   // setiap data akun masuk: terapkan tema & warna milik pengguna

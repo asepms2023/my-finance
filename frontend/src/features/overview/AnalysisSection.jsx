@@ -5,20 +5,20 @@ import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart, WealthChart } 
 import { rp } from './chartFormat.js'
 import Icon from '../../shared/Icon.jsx'
 import Segmented from '../../shared/Segmented.jsx'
-import { t as tr } from '../../i18n/index.js'
+import { lazy, t as tr } from '../../i18n/index.js'
 
-const aCHARTS = [
+const aCHARTS = lazy(() => ([
   ['ie', tr('moneyInVsOut'), tr('perPeriod2')],
   ['pace', tr('spendingPace'), tr('thisPeriodVsLastDayBy')],
   ['cat', tr('byCategory'), tr('thisPeriodVsLast')],
   ['debt', tr('installmentsAhead'), tr('next6Periods')],
   ['wealth', tr('moneyOverTime'), tr('endOfEachClosedPeriod')],
-]
-const aRANGE = [
+]))
+const aRANGE = lazy(() => ([
   [6, tr('n6Periods')],
   [12, '12'],
   [24, '24'],
-]
+]))
 
 function DataTable({ sKey, d, sCompare }) {
   const vTables = {

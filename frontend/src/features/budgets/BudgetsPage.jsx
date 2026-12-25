@@ -15,10 +15,10 @@ import CategoryBudgets from './CategoryBudgets.jsx'
 import PlanForm from './PlanForm.jsx'
 import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
 import Segmented from '../../shared/Segmented.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
 // "2026-11" → "Nov 26" (periode dinamai dari bulan awalnya)
-const aMON = ['Jan', t('feb'), t('mar'), t('apr'), t('may'), t('jun'), t('jul'), t('aug'), t('sep'), t('oct'), t('nov'), t('dec')]
+const aMON = lazy(() => (['Jan', t('feb'), t('mar'), t('apr'), t('may'), t('jun'), t('jul'), t('aug'), t('sep'), t('oct'), t('nov'), t('dec')]))
 function codeLabel(sCode) {
   const [sY, sM] = String(sCode).split('-')
   return aMON[Number(sM) - 1] ? `${aMON[Number(sM) - 1]} ${sY.slice(2)}` : sCode

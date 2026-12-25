@@ -11,7 +11,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
-import { sLOCALE, t } from '../../i18n/index.js'
+import { lazy, sLOCALE, t } from '../../i18n/index.js'
 
 const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
@@ -32,7 +32,7 @@ const num = (v) => (v === null || v === undefined ? '–' : formatRp(v).replace(
 const fmtDay = (sIso) => new Date(`${sIso}T00:00:00`).toLocaleDateString(sLOCALE, { day: 'numeric', month: 'short' })
 
 // Baris ringkasan: [kunci di Sum, label, penjelasan (title)]
-const aSUM = [
+const aSUM = lazy(() => ([
   ['Income', t('income2'), t('budgetExpectedIncomeFlatCarriedOver')],
   ['Partner', t('toFromPartner'), t('budgetAverageOfTheLast3')],
   ['Installments', t('installments'), t('budgetBillsOfThisPeriodPaid')],
@@ -40,7 +40,7 @@ const aSUM = [
   ['Everyday', t('everydaySpending'), t('budgetSpendingLimitExpenseCapFuture')],
   ['Goals', t('goalBalanceProjected'), t('budgetYourGoalBalanceNowThe')],
   ['NotAssigned', t('notAssigned'), t('spendingLimitMinusAllCategoryLimits')],
-]
+]))
 
 function PeriodHead({ p }) {
   const sTitle = `${p.Label}${p.Kind === 'future' ? t('planOnly') : ''}${p.PlanSaved ? '' : t('planNotSavedCarriedOver')}`

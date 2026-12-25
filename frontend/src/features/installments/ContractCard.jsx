@@ -10,9 +10,9 @@ import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import BillRow from './BillRow.jsx'
 import ContractForm from './ContractForm.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-const vLIAB = { PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }
+const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
 function CloseEarlyForm({ vC, onDone, onCancel }) {
   const toast = useToast()

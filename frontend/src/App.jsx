@@ -10,7 +10,7 @@ import { aMENU } from './shared/menu.js'
 import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
-import { t } from './i18n/index.js'
+import { t, useLang } from './i18n/index.js'
 
 // Halaman dimuat saat dibuka (file JS per halaman) -> pembukaan pertama lebih cepat, terutama di HP
 const OverviewPage = lazy(() => import('./features/overview/OverviewPage.jsx'))
@@ -24,20 +24,21 @@ const GoalsPage = lazy(() => import('./features/goals/GoalsPage.jsx'))
 const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'))
 const AdvisorPage = lazy(() => import('./features/advisor/AdvisorPage.jsx'))
 
-const vPAGES = {
-  '/overview': <OverviewPage />,
-  '/closing': <ClosingPage />,
-  '/settings': <SettingsPage />,
-  '/wallets': <WalletsPage />,
-  '/transactions': <TransactionsPage />,
-  '/transfers': <TransfersPage />,
-  '/installments': <InstallmentsPage />,
-  '/savings': <GoalsPage />,
-  '/budgets': <BudgetsPage />,
-  '/paylater-advisor': <AdvisorPage />,
-}
-
 export default function App() {
+  useLang() // ganti bahasa: seluruh halaman digambar ulang (tanpa memuat ulang)
+  const vPAGES = {
+    '/overview': <OverviewPage />,
+    '/closing': <ClosingPage />,
+    '/settings': <SettingsPage />,
+    '/wallets': <WalletsPage />,
+    '/transactions': <TransactionsPage />,
+    '/transfers': <TransfersPage />,
+    '/installments': <InstallmentsPage />,
+    '/savings': <GoalsPage />,
+    '/budgets': <BudgetsPage />,
+    '/paylater-advisor': <AdvisorPage />,
+  }
+
   return (
     <Routes>
       {/* Halaman publik */}

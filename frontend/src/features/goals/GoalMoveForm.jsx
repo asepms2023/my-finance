@@ -10,14 +10,14 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import OutlookBox from './OutlookBox.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
 const sSELECT = 'input mt-1 w-full'
-const aMODES = [
+const aMODES = lazy(() => ([
   ['MOVE', t('moveToAnotherWallet'), t('aTransferRecordTheExpenseLater')],
   ['SPENT', t('spentFromThisWallet'), t('recordedAsAnExpenseNowFunded')],
   ['KEEP', t('keepInThisWallet'), t('onlyRemovesTheGoalLabelThe')],
-]
+]))
 
 function WalletSelect({ sLabel, sValue, onChange, aOptions, sHint, sHintCls = 'text-muted' }) {
   return (

@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.js'
+import { lazy, t } from '../i18n/index.js'
 // =========================
 // EDISI TERPASANG (personal | couple | family)
 // Diisi saat instalasi (VITE_EDITION). Setiap instalasi hanya mengenal edisinya sendiri:
@@ -8,7 +8,7 @@ const sRAW = (import.meta.env.VITE_EDITION || 'couple').toLowerCase()
 export const sEDITION = ['personal', 'couple', 'family'].includes(sRAW) ? sRAW : 'couple'
 
 // Tiga manfaat di halaman Login, sesuai edisi
-const vPOINTS = {
+const vPOINTS = lazy(() => ({
   personal: [
     ['target', t('knowWhatIsSafeToSpend')],
     ['card', t('installmentsAndBillsPaidOnTime')],
@@ -24,5 +24,5 @@ const vPOINTS = {
     ['card', t('installmentsAndBillsPaidOnTime')],
     ['flag', t('parentsAndKidsEachWithTheir')],
   ],
-}
-export const aLOGIN_POINTS = vPOINTS[sEDITION]
+}))
+export const aLOGIN_POINTS = lazy(() => vPOINTS[sEDITION])

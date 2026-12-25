@@ -9,11 +9,11 @@
 // =========================
 import { fmtDate } from '../../shared/dates.js'
 import { bIn, sourceLabel, walletLabel } from './txnFilter.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
 const nAmt = (v) => Number(v.Amount)
 
-export const aCOLUMNS = [
+export const aCOLUMNS = lazy(() => ([
   { sKey: 'date', sLabel: t('date'), sKind: 'list', get: (v) => v.Date, fmt: (s) => fmtDate(s) },
   { sKey: 'cat', sLabel: t('category'), sKind: 'list', get: (v) => v.Category || '-' },
   { sKey: 'src', sLabel: t('source'), sKind: 'list', get: (v) => sourceLabel(v.Source) },
@@ -21,7 +21,7 @@ export const aCOLUMNS = [
   { sKey: 'note', sLabel: t('note'), sKind: 'text', get: (v) => v.Note || '' },
   { sKey: 'in', sLabel: t('in'), sKind: 'num', bRight: true, get: (v) => (bIn(v) ? nAmt(v) : null) },
   { sKey: 'out', sLabel: t('out'), sKind: 'num', bRight: true, get: (v) => (bIn(v) ? null : nAmt(v)) },
-]
+]))
 
 export const vEMPTY_TABLE_FILTER = { vCols: {}, vSort: null }
 

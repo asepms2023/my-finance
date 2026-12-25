@@ -11,9 +11,9 @@ import { formatRp } from '../../shared/money.js'
 const fmt = (n, o) => formatRp(n == null ? n : Math.round(Number(n)), o)
 import { useToast } from '../../shared/Toast.jsx'
 import EmergencyNote from './EmergencyNote.jsx'
-import { t as tr } from '../../i18n/index.js'
+import { lazy, t as tr } from '../../i18n/index.js'
 
-const aMON = ['Jan', tr('feb'), tr('mar'), tr('apr'), tr('may'), tr('jun'), tr('jul'), tr('aug'), tr('sep'), tr('oct'), tr('nov'), tr('dec')]
+const aMON = lazy(() => (['Jan', tr('feb'), tr('mar'), tr('apr'), tr('may'), tr('jun'), tr('jul'), tr('aug'), tr('sep'), tr('oct'), tr('nov'), tr('dec')]))
 // "2027-05" -> "May 2027 – Jun 2027" (sama dengan label periode di backend)
 function periodLabel(sCode) {
   const [y, m] = sCode.split('-').map(Number)

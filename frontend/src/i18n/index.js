@@ -1,9 +1,10 @@
 // =========================
-// BAHASA (EN default, ID)
-// - t('key', { nama: nilai }) -> teks sesuai bahasa aktif; {nama} di teks diganti nilainya
-// - Kunci yang belum diterjemahkan memakai teks bahasa Inggris
-// - Ganti bahasa = simpan pilihan lalu muat ulang halaman (semua teks, termasuk yang dibuat saat file dimuat, ikut berganti)
+// BAHASA (EN default, ID) - ganti bahasa langsung tanpa memuat ulang halaman
+// - t('key', { nama: nilai }) -> teks bahasa aktif; {nama} diganti nilainya. Kunci yang belum diterjemahkan pakai teks Inggris.
+// - setLang('ID') -> semua komponen digambar ulang (App memakai useLang), data & isian form tidak hilang.
+// - lazy(() => ...) untuk daftar/objek teks di tingkat file, agar ikut berganti bahasa.
 // =========================
+import { useSyncExternalStore } from 'react'
 import en from './en.js'
 import id from './id.js'
 
@@ -13,19 +14,19 @@ export const aLANGS = [
 ]
 const sKEY = 'myf_lang'
 const vDICT = { EN: en, ID: id }
+const aSubs = new Set()
 
 function readLang() {
   try {
-    const s = window.localStorage.getItem(sKEY)
-    return s === 'ID' ? 'ID' : 'EN'
+    return window.localStorage.getItem(sKEY) === 'ID' ? 'ID' : 'EN'
   } catch {
     return 'EN'
   }
 }
 
-export const sLANG = readLang()
-document.documentElement.lang = sLANG === 'ID' ? 'id' : 'en'
-export const sLOCALE = sLANG === 'ID' ? 'id-ID' : 'en-GB' // format tanggal
+export let sLANG = readLang()
+export let sLOCALE = sLANG === 'ID' ? 'id-ID' : 'en-GB' // format tanggal
+document.documentElement.lang = sLANG.toLowerCase()
 
 export function t(sKey, vArgs) {
   const sText = vDICT[sLANG][sKey] ?? en[sKey] ?? sKey
@@ -33,13 +34,52 @@ export function t(sKey, vArgs) {
   return sText.replace(/\{(\w+)\}/g, (m, k) => (vArgs[k] === undefined || vArgs[k] === null ? '' : String(vArgs[k])))
 }
 
-// Simpan pilihan bahasa di perangkat ini; bReload = muat ulang agar semua teks berganti
-export function setLang(sLang, bReload = true) {
+export function setLang(sLang) {
   const sNew = sLang === 'ID' ? 'ID' : 'EN'
   try {
     window.localStorage.setItem(sKEY, sNew)
   } catch {
     /* penyimpanan browser tidak tersedia */
   }
-  if (bReload && sNew !== sLANG) window.location.reload()
+  if (sNew === sLANG) return
+  sLANG = sNew
+  sLOCALE = sNew === 'ID' ? 'id-ID' : 'en-GB'
+  document.documentElement.lang = sNew.toLowerCase()
+  aSubs.forEach((fn) => fn())
+}
+
+function subscribe(fn) {
+  aSubs.add(fn)
+  return () => aSubs.delete(fn)
+}
+
+// Bahasa aktif sebagai state React: komponen yang memakainya digambar ulang saat bahasa berganti
+export function useLang() {
+  return useSyncExternalStore(subscribe, () => sLANG)
+}
+
+// Daftar / objek berisi teks yang dibuat di tingkat file: isinya dihitung ulang mengikuti bahasa aktif
+export function lazy(fnMake) {
+  const vCache = { sLang: null, v: null }
+  const get = () => {
+    if (vCache.sLang !== sLANG) {
+      vCache.v = fnMake()
+      vCache.sLang = sLANG
+    }
+    return vCache.v
+  }
+  const vFirst = get()
+  return new Proxy(Array.isArray(vFirst) ? [] : {}, {
+    get: (_, k) => {
+      const v = get()
+      const x = Reflect.get(v, k)
+      return typeof x === 'function' && Array.isArray(v) ? x.bind(v) : x
+    },
+    has: (_, k) => Reflect.has(get(), k),
+    ownKeys: () => Reflect.ownKeys(get()),
+    getOwnPropertyDescriptor: (_, k) => {
+      const d = Reflect.getOwnPropertyDescriptor(get(), k)
+      return d && (k === 'length' ? d : { ...d, configurable: true })
+    },
+  })
 }

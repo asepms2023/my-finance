@@ -6,6 +6,7 @@ export default {
   aSuggestedTargetAppearsAfter1: 'A suggested target appears after 1 complete period of data.',
   aTransferRecordTheExpenseLater: 'A transfer. Record the expense later from that wallet.',
   accentColour: 'Accent colour',
+  account: 'Account',
   activate: 'Activate',
   actual: 'Actual',
   actualAmountThisMonth: 'Actual amount this month',

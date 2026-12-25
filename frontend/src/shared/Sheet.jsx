@@ -2,6 +2,7 @@
 // LEMBAR POP-UP: dari bawah di HP, kotak di tengah di laptop. Tutup: tombol ✕, ketuk latar, atau Esc.
 // =========================
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import { t } from '../i18n/index.js'
 
@@ -16,8 +17,9 @@ export default function Sheet({ sTitle, onClose, children, sWidth = 'sm:max-w-lg
       document.body.style.overflow = sPrev
     }
   }, [onClose])
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-6" onClick={onClose}>
+  // dipasang di <body> agar tidak terpengaruh tempat tombolnya (mis. sel tabel rata kanan)
+  return createPortal(
+    <div className="fixed inset-0 z-50 text-left flex items-end justify-center bg-black/50 sm:items-center sm:p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -33,6 +35,7 @@ export default function Sheet({ sTitle, onClose, children, sWidth = 'sm:max-w-lg
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

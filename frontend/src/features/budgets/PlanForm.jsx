@@ -4,16 +4,16 @@ import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-const vOPT_LABEL = { CONSERV: t('conservative'), RECOMM: t('recommended'), AGGRESS: t('aggressive'), CUSTOM: t('custom') }
-const vINCOME_FROM = {
+const vOPT_LABEL = lazy(() => ({ CONSERV: t('conservative'), RECOMM: t('recommended'), AGGRESS: t('aggressive'), CUSTOM: t('custom') }))
+const vINCOME_FROM = lazy(() => ({
   plan: t('savedPlan'),
   'recurring income': t('suggestedFromYourRecurringIncome'),
   'last period': t('suggestedFromLastPeriodSIncome'),
   'previous plan': t('carriedOverFromYourLastSaved'),
   none: t('noDataYetEnterWhatYou'),
-}
+}))
 
 function Analyzer({ a, sOpt, onPick, bDisabled }) {
   if (a.Count === 0)

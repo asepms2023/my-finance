@@ -12,9 +12,9 @@ const fmt = (n, o) => formatRp(n == null ? n : Math.round(Number(n)), o)
 import EmergencyNote from './EmergencyNote.jsx'
 import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-const vSAVE_FROM = { plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }
+const vSAVE_FROM = lazy(() => ({ plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }))
 
 function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (

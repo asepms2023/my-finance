@@ -7,9 +7,9 @@ import { useState } from 'react'
 import FilterBar from '../../shared/FilterBar.jsx'
 import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-export const vSOURCE = {
+export const vSOURCE = lazy(() => ({
   INSTALLMENT: t('installment'),
   INSTALLPAY: t('installmentPaidEarly'),
   TRFFEE: t('transferFee'),
@@ -18,7 +18,7 @@ export const vSOURCE = {
   GOALSPEND: t('fromSavings'),
   PARTNERTRF: t('partnerTransfer'),
   SETTLE: t('splitBillPayback'),
-}
+}))
 export const bIn = (v) => v.Type === 'INCOME' || v.Type === 'TRANSFER_IN'
 export const sourceLabel = (s) => (s === 'MANUAL' ? t('manual') : vSOURCE[s] || s)
 export const walletLabel = (v) => v.Wallet || t('noWallet2')

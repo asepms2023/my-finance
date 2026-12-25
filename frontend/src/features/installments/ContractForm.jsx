@@ -5,9 +5,9 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-const vLIAB = { PAYLATER: t('paylater'), CREDITCARD: t('creditCardInstallment'), LOAN: t('loan'), OTHER: t('other') }
+const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('creditCardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
 export default function ContractForm({ vOptions, vContract, onSaved, onCancel }) {
   const toast = useToast()

@@ -19,7 +19,7 @@ import ColumnFilterMenu from './ColumnFilterMenu.jsx'
 import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive, vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
 import NoteText from '../../shared/NoteText.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
 const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-muted uppercase whitespace-nowrap'
 const sTD = 'px-2 py-2 align-top'
@@ -28,11 +28,11 @@ const sTD = 'px-2 py-2 align-top'
 const nSMALL_PX = 640
 const isSmall = () => typeof window !== 'undefined' && window.innerWidth < nSMALL_PX
 const freezeKey = () => (isSmall() ? 'myf-txn-freeze-hp' : 'myf-txn-freeze-laptop')
-const aFREEZE = [
+const aFREEZE = lazy(() => ([
   [0, t('off')],
   [1, t('date')],
   [2, t('dateCategory')],
-]
+]))
 const aFRZ_CLS = [
   'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
   'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-panel',

@@ -10,6 +10,7 @@ import { useAuth } from './AuthContext.jsx'
 import { fmtDate } from './dates.js'
 import Icon from './Icon.jsx'
 import LangToggle from './LangToggle.jsx'
+import UserMenu from './UserMenu.jsx'
 import { initials } from './initials.js'
 import Logo from './Logo.jsx'
 import { aMENU, aMENU_GROUPS } from './menu.js'
@@ -126,7 +127,6 @@ function SideMenu({ vUser, onPick, onLogout, bSlim, onToggleSlim, bDesk }) {
             <span className="block truncate text-[11px] text-nav-muted">@{vUser?.Username}</span>
           </span>
           )}
-          <LangToggle bSignedIn className="border-nav-line text-nav-ink hover:bg-white/5 hover:text-white md:hidden" />
           <button type="button" onClick={onLogout} title={t('signOut')} aria-label={t('signOut')} className="rounded-lg p-2 text-nav-muted hover:bg-white/5 hover:text-white">
             <Icon sName="logout" />
           </button>
@@ -173,11 +173,11 @@ function BottomNav({ onAdd, onMore }) {
     <nav className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t('main')}>
       <NavLink to="/overview" className={sItem}>
         <Icon sName="home" className="h-5 w-5" />
-        {t('overview')}
+        Overview
       </NavLink>
       <NavLink to="/transactions" className={sItem}>
         <Icon sName="list" className="h-5 w-5" />
-        {t('transactions')}
+        Transactions
       </NavLink>
       <div className="flex flex-1 justify-center">
         <button type="button" onClick={onAdd} aria-label={t('add')} className="-mt-6 mb-2 grid h-13 w-13 place-items-center rounded-2xl bg-accent text-on-accent shadow-lg shadow-accent/30">
@@ -186,11 +186,11 @@ function BottomNav({ onAdd, onMore }) {
       </div>
       <NavLink to="/budgets" className={sItem}>
         <Icon sName="pie" className="h-5 w-5" />
-        {t('budgets')}
+        Budgets
       </NavLink>
       <button type="button" onClick={onMore} className="flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-muted">
         <Icon sName="more" className="h-5 w-5" />
-        {t('more')}
+        More
       </button>
     </nav>
   )
@@ -243,11 +243,9 @@ export default function AppLayout() {
             <span className="md:hidden">
               <PeriodChip vPeriod={vPeriod} bShort />
             </span>
-            <LangToggle bSignedIn className="hidden md:grid" />
+            <LangToggle bSignedIn />
             <ThemeToggle />
-            <span className="avatar hidden bg-brand-blue lg:grid" title={vUser?.DisplayName}>
-              {initials(vUser?.DisplayName)}
-            </span>
+            <UserMenu className="hidden lg:block" />
           </div>
         </header>
 

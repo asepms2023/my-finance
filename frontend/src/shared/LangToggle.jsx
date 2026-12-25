@@ -1,13 +1,20 @@
-// Tombol bahasa EN / ID. Sudah masuk: pilihan disimpan ke akun (ikut ke semua perangkat). Halaman dimuat ulang.
-import { aLANGS, sLANG, t } from '../i18n/index.js'
+// =========================
+// PILIHAN BAHASA EN | ID (gaya Rampio / MyVault): langsung berganti tanpa memuat ulang
+// - Sudah masuk: pilihan disimpan ke akun (ikut ke semua perangkat)
+// - HP: hanya tombol bahasa lain yang tampil (hemat tempat)
+// =========================
+import { aLANGS, t, useLang } from '../i18n/index.js'
 import { changeLang } from './langSwitch.js'
 
 export default function LangToggle({ bSignedIn = false, className = '' }) {
-  const sNext = sLANG === 'EN' ? 'ID' : 'EN'
-  const sName = aLANGS.find(([k]) => k === sNext)[1]
+  const sLang = useLang()
   return (
-    <button type="button" onClick={() => changeLang(sNext, bSignedIn)} title={`${t('switchLanguage')}: ${sName}`} aria-label={t('switchLanguage')} className={`icon-btn text-xs font-bold ${className}`}>
-      {sLANG}
-    </button>
+    <div className={`seg seg-lang ${className}`} role="group" aria-label={t('language')}>
+      {aLANGS.map(([k, sName]) => (
+        <button key={k} type="button" aria-pressed={sLang === k} title={sName} onClick={() => changeLang(k, bSignedIn)}>
+          {k}
+        </button>
+      ))}
+    </div>
   )
 }

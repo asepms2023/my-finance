@@ -117,3 +117,16 @@
   @apply h-5 w-5 rounded-full border-2 border-white shadow;
   background: var(--thumb);
 }
+
+/* Pilihan bahasa EN | ID di bar atas: ringkas; di HP hanya bahasa lain yang tampil */
+.seg-lang {
+  @apply rounded-xl text-xs;
+}
+.seg-lang > button {
+  @apply min-h-9 px-2.5 py-0 font-bold;
+}
+@media (max-width: 767px) {
+  .seg-lang > button[aria-pressed='true'] {
+    @apply hidden;
+  }
+}

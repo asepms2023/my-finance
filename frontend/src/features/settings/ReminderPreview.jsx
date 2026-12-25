@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { fmtDate } from '../../shared/dates.js'
 import { useToast } from '../../shared/Toast.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-const vKIND = { BILL: t('bill2'), CARD: t('creditCard'), RECUR: t('recurring'), CLOSE: t('periodClosing') }
+const vKIND = lazy(() => ({ BILL: t('bill2'), CARD: t('creditCard'), RECUR: t('recurring'), CLOSE: t('periodClosing') }))
 
 export default function ReminderPreview({ nVersion }) {
   const toast = useToast()

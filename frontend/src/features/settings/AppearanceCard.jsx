@@ -10,15 +10,15 @@ import { Notice } from '../../shared/AuthCard.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { applyAppearance, contrastWithWhite, currentAccent, currentTheme, isHex, nMIN_CONTRAST, sDEFAULT_ACCENT } from '../../shared/theme.js'
 import { useToast } from '../../shared/Toast.jsx'
-import { aLANGS, sLANG, t } from '../../i18n/index.js'
+import { aLANGS, lazy, sLANG, t } from '../../i18n/index.js'
 import { changeLang } from '../../shared/langSwitch.js'
 import Segmented from '../../shared/Segmented.jsx'
 
-const aRGB = [
+const aRGB = lazy(() => ([
   ['r', t('red'), '#f1d4d4', '#dc2626'],
   ['g', t('green'), '#d4eadb', '#16a34a'],
   ['b', t('blue'), '#d6e2f3', '#2563eb'],
-]
+]))
 
 export default function AppearanceCard() {
   const toast = useToast()

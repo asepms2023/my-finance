@@ -7,13 +7,13 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import AuthCard, { Notice, PrimaryButton } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import useCountdown from '../../shared/useCountdown.js'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
-const vREASON = {
+const vREASON = lazy(() => ({
   idle: t('youWereSignedOutAfter30'),
   expired: t('yourSessionHasEndedPleaseSign'),
   reset: t('passwordHasBeenResetPleaseSign'),
-}
+}))
 
 export default function LoginPage() {
   const { vUser, login } = useAuth()

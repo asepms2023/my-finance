@@ -12,7 +12,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitBalanceBanner from './SplitBalanceBanner.jsx'
 import SplitForm from './SplitForm.jsx'
-import { t } from '../../i18n/index.js'
+import { lazy, t } from '../../i18n/index.js'
 
 const vSTATE_CLS = {
   WAITING: 'bg-warning-soft text-warning',
@@ -22,13 +22,13 @@ const vSTATE_CLS = {
   SKIPPED: 'bg-sunken text-muted',
   VOID: 'bg-sunken text-muted',
 }
-const aFILTERS = [
+const aFILTERS = lazy(() => ([
   ['ALL', t('all')],
   ['ACTION', t('needsAction')],
   ['DONE', t('settled')],
   ['REJECTED', t('rejectedSkipped')],
   ['VOID', t('void')],
-]
+]))
 
 function stateLabel(v) {
   const sOther = v.IsMine ? v.Partner : v.Creator

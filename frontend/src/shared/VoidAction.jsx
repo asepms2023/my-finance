@@ -1,6 +1,7 @@
-// Tombol Void dengan alasan wajib (inline, tanpa dialog browser)
+// Tombol Void dengan alasan wajib: alasan diisi di kotak dialog di tengah layar (lembar dari bawah di HP)
 import { useState } from 'react'
 import { apiFetch } from './api.service.js'
+import Sheet from './Sheet.jsx'
 import { useToast } from './Toast.jsx'
 import { t } from '../i18n/index.js'
 
@@ -25,33 +26,34 @@ export default function VoidAction({ sPath, sLabel = t('void'), sConfirm = t('co
     }
   }
 
-  if (!bOpen) {
-    return (
+  return (
+    <>
       <button type="button" onClick={() => setOpen(true)} className="text-danger hover:underline">
         {sLabel}
       </button>
-    )
-  }
-  return (
-    <form onSubmit={submit} className="flex w-full flex-wrap items-center gap-2">
-      <input
-        autoFocus
-        value={sReason}
-        maxLength={200}
-        onChange={(e) => setReason(e.target.value)}
-        placeholder={t('reasonRequired')}
-        className="min-w-0 flex-1 input input-sm"
-      />
-      <button
-        type="submit"
-        disabled={bBusy}
-        className="btn btn-danger btn-sm"
-      >
-        {sConfirm}
-      </button>
-      <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted">
-        {t('cancel')}
-      </button>
-    </form>
+      {bOpen && (
+        <Sheet sTitle={sLabel} onClose={() => setOpen(false)} sWidth="sm:max-w-md">
+          <form onSubmit={submit} className="space-y-3">
+            <input
+              autoFocus
+              value={sReason}
+              maxLength={200}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t('reasonRequired')}
+              aria-label={t('reasonRequired')}
+              className="input w-full"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setOpen(false)} className="btn">
+                {t('cancel')}
+              </button>
+              <button type="submit" disabled={bBusy || !sReason.trim()} className="btn btn-danger">
+                {sConfirm}
+              </button>
+            </div>
+          </form>
+        </Sheet>
+      )}
+    </>
   )
 }
