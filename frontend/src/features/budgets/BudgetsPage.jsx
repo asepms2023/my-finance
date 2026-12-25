@@ -42,11 +42,11 @@ export default function BudgetsPage() {
   }, [sOwner, sPeriod])
   useEffect(load, [load])
 
-  if (sError) return <p className="rounded-xl bg-red-50 p-4 text-sm text-danger">{sError}</p>
-  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
+  if (!vData) return <p className="text-sm text-muted">Loading…</p>
   if (!vData.GoLive)
     return (
-      <p className="rounded-xl bg-amber-50 p-4 text-sm text-warning">
+      <p className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
         Set the go-live date first (<Link to="/settings" className="underline">Initial Setup</Link>).
       </p>
     )
@@ -59,7 +59,7 @@ export default function BudgetsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} sFutureLabel="plan ahead" />
         {vData.PartnerName && (
-          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
+          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
             {[
               ['me', 'Me'],
               ['partner', vData.PartnerName],
@@ -68,21 +68,21 @@ export default function BudgetsPage() {
                 key={k}
                 type="button"
                 onClick={() => setOwner(k)}
-                className={`px-3 py-2 ${sOwner === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}
+                className={`px-3 py-2 ${sOwner === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}
               >
                 {s}
               </button>
             ))}
           </div>
         )}
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-muted">
           {fmtDate(vData.PeriodInfo.Start)} – {fmtDate(vData.PeriodInfo.End)}
         </span>
       </div>
 
-      {!bMine && <p className="text-sm text-slate-500">{vData.OwnerName}&apos;s plan (view only).</p>}
+      {!bMine && <p className="text-sm text-muted">{vData.OwnerName}&apos;s plan (view only).</p>}
       {bMine && !vData.Plan.Saved && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
+        <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
           This period&apos;s plan is not saved yet.{' '}
           {vData.Plan.CopiedFrom
             ? `Savings target, partner transfer and category budgets are carried over from your last saved plan (${codeLabel(vData.Plan.CopiedFrom)}). Check them and press Save plan.`
@@ -90,14 +90,14 @@ export default function BudgetsPage() {
         </p>
       )}
       {bMine && vData.IncomeShort && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
+        <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
           Income received {formatRp(vData.IncomeShort.Received)} is {formatRp(vData.IncomeShort.Short)} below your
           plan ({formatRp(vData.IncomeShort.Expected)}). The spending limit still uses the plan. If no more income is
           coming this period, lower Expected income below and press Save plan.
         </p>
       )}
       {vData.Plan.SavingsTarget === null && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-warning">
+        <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
           No savings target yet, so the Expense Cap assumes you save nothing. Pick one in the plan below.
         </p>
       )}

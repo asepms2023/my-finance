@@ -47,7 +47,7 @@ export default function LoginPage() {
   const sReason = vREASON[vParams.get('reason')]
 
   return (
-    <AuthCard sSubtitle="Sign in to continue">
+    <AuthCard sSubtitle="Sign in to myfinaa">
       <form onSubmit={handleSubmit} className="space-y-4">
         {sReason && !sError && <Notice sType={vParams.get('reason') === 'reset' ? 'ok' : 'warn'}>{sReason}</Notice>}
 
@@ -75,7 +75,7 @@ export default function LoginPage() {
           Sign In
         </PrimaryButton>
 
-        <Link to="/forgot-password" className="block text-center text-sm text-accent hover:underline">
+        <Link to="/forgot-password" className="block text-center text-sm text-link hover:underline">
           Forgot password?
         </Link>
       </form>

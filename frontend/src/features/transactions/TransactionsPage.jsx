@@ -17,8 +17,8 @@ import TransactionSection from './TransactionSection.jsx'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">{sLabel}</p>
+    <div className="card p-4">
+      <p className="text-xs text-muted">{sLabel}</p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{formatRp(nValue)}</p>
       {children}
     </div>
@@ -29,7 +29,7 @@ function Breakdown({ aRows }) {
   const aShow = aRows.filter(([, n], i) => i === 0 || n > 0)
   if (aShow.length < 2) return null
   return (
-    <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+    <div className="mt-1 space-y-0.5 text-xs text-muted">
       {aShow.map(([sLabel, n]) => (
         <p key={sLabel} className="flex justify-between gap-2">
           <span>{sLabel}</span>
@@ -74,7 +74,7 @@ export default function TransactionsPage() {
   useFocusTarget(Boolean(vData) && (bRecurring || vParams.get('splits') === '1'))
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vData || !vOptions) return <p className="text-sm text-muted">Loading…</p>
 
   const onSaved = () => {
     setEditing(null)
@@ -96,7 +96,7 @@ export default function TransactionsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
         {vData.PartnerName && (
-          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
+          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
             {[
               ['me', 'Me'],
               ['partner', vData.PartnerName],
@@ -105,7 +105,7 @@ export default function TransactionsPage() {
                 key={k}
                 type="button"
                 onClick={() => (setOwner(k), setEditing(null))}
-                className={`px-3 py-2 ${sOwner === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}
+                className={`px-3 py-2 ${sOwner === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}
               >
                 {s}
               </button>
@@ -115,7 +115,7 @@ export default function TransactionsPage() {
         <select
           value={sType}
           onChange={(e) => setType(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm"
         >
           <option value="">All types</option>
           <option value="INCOME">Income</option>
@@ -123,7 +123,7 @@ export default function TransactionsPage() {
           <option value="TRANSFER">Transfers with {vData.PartnerName || 'partner'}</option>
           {vData.PartnerName && <option value="SPLIT">Split bills</option>}
         </select>
-        <label className="flex items-center gap-1 text-sm text-slate-600">
+        <label className="flex items-center gap-1 text-sm text-muted">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
         </label>
         {sOwner === 'me' && (
@@ -131,7 +131,7 @@ export default function TransactionsPage() {
             type="button"
             onClick={() => setRecurring(!bRecurring)}
             className={`ml-auto rounded-lg border px-3 py-2 text-sm ${
-              bRecurring ? 'border-primary bg-primary text-white' : 'border-slate-300 bg-white text-slate-600'
+              bRecurring ? 'border-strong bg-strong text-on-strong' : 'border-line-strong bg-panel text-muted'
             }`}
           >
             ↻ Recurring
@@ -169,7 +169,7 @@ export default function TransactionsPage() {
             ]}
           />
           {Number(vData.Summary.SharePaidByPartner) > 0 && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted">
               Not counted yet: {formatRp(vData.Summary.SharePaidByPartner)} of your split-bill share was paid by{' '}
               {vData.PartnerName || 'partner'}; it leaves your wallet when you pay it back.
             </p>
@@ -178,10 +178,10 @@ export default function TransactionsPage() {
         <Card
           sLabel="Left over (in − out)"
           nValue={vData.Summary.AfterTransfers}
-          sCls={vData.Summary.AfterTransfers < 0 ? 'text-danger' : 'text-primary'}
+          sCls={vData.Summary.AfterTransfers < 0 ? 'text-danger' : 'text-heading'}
         >
           {Number(vData.Summary.SplitNet) !== 0 && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted">
               = net {formatRp(vData.Summary.AfterTransfers - vData.Summary.SplitNet)} (income − spending){' '}
               {Number(vData.Summary.SplitNet) > 0 ? '+' : '−'} {formatRp(Math.abs(vData.Summary.SplitNet))} split bills
               (paid for / paid back between you, not income or spending)

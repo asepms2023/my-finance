@@ -12,12 +12,12 @@ import useFocusTarget from '../../shared/useFocusTarget.js'
 import GoalCard from './GoalCard.jsx'
 import GoalForm from './GoalForm.jsx'
 
-function Card({ sLabel, nValue, sHint, sCls = 'text-primary' }) {
+function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">{sLabel}</p>
+    <div className="card p-4">
+      <p className="text-xs text-muted">{sLabel}</p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{formatRp(nValue)}</p>
-      {sHint && <p className="text-xs text-slate-400">{sHint}</p>}
+      {sHint && <p className="text-xs text-faint">{sHint}</p>}
     </div>
   )
 }
@@ -37,7 +37,7 @@ export default function GoalsPage() {
   const sFocus = vParams.get('focus')
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">Loading…</p>
   const s = vData.Summary
   // Kartu terpisah: personal saya, joint, personal pasangan (hanya lihat)
   const aGroups = [
@@ -60,14 +60,14 @@ export default function GoalsPage() {
         <Card sLabel="My personal goals" nValue={s.MyGoals} />
         <Card sLabel="Joint goals" nValue={s.JointGoals} />
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         A deposit moves money into the wallet where you keep the savings (e.g. BCA → Jago) and labels it for the goal. It is
         not an expense; only a withdrawal marked &quot;Spent&quot; becomes one. My share of Emergency Funds:{' '}
         <b>{formatRp(s.MyEmergencyFund)}</b>.
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-1 text-sm text-slate-600">
+        <label className="flex items-center gap-1 text-sm text-muted">
           <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> Show cancelled
         </label>
         {vData.GoLive && !bAdding && (
@@ -77,7 +77,7 @@ export default function GoalsPage() {
         )}
       </div>
       {bAdding && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
+        <section className="card p-5">
           <GoalForm
             sPartnerName={vData.PartnerName}
             bSetupDone={vData.SetupDone}

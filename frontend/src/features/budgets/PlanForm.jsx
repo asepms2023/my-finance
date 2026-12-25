@@ -17,15 +17,15 @@ const vINCOME_FROM = {
 function Analyzer({ a, sOpt, onPick, bDisabled }) {
   if (a.Count === 0)
     return (
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Not enough data for suggestions yet. Fill in the 3 periods before go-live in Initial Setup, or use Custom.
       </p>
     )
   return (
     <div className="space-y-2">
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted">
         Average of {a.Count} period{a.Count > 1 ? 's' : ''}
-        {a.Limited && <span className="ml-1 rounded bg-amber-50 px-1 text-warning">Limited data</span>}: income{' '}
+        {a.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">Limited data</span>}: income{' '}
         {formatRp(a.AvgIncome)} − routine {formatRp(a.AvgRoutine)} = surplus {formatRp(a.AvgSurplus)} − installments this period{' '}
         {formatRp(a.DebtPlan)} = <b>{formatRp(a.Base)}</b> you can save
       </p>
@@ -37,13 +37,13 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
             disabled={bDisabled}
             onClick={() => onPick(o.Key, o.Amount)}
             className={`rounded-xl border p-3 text-left text-sm disabled:opacity-60 ${
-              sOpt === o.Key ? 'border-accent bg-blue-50' : 'border-slate-200 bg-white hover:border-accent'
+              sOpt === o.Key ? 'border-accent bg-info-soft' : 'border-line bg-panel hover:border-accent'
             }`}
           >
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-muted">
               {vOPT_LABEL[o.Key]} · {o.Pct}% of what is left
             </span>
-            <span className="block font-semibold text-primary">{formatRp(o.Amount)}</span>
+            <span className="block font-semibold text-heading">{formatRp(o.Amount)}</span>
             {o.BelowGoals && <span className="block text-xs text-warning">Below what your goals need</span>}
           </button>
         ))}
@@ -69,8 +69,8 @@ function PlanCheck({ vData, sIncome, sSave }) {
     nCarry > 0 && `+ leftover carried ${formatRp(nCarry)}`,
   ].filter(Boolean)
   return (
-    <div className={`rounded-xl p-3 text-sm ${nLeft < 0 ? 'bg-red-50 text-danger' : 'bg-surface text-slate-700'}`}>
-      <p className="text-xs text-slate-500">{aParts.join(' ')}</p>
+    <div className={`rounded-xl p-3 text-sm ${nLeft < 0 ? 'bg-danger-soft text-danger' : 'bg-sunken text-body'}`}>
+      <p className="text-xs text-muted">{aParts.join(' ')}</p>
       <p className="font-semibold">
         = {formatRp(nLeft)} left for everyday spending
       </p>
@@ -119,18 +119,18 @@ export default function PlanForm({ vData, onSaved }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
-      <h3 className="text-base font-semibold text-primary">Plan for {vData.PeriodInfo.Label}</h3>
+    <form onSubmit={submit} noValidate className="card space-y-4 p-5">
+      <h3 className="text-base font-semibold text-heading">Plan for {vData.PeriodInfo.Label}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <MoneyInput sLabel="Expected income" sValue={sIncome} onChange={setIncome} disabled={!bEdit} sHint={vINCOME_FROM[p.IncomeFrom]} />
         <div>
-          <span className="text-sm font-medium text-slate-700">
+          <span className="text-sm font-medium text-body">
             Transfer with {vData.Owner === 'me' ? vData.PartnerName || 'partner' : 'partner'} (automatic)
           </span>
-          <p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+          <p className="mt-1 rounded-lg border border-line bg-sunken px-3 py-2.5 text-sm text-body">
             {nTrf < 0 ? 'You send' : nTrf > 0 ? 'You receive' : 'Net transfer'} ≈ <b>{formatRp(Math.abs(nTrf))}</b> / period
           </p>
-          <span className="mt-1 block text-xs text-slate-500">
+          <span className="mt-1 block text-xs text-muted">
             Net average of last 3 periods (received − sent).{' '}
             {nTrf < 0
               ? 'Set aside from the start of the period; if you send more, the larger amount is used.'
@@ -140,9 +140,9 @@ export default function PlanForm({ vData, onSaved }) {
         </div>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-surface p-4">
-        <p className="text-sm font-semibold text-slate-700">Savings target (Smart Savings Analyzer)</p>
-        <p className="text-xs text-slate-600">
+      <div className="space-y-2 rounded-xl border border-line bg-sunken p-4">
+        <p className="text-sm font-semibold text-body">Savings target (Smart Savings Analyzer)</p>
+        <p className="text-xs text-muted">
           Your goals need <b>{formatRp(nMinSave)}</b> this period (your part, all goals with a deadline).
         </p>
         <Analyzer a={a} sOpt={sOpt} bDisabled={!bEdit} onPick={(k, n) => (setOpt(k), setSave(String(n)))} />

@@ -8,7 +8,7 @@ import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
 
-const sINPUT = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'
+const sINPUT = 'mt-1 block w-full rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm'
 
 export default function ArchiveCard() {
   const toast = useToast()
@@ -64,13 +64,13 @@ export default function ArchiveCard() {
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-slate-600">
+      <p className="text-muted">
         Moves old periods out of the app to free up storage. You download them first as a ZIP of Excel files (one per
         period). After archiving, those transactions can no longer be seen in the app, only in the ZIP, and the ZIP cannot
         be imported back. Use it only when Storage is getting full.
       </p>
-      <div className="rounded-lg bg-surface p-3 text-xs text-slate-600">
-        <p className="font-semibold text-slate-700">What happens</p>
+      <div className="rounded-lg bg-sunken p-3 text-xs text-muted">
+        <p className="font-semibold text-body">What happens</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4">
           <li>
             <b>Removed</b> (archived periods only): income &amp; expense, transfers, installment payments, savings goal
@@ -90,35 +90,35 @@ export default function ArchiveCard() {
       </div>
 
       <label className="block">
-        <span className="font-medium text-slate-700">Keep the last</span>
+        <span className="font-medium text-body">Keep the last</span>
         <select value={nKeep} onChange={(e) => (setKeep(Number(e.target.value)), setDone(null))} className={`${sINPUT} sm:w-48`}>
           <option value={1}>1 year</option>
           <option value={2}>2 years</option>
           <option value={3}>3 years</option>
         </select>
-        <span className="mt-1 block text-xs text-slate-500">Everything older than the years you keep is archived.</span>
+        <span className="mt-1 block text-xs text-muted">Everything older than the years you keep is archived.</span>
       </label>
 
       {sErr && <p className="text-danger">{sErr}</p>}
-      {!v && !sErr && <p className="text-slate-500">Checking old data…</p>}
+      {!v && !sErr && <p className="text-muted">Checking old data…</p>}
       {v && (
         <div className="space-y-3">
           <p className="text-xs">
             Database:{' '}
-            <span className={`rounded px-1.5 py-0.5 font-semibold ${v.IsProduction ? 'bg-red-50 text-danger' : 'bg-slate-100 text-slate-700'}`}>
+            <span className={`rounded px-1.5 py-0.5 font-semibold ${v.IsProduction ? 'bg-danger-soft text-danger' : 'bg-sunken text-body'}`}>
               {v.Database} · {v.IsProduction ? 'PRODUCTION (real data)' : 'development'}
             </span>
           </p>
           {v.Blocked ? (
-            <p className="rounded-lg bg-slate-50 p-3 text-slate-600">{v.Blocked}</p>
+            <p className="rounded-lg bg-sunken p-3 text-muted">{v.Blocked}</p>
           ) : (
             <>
-              <div className="rounded-lg border border-slate-200 p-3">
+              <div className="rounded-lg border border-line p-3">
                 <p>
                   Archive <b>{v.Range}</b> ({v.Periods.length} period{v.Periods.length > 1 ? 's' : ''}). Frees about{' '}
                   <b>{fmtBytes(v.ApproxBytes)}</b>.
                 </p>
-                <ul className="mt-1 grid grid-cols-1 gap-x-4 text-xs text-slate-600 sm:grid-cols-2">
+                <ul className="mt-1 grid grid-cols-1 gap-x-4 text-xs text-muted sm:grid-cols-2">
                   {v.Counts.map((x) => (
                     <li key={x.Name} className="flex justify-between">
                       <span>{x.Name}</span>
@@ -129,12 +129,12 @@ export default function ArchiveCard() {
               </div>
 
               <div>
-                <p className="font-semibold text-slate-700">Step 1 · Download the ZIP</p>
-                <p className="text-xs text-slate-500">
+                <p className="font-semibold text-body">Step 1 · Download the ZIP</p>
+                <p className="text-xs text-muted">
                   Save it to Google Drive (or another cloud folder) so you can open it from any device. It cannot be
                   downloaded again after archiving.
                 </p>
-                <button type="button" disabled={bBusy} onClick={download} className="mt-2 rounded-lg border border-accent px-3 py-1.5 text-accent hover:bg-blue-50 disabled:opacity-50">
+                <button type="button" disabled={bBusy} onClick={download} className="mt-2 rounded-lg border border-accent px-3 py-1.5 text-link hover:bg-info-soft disabled:opacity-50">
                   {bBusy ? 'Preparing…' : 'Download ZIP'}
                 </button>
                 {v.Ticket && (
@@ -145,18 +145,18 @@ export default function ArchiveCard() {
               </div>
 
               <div className={v.Ticket ? '' : 'pointer-events-none opacity-40'}>
-                <p className="font-semibold text-slate-700">Step 2 · Archive</p>
+                <p className="font-semibold text-body">Step 2 · Archive</p>
                 <label className="mt-1 flex items-start gap-2">
                   <input type="checkbox" checked={bSaved} onChange={(e) => setSaved(e.target.checked)} className="mt-0.5" />
                   <span>I have saved the ZIP somewhere safe and opened it to check.</span>
                 </label>
                 <label className="mt-2 block">
-                  <span className="text-slate-700">Your password</span>
+                  <span className="text-body">Your password</span>
                   <input type="password" value={sPass} onChange={(e) => setPass(e.target.value)} autoComplete="current-password" className={`${sINPUT} sm:w-72`} />
                 </label>
                 <label className="mt-2 block">
-                  <span className="text-slate-700">
-                    Type <code className="rounded bg-slate-100 px-1 font-semibold">{v.Phrase}</code> to confirm
+                  <span className="text-body">
+                    Type <code className="rounded bg-sunken px-1 font-semibold">{v.Phrase}</code> to confirm
                   </span>
                   <input value={sPhrase} onChange={(e) => setPhrase(e.target.value)} maxLength={60} autoComplete="off" className={`${sINPUT} sm:w-72`} />
                 </label>
@@ -175,7 +175,7 @@ export default function ArchiveCard() {
       )}
 
       {vDone && (
-        <div className="rounded-lg bg-emerald-50 p-3 text-slate-700">
+        <div className="rounded-lg bg-success-soft p-3 text-body">
           <p className="font-semibold text-success">Archived {vDone.Range}</p>
           <p className="text-xs">
             {vDone.Removed.toLocaleString('id-ID')} records removed · storage now {fmtBytes(vDone.UsedBytes)} ({vDone.Pct}%) ·

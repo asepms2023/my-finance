@@ -39,7 +39,7 @@ export default function VoidAction({ sPath, sLabel = 'Void', sConfirm = 'Confirm
         maxLength={200}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (required)"
-        className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+        className="min-w-0 flex-1 rounded-lg border border-line-strong px-3 py-1.5 text-sm"
       />
       <button
         type="submit"
@@ -48,7 +48,7 @@ export default function VoidAction({ sPath, sLabel = 'Void', sConfirm = 'Confirm
       >
         {sConfirm}
       </button>
-      <button type="button" onClick={() => setOpen(false)} className="text-sm text-slate-500">
+      <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted">
         Cancel
       </button>
     </form>

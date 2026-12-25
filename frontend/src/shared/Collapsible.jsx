@@ -6,22 +6,10 @@
 //   (pager hanya saat Show less).
 // =========================
 import { useEffect, useState } from 'react'
+import Icon from './Icon.jsx'
 
 export function Chevron({ bOpen }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      aria-hidden="true"
-      className={`shrink-0 text-slate-400 transition-transform ${bOpen ? 'rotate-90' : ''}`}
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  )
+  return <Icon sName="chevron-right" className={`h-4 w-4 text-faint transition-transform ${bOpen ? 'rotate-90' : ''}`} />
 }
 
 // bForceOpen: dibuka otomatis (mis. setelah klik "+ Add" di kanan judul)
@@ -30,7 +18,7 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
   useEffect(() => {
     if (bForceOpen) setOpen(true)
   }, [bForceOpen])
-  const sBox = bPlain ? '' : 'rounded-2xl bg-white shadow-sm'
+  const sBox = bPlain ? '' : 'card'
   return (
     <section className={`${sBox} ${className}`}>
       <div className={`flex items-center gap-2 ${bPlain ? 'py-2' : 'px-5 py-3.5'}`}>
@@ -42,8 +30,8 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
         >
           <Chevron bOpen={bOpen} />
           <span className="min-w-0">
-            <span className="block font-semibold text-primary">{sTitle}</span>
-            {sSub && <span className="block text-xs text-slate-500">{sSub}</span>}
+            <span className="block font-semibold text-heading">{sTitle}</span>
+            {sSub && <span className="block text-xs text-muted">{sSub}</span>}
           </span>
         </button>
         {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
@@ -74,12 +62,12 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
   const nTo = Math.min(nTotal, nFrom + nSz - 1)
   const footer =
     nTotal > aSIZES[0] ? (
-      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs">
-        <button type="button" onClick={() => (setAll(!bAll), setPage(0))} className="font-semibold text-accent hover:underline">
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-xs">
+        <button type="button" onClick={() => (setAll(!bAll), setPage(0))} className="font-semibold text-link hover:underline">
           {bAll ? 'Show less' : `Show more (${nTotal})`}
         </button>
         {!bAll && (
-          <div className="flex items-center gap-1 text-slate-500" role="group" aria-label="Rows per page">
+          <div className="flex items-center gap-1 text-muted" role="group" aria-label="Rows per page">
             <span>Rows</span>
             {aSIZES.map((n) => (
               <button
@@ -87,7 +75,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
                 type="button"
                 onClick={() => (setSz(n), setPage(0))}
                 aria-pressed={nSz === n}
-                className={`rounded-md px-1.5 py-0.5 ${nSz === n ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+                className={`rounded-md px-1.5 py-0.5 ${nSz === n ? 'bg-strong text-on-strong' : 'hover:bg-sunken'}`}
               >
                 {n}
               </button>
@@ -95,13 +83,13 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
           </div>
         )}
         {!bAll && nTotal > nSz && (
-          <div className="ml-auto flex items-center gap-1 text-slate-600">
+          <div className="ml-auto flex items-center gap-1 text-muted">
             <button
               type="button"
               onClick={() => setPage(nCur - 1)}
               disabled={nCur === 0}
               aria-label="Previous"
-              className="rounded-md border border-slate-300 px-2 py-1 disabled:opacity-30"
+              className="rounded-md border border-line-strong px-2 py-1 disabled:opacity-30"
             >
               ‹
             </button>
@@ -113,7 +101,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
               onClick={() => setPage(nCur + 1)}
               disabled={nCur >= nPages - 1}
               aria-label="Next"
-              className="rounded-md border border-slate-300 px-2 py-1 disabled:opacity-30"
+              className="rounded-md border border-line-strong px-2 py-1 disabled:opacity-30"
             >
               ›
             </button>
@@ -132,13 +120,13 @@ export function PagedList({
   nSize = 3,
   sResetKey = '',
   sTag = 'div',
-  className = 'divide-y divide-slate-100',
+  className = 'divide-y divide-line',
   bStartAll = false,
   nStartAt = 0,
 }) {
   const { aPage, footer } = usePaged(aItems, nSize, sResetKey, { bStartAll, nStartAt })
   const Tag = sTag
-  if (!aItems?.length) return sEmpty ? <p className="text-sm text-slate-500">{sEmpty}</p> : null
+  if (!aItems?.length) return sEmpty ? <p className="text-sm text-muted">{sEmpty}</p> : null
   return (
     <>
       <Tag className={className}>{aPage.map(renderItem)}</Tag>

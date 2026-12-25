@@ -97,8 +97,8 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <h4 className="font-semibold text-primary">{bEdit ? 'Edit installment' : 'Add installment'}</h4>
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <h4 className="font-semibold text-heading">{bEdit ? 'Edit installment' : 'Add installment'}</h4>
       {bLocked && (
         <p className="text-xs text-warning">
           Bills were already confirmed or paid: only the name, default mode and note can be changed.
@@ -107,12 +107,12 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField sLabel="Provider / name" value={vF.provider} maxLength={50} onChange={set('provider')} placeholder="e.g. Kredivo HP" />
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Type</span>
+          <span className="text-sm font-medium text-body">Type</span>
           <select
             value={vF.liabType}
             disabled={bLocked}
             onChange={set('liabType')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5 disabled:bg-sunken"
           >
             {Object.entries(vLIAB).map(([k, s]) => (
               <option key={k} value={k}>
@@ -139,11 +139,11 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           sHint="Month of the 1st installment (even if it was before go-live)"
         />
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Monthly amount</span>
+          <span className="text-sm font-medium text-body">Monthly amount</span>
           <select
             value={vF.defaultMode}
             onChange={set('defaultMode')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
           >
             <option value="FLAT">Fixed every month (FLAT)</option>
             <option value="ADJUSTMENT">Can change, confirm each month (ADJUSTMENT)</option>
@@ -177,8 +177,8 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
       )}
 
       {nBefore > 0 && !bLocked && (
-        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <p className="text-sm text-slate-700">
+        <div className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft p-3">
+          <p className="text-sm text-body">
             <b>{nBefore}</b> installment(s) were due before go-live ({vOptions.GoLive}). How many were already paid?
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -217,7 +217,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
         <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

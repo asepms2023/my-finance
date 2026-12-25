@@ -9,7 +9,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 
-const sSELECT = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5'
+const sSELECT = 'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5'
 
 export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onSaved, onCancel }) {
   const toast = useToast()
@@ -74,8 +74,8 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <p className="text-sm font-semibold text-primary">{vItem ? 'Edit split bill' : `Split a bill with ${sPartner}`}</p>
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <p className="text-sm font-semibold text-heading">{vItem ? 'Edit split bill' : `Split a bill with ${sPartner}`}</p>
       <div className="flex gap-2">
         {[
           ['ONEPAYS', 'I paid the full bill', `${sPartner}'s share becomes money ${sPartner} owes you`],
@@ -87,11 +87,11 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
             disabled={Boolean(vItem)}
             onClick={() => setF((o) => ({ ...o, mode: k }))}
             className={`flex-1 rounded-lg px-3 py-2 text-left text-sm disabled:opacity-70 ${
-              vF.mode === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'
+              vF.mode === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             <span className="block font-semibold">{s}</span>
-            <span className={`block text-xs ${vF.mode === k ? 'text-slate-200' : 'text-slate-500'}`}>{sDesc}</span>
+            <span className={`block text-xs ${vF.mode === k ? 'text-on-strong/80' : 'text-muted'}`}>{sDesc}</span>
           </button>
         ))}
       </div>
@@ -104,7 +104,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
           sHint={bBad ? 'Must be between 0 and the total' : `${sPartner}'s share: ${formatRp(Math.max(0, nPartner))}`}
         />
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">{vF.mode === 'ONEPAYS' ? 'Paid from' : 'My share paid from'}</span>
+          <span className="text-sm font-medium text-body">{vF.mode === 'ONEPAYS' ? 'Paid from' : 'My share paid from'}</span>
           <select value={vF.walletId} onChange={set('walletId')} className={sSELECT}>
             <option value="" disabled>
               Choose…
@@ -125,7 +125,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
         <FormField sLabel="Note (optional)" value={vF.note} maxLength={200} onChange={set('note')} />
       </div>
       {nTotal > 0 && !bBad && (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted">
           {vF.mode === 'ONEPAYS'
             ? `Your wallet −${formatRp(nTotal)}: your expense ${formatRp(nMine)} + ${formatRp(nPartner)} paid for ${sPartner} (to be paid back, not your expense).`
             : `Your expense ${formatRp(nMine)} now. ${sPartner} gets a request for ${formatRp(nPartner)}.`}
@@ -138,7 +138,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
             {bBusy ? 'Saving…' : 'Save'}
           </button>
         )}
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

@@ -41,11 +41,11 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
 
   let node = null
   if (nMainBal <= 0) {
-    node = <p className="rounded-lg bg-red-50 p-2 text-sm text-danger">{vMain.Name} has no balance ({formatRp(nMainBal)}). Choose another wallet.</p>
+    node = <p className="rounded-lg bg-danger-soft p-2 text-sm text-danger">{vMain.Name} has no balance ({formatRp(nMainBal)}). Choose another wallet.</p>
   } else if (nMainNeed > nMainBal || aValid.length > 0) {
     node = (
-      <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm">
-        <p className={nMainNeed > nMainBal ? 'text-warning' : 'text-slate-700'}>
+      <div className="space-y-2 rounded-lg bg-warning-soft p-3 text-sm">
+        <p className={nMainNeed > nMainBal ? 'text-warning' : 'text-body'}>
           {vMain.Name}: {formatRp(nMainBal)} available · pays {formatRp(Math.max(0, nMainNeed))}
           {nShort > 0 && <b> · short {formatRp(nShort)}</b>}
         </p>
@@ -55,11 +55,11 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
           return (
             <div key={p.id} className="grid grid-cols-[1fr_9rem_auto] items-end gap-2">
               <label className="block">
-                <span className="text-xs text-slate-600">Rest from</span>
+                <span className="text-xs text-muted">Rest from</span>
                 <select
                   value={p.id}
                   onChange={(e) => setPart(k, { id: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2"
+                  className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-2 py-2"
                 >
                   {[vW, ...aFree].map((w) => (
                     <option key={w.WalletId} value={w.WalletId}>
@@ -69,7 +69,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
                 </select>
               </label>
               <MoneyInput aria-label={`Amount from ${vW.Name}`} sValue={p.amount} onChange={(s) => setPart(k, { amount: s })} />
-              <button type="button" onClick={() => setParts(aValid.filter((_, i) => i !== k))} className="pb-2 text-slate-400 hover:text-danger" aria-label="Remove">
+              <button type="button" onClick={() => setParts(aValid.filter((_, i) => i !== k))} className="pb-2 text-faint hover:text-danger" aria-label="Remove">
                 ✕
               </button>
               {bOver && <p className="col-span-3 text-xs text-danger">More than {vW.Name} has ({formatRp(vW.Balance)}).</p>}
@@ -77,7 +77,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
           )
         })}
         {nShort > 0 && bAllowParts && aFree.length > 0 && aValid.length < nMAX_PARTS && (
-          <button type="button" onClick={addPart} className="text-sm font-semibold text-accent hover:underline">
+          <button type="button" onClick={addPart} className="text-sm font-semibold text-link hover:underline">
             + Pay the rest {formatRp(nShort)} from another wallet
           </button>
         )}

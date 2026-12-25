@@ -96,11 +96,11 @@ function GlobalForm({ vGlobal, onSaved }) {
         required
       />
       <label className="block text-sm">
-        <span className="font-medium text-slate-700">Emergency fund target</span>
+        <span className="font-medium text-body">Emergency fund target</span>
         <select
           value={nEF}
           onChange={(e) => setEF(e.target.value)}
-          className="mt-1 block w-full max-w-full sm:w-auto rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="mt-1 block w-full max-w-full sm:w-auto rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm"
         >
           {[3, 6, 9, 12].map((n) => (
             <option key={n} value={n}>
@@ -108,7 +108,7 @@ function GlobalForm({ vGlobal, onSaved }) {
             </option>
           ))}
         </select>
-        <span className="mt-1 block text-xs text-slate-500">
+        <span className="mt-1 block text-xs text-muted">
           Used by Overview, PayLater Advisor and the goal split. 6 months suits a salary that changes month to month.
         </span>
       </label>
@@ -117,7 +117,7 @@ function GlobalForm({ vGlobal, onSaved }) {
         Carry last period&apos;s overspending into this period (lowers the spending limit until it is made up)
       </label>
       <div>
-        <span className="text-sm font-medium text-slate-700">Due-date email reminders (days before)</span>
+        <span className="text-sm font-medium text-body">Due-date email reminders (days before)</span>
         <div className="mt-2 flex flex-wrap gap-2">
           {aDAY_CHOICES.map((n) => (
             <button
@@ -125,20 +125,20 @@ function GlobalForm({ vGlobal, onSaved }) {
               type="button"
               onClick={() => toggleDay(n)}
               className={`rounded-full border px-3 py-1 text-sm ${
-                aDays.includes(n) ? 'border-accent bg-accent text-white' : 'border-slate-300 text-slate-600'
+                aDays.includes(n) ? 'border-accent bg-accent text-white' : 'border-line-strong text-muted'
               }`}
             >
               {n === 0 ? 'Due day' : `H-${n}`}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted">
           Each bill is emailed once per chosen day (choose only H-3 = one email per bill). All reminders of a day come in one
           email at 07:00.
         </p>
       </div>
       <div>
-        <span className="text-sm font-medium text-slate-700">Close the period automatically</span>
+        <span className="text-sm font-medium text-body">Close the period automatically</span>
         <div className="mt-2 flex flex-wrap gap-2">
           {[3, 7].map((n) => (
             <button
@@ -146,14 +146,14 @@ function GlobalForm({ vGlobal, onSaved }) {
               type="button"
               onClick={() => setAutoClose(n)}
               className={`rounded-full border px-3 py-1 text-sm ${
-                nAutoClose === n ? 'border-accent bg-accent text-white' : 'border-slate-300 text-slate-600'
+                nAutoClose === n ? 'border-accent bg-accent text-white' : 'border-line-strong text-muted'
               }`}
             >
               {n} days after it ends
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted">
           If nobody closes a period, it is closed on day {nAutoClose + 1} after it ends (e.g. a period ending on 23 Dec closes on{' '}
           {23 + nAutoClose + 1} Dec at 07:00). You can reopen it with one click to correct.
         </p>
@@ -162,7 +162,7 @@ function GlobalForm({ vGlobal, onSaved }) {
         <input type="checkbox" checked={bUseHist} onChange={(e) => setUseHist(e.target.checked)} className="mt-0.5 h-4 w-4" />
         <span>
           Use the pre-go-live summary in averages
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-muted">
             Off: averages (PayLater Advisor, Smart Savings, emergency fund) use only periods recorded in the app: 1 period,
             then 2, then the last 3. Turn off if the summary was only a rough guess.
           </span>
@@ -210,7 +210,7 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
   const vSaver = useSaver(onSaved, 'Go-live date saved')
 
   if (vGlobal.SetupDone) {
-    return <p className="text-sm text-slate-600">Go-live date: <b>{vGlobal.GoLive}</b> (Initial Setup finished).</p>
+    return <p className="text-sm text-muted">Go-live date: <b>{vGlobal.GoLive}</b> (Initial Setup finished).</p>
   }
   const vSel = aOptions.find((v) => v.Code === sCode)
   const fmt = (s) =>
@@ -225,19 +225,19 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
       }}
       className="space-y-3"
     >
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         The first period recorded in full. Daily transactions dated before this are rejected; earlier months are
         entered only as summaries in Initial Setup.
       </p>
       {vGlobal.GoLive && !vSel && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Current go-live: <b>{fmt(vGlobal.GoLive)}</b>
         </p>
       )}
       <select
         value={sCode}
         onChange={(e) => setCode(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+        className="w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
       >
         <option value="" disabled>Choose go-live date…</option>
         {aOptions.map((v) => (
@@ -273,7 +273,7 @@ export default function AppSettings({ Section }) {
   }
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-slate-500">Loading settings…</p>
+  if (!vData) return <p className="text-sm text-muted">Loading settings…</p>
 
   return (
     <>

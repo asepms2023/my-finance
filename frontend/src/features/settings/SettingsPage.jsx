@@ -10,6 +10,7 @@ import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import AppSettings from './AppSettings.jsx'
+import AppearanceCard from './AppearanceCard.jsx'
 
 // Semua bagian bisa dibuka-tutup, tertutup saat halaman dibuka
 function Section({ sTitle, children }) {
@@ -79,7 +80,7 @@ function ProfileEditor({ vUser, onSaved, onClose }) {
         >
           {bBusy ? 'Please wait…' : 'Save'}
         </button>
-        <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onClose} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>
@@ -149,13 +150,13 @@ export default function SettingsPage() {
         ) : (
           <>
             <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
-              <dt className="text-slate-500">Name</dt>
+              <dt className="text-muted">Name</dt>
               <dd>{vUser?.DisplayName}</dd>
-              <dt className="text-slate-500">Username</dt>
+              <dt className="text-muted">Username</dt>
               <dd>{vUser?.Username}</dd>
-              <dt className="text-slate-500">Primary email</dt>
+              <dt className="text-muted">Primary email</dt>
               <dd className="break-all">{vUser?.EmailPrimary}</dd>
-              <dt className="text-slate-500">Secondary email</dt>
+              <dt className="text-muted">Secondary email</dt>
               <dd className="break-all">{vUser?.EmailSecondary || '-'}</dd>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -168,14 +169,14 @@ export default function SettingsPage() {
               </button>
               <Link
                 to="/change-password"
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+                className="rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-body"
               >
                 Change password
               </Link>
               <button
                 type="button"
                 onClick={logoutAll}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+                className="rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-body"
               >
                 Sign out all devices
               </button>
@@ -184,11 +185,15 @@ export default function SettingsPage() {
         )}
       </Section>
 
+      <Section sTitle="Appearance">
+        <AppearanceCard />
+      </Section>
+
       <Section sTitle="Reset Partner Password">
-        {!vPartner && !sError && <p className="text-sm text-slate-500">No partner account yet.</p>}
+        {!vPartner && !sError && <p className="text-sm text-muted">No partner account yet.</p>}
         {vPartner && !sTemp && (
           <form onSubmit={resetPartner} className="space-y-3">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               Use this if <b>{vPartner.DisplayName}</b> forgot their password and cannot use the email code. A
               temporary password (valid 24 hours) will be shown once. {vPartner.DisplayName} will be signed out on all
               devices.
@@ -222,7 +227,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => (setConfirm(false), setMyPassword(''))}
-                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                    className="rounded-lg border border-line-strong px-4 py-2 text-sm"
                   >
                     Cancel
                   </button>
@@ -234,11 +239,11 @@ export default function SettingsPage() {
         {sTemp && (
           <div className="space-y-2">
             <Notice sType="ok">Temporary password for {vPartner?.DisplayName} (shown only once):</Notice>
-            <p className="select-all rounded-lg bg-surface p-3 text-center font-mono text-xl tracking-wider">{sTemp}</p>
-            <p className="text-xs text-slate-500">
+            <p className="select-all rounded-lg bg-sunken p-3 text-center font-mono text-xl tracking-wider">{sTemp}</p>
+            <p className="text-xs text-muted">
               Give it directly (in person / phone). Valid 24 hours; they must set a new password after signing in.
             </p>
-            <button type="button" onClick={() => setTemp('')} className="text-sm text-accent hover:underline">
+            <button type="button" onClick={() => setTemp('')} className="text-sm text-link hover:underline">
               Done
             </button>
           </div>

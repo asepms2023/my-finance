@@ -6,6 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch, setApiHooks } from './api.service.js'
+import { applyAppearance } from './theme.js'
 
 const nIDLE_LOGOUT_MS = 30 * 60 * 1000
 const nIDLE_WARN_MS = 28 * 60 * 1000
@@ -15,7 +16,12 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const vNavigate = useNavigate()
-  const [vUser, setUser] = useState(undefined) // undefined = sedang dicek, null = belum login
+  const [vUser, setUserRaw] = useState(undefined) // undefined = sedang dicek, null = belum login
+  // setiap data akun masuk: terapkan tema & warna milik pengguna
+  const setUser = useCallback((v) => {
+    if (v?.Appearance) applyAppearance(v.Appearance)
+    setUserRaw(v)
+  }, [])
   const [nWarnSeconds, setWarnSeconds] = useState(0)
   const dLastActivity = useRef(Date.now())
   const dLastApi = useRef(Date.now())
@@ -28,7 +34,7 @@ export function AuthProvider({ children }) {
       setWarnSeconds(0)
       vNavigate(sReason ? `/login?reason=${sReason}` : '/login', { replace: true })
     },
-    [vNavigate],
+    [vNavigate, setUser],
   )
 
   // Hook API: catat request sukses & tangani 401
@@ -48,7 +54,7 @@ export function AuthProvider({ children }) {
     apiFetch('/auth/me', { bSkipAuthRedirect: true })
       .then(setUser)
       .catch(() => setUser(null))
-  }, [])
+  }, [setUser])
 
   const login = useCallback(async (sIdentity, sPassword) => {
     const vData = await apiFetch('/auth/login', {
@@ -59,7 +65,7 @@ export function AuthProvider({ children }) {
     dLastActivity.current = Date.now()
     setUser(vData)
     return vData
-  }, [])
+  }, [setUser])
 
   const logout = useCallback(
     async (sReason) => {
@@ -77,7 +83,7 @@ export function AuthProvider({ children }) {
     const vData = await apiFetch('/auth/me')
     setUser(vData)
     return vData
-  }, [])
+  }, [setUser])
 
   // Lacak aktivitas pengguna
   useEffect(() => {
@@ -123,9 +129,9 @@ export function AuthProvider({ children }) {
       {children}
       {nWarnSeconds > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-            <h3 className="text-lg font-semibold text-primary">Are you still there?</h3>
-            <p className="mt-2 text-sm text-slate-600">
+          <div className="w-full max-w-sm rounded-2xl bg-panel p-6 text-center shadow-xl">
+            <h3 className="text-lg font-semibold text-heading">Are you still there?</h3>
+            <p className="mt-2 text-sm text-muted">
               You will be signed out in <b className="text-warning">{nWarnSeconds}s</b> due to inactivity.
             </p>
             <button

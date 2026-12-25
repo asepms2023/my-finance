@@ -50,59 +50,59 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
   }
 
   return (
-    <div id={`goal-${g.GoalId}`} className={`rounded-xl border border-slate-200 p-4 ${g.Status !== 'ACTIVE' ? 'opacity-60' : ''}`}>
+    <div id={`goal-${g.GoalId}`} className={`rounded-xl border border-line p-4 ${g.Status !== 'ACTIVE' ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-slate-800">{g.Name}</span>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.Scope === 'JOINT' ? 'bg-blue-50 text-accent' : 'bg-slate-100 text-slate-600'}`}>
+            <span className="font-semibold text-ink">{g.Name}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.Scope === 'JOINT' ? 'bg-info-soft text-link' : 'bg-sunken text-muted'}`}>
               {g.Scope === 'JOINT' ? 'Joint' : `Personal · ${g.Owner}`}
             </span>
-            {g.Emergency && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning">Emergency Fund</span>}
-            {g.Status !== 'ACTIVE' && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{g.Status}</span>}
+            {g.Emergency && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">Emergency Fund</span>}
+            {g.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{g.Status}</span>}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Target {formatRp(g.Target)}
             {g.Deadline && ` · by ${g.Deadline} (${g.MonthsLeft} month${g.MonthsLeft > 1 ? 's' : ''} left)`}
             {g.Scope === 'JOINT' && ` · ${g.Shares.map((s) => `${s.Name} ${s.Pct}%`).join(' / ')}`}
           </p>
         </div>
         <div className="text-right">
-          <p className="font-bold text-primary">{formatRp(g.Balance)}</p>
-          <p className="text-xs text-slate-500">{g.Pct}%</p>
+          <p className="font-bold text-heading">{formatRp(g.Balance)}</p>
+          <p className="text-xs text-muted">{g.Pct}%</p>
         </div>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-sunken">
         <div className="h-full bg-success" style={{ width: `${g.Pct}%` }} />
       </div>
       {g.NeedPerMonth !== null && g.Status === 'ACTIVE' && (
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-muted">
           Save {formatRp(g.NeedPerMonth)}/month to reach it
           {g.Scope === 'JOINT' && ` · your part ${formatRp(g.MyNeedPerMonth)}`}
         </p>
       )}
 
       {g.Holdings.length > 0 && (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted">
           Kept in: {g.Holdings.map((h) => `${h.Wallet}${g.Scope === 'JOINT' ? ` (${h.Owner})` : ''} ${formatRp(h.Amount)}`).join(' · ')}
         </p>
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-        <button type="button" onClick={openHistory} className="text-accent hover:underline">
+        <button type="button" onClick={openHistory} className="text-link hover:underline">
           {sMode === 'history' ? 'Hide history' : 'History'}
         </button>
         {g.CanEdit && g.Status !== 'CANCELLED' && (
           <>
-            <button type="button" onClick={() => setMode('edit')} className="text-accent hover:underline">Edit</button>
+            <button type="button" onClick={() => setMode('edit')} className="text-link hover:underline">Edit</button>
             {g.Status === 'ACTIVE' ? (
-              <button type="button" onClick={() => setStatus('DONE')} className="text-slate-500 hover:underline">Mark done</button>
+              <button type="button" onClick={() => setStatus('DONE')} className="text-muted hover:underline">Mark done</button>
             ) : (
-              <button type="button" onClick={() => setStatus('ACTIVE')} className="text-slate-500 hover:underline">Reactivate</button>
+              <button type="button" onClick={() => setStatus('ACTIVE')} className="text-muted hover:underline">Reactivate</button>
             )}
-            <button type="button" onClick={() => setStatus('CANCELLED')} className="text-slate-500 hover:underline">Cancel goal</button>
+            <button type="button" onClick={() => setStatus('CANCELLED')} className="text-muted hover:underline">Cancel goal</button>
             <span className="ml-auto flex gap-2">
-              <button type="button" onClick={() => setMode('withdraw')} className="rounded-lg border border-slate-300 px-3 py-1 text-slate-700">
+              <button type="button" onClick={() => setMode('withdraw')} className="rounded-lg border border-line-strong px-3 py-1 text-body">
                 Withdraw
               </button>
               <button type="button" onClick={() => setMode('deposit')} className="rounded-lg bg-success px-3 py-1 font-semibold text-white">
@@ -117,7 +117,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         <GoalMoveForm vGoal={g} sDir={sMode} aWallets={vData.Wallets} aCategories={vData.Categories} vOutlook={vData.Outlook} onDone={done} onCancel={() => setMode('')} />
       )}
       {sMode === 'history' && (
-        <ul className="mt-2 space-y-1 border-l-2 border-slate-100 pl-3 text-xs text-slate-600">
+        <ul className="mt-2 space-y-1 border-l-2 border-line pl-3 text-xs text-muted">
           {!aHist && <li>Loading…</li>}
           {aHist?.length === 0 && <li>No deposits yet.</li>}
           {aHist?.map((x) => (

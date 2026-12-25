@@ -12,17 +12,17 @@ import { Collapsible } from '../../shared/Collapsible.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
 
-const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-500'
+const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
-const sCAT = 'sticky left-0 z-10 w-[160px] min-w-[160px] max-w-[160px] bg-white text-left shadow-[inset_-1px_0_0_#e2e8f0]'
+const sCAT = 'sticky left-0 z-10 w-[160px] min-w-[160px] max-w-[160px] bg-panel text-left shadow-[inset_-1px_0_0_var(--c-line)]'
 // Kolom Average menempel di laptop (≥640px); di HP tidak, agar ruang periode cukup
 const sAVG1 = 'sm:sticky sm:left-[160px] sm:z-10 w-[104px] min-w-[104px] max-w-[104px]'
-const sAVG2 = 'sm:sticky sm:left-[264px] sm:z-10 w-[104px] min-w-[104px] max-w-[104px] sm:shadow-[inset_-1px_0_0_#94a3b8]'
-const sHEAD = 'sticky z-20 bg-white'
-const sCORNER = 'sticky left-0 z-30 bg-white text-left shadow-[inset_-1px_0_0_#e2e8f0]'
+const sAVG2 = 'sm:sticky sm:left-[264px] sm:z-10 w-[104px] min-w-[104px] max-w-[104px] sm:shadow-[inset_-1px_0_0_var(--c-line-strong)]'
+const sHEAD = 'sticky z-20 bg-panel'
+const sCORNER = 'sticky left-0 z-30 bg-panel text-left shadow-[inset_-1px_0_0_var(--c-line)]'
 const nRow1 = 'top-0'
 const nRow2 = 'top-[29px]'
-const sSELECT = 'rounded-md border border-slate-300 bg-white px-2 py-1 text-xs'
+const sSELECT = 'rounded-md border border-line-strong bg-panel px-2 py-1 text-xs'
 
 const shortCode = (sCode) =>
   new Date(`${sCode}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })
@@ -47,15 +47,15 @@ function PeriodHead({ p }) {
     <th
       colSpan={2}
       className={`${sTH} ${sHEAD} ${nRow1} border-l text-center ${
-        p.IsCurrent ? 'border-accent text-slate-800' : 'border-slate-100 text-slate-700'
-      } ${p.Kind === 'future' ? 'text-slate-500' : ''}`}
+        p.IsCurrent ? 'border-accent text-ink' : 'border-line text-body'
+      } ${p.Kind === 'future' ? 'text-muted' : ''}`}
       title={sTitle}
     >
       {shortCode(p.Code)}
-      {p.IsCurrent && <span className="ml-1 rounded bg-blue-50 px-1 text-[10px] text-accent">running</span>}
-      {p.Kind === 'future' && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] text-slate-500">plan</span>}
+      {p.IsCurrent && <span className="ml-1 rounded bg-info-soft px-1 text-[10px] text-link">running</span>}
+      {p.Kind === 'future' && <span className="ml-1 rounded bg-sunken px-1 text-[10px] text-muted">plan</span>}
       {p.FitCut != null && (
-        <span className="ml-1 rounded bg-amber-50 px-1 text-[10px] text-warning" title={`Category limits are more than this period's cap: flexible ones cut by ${p.FitCut}%`}>
+        <span className="ml-1 rounded bg-warning-soft px-1 text-[10px] text-warning" title={`Category limits are more than this period's cap: flexible ones cut by ${p.FitCut}%`}>
           −{p.FitCut}%
         </span>
       )}
@@ -64,17 +64,17 @@ function PeriodHead({ p }) {
   )
 }
 
-function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-white' }) {
+function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel' }) {
   return [
     <td
       key="b"
-      className={`${sTD} ${bAvg ? `${sAVG1} ${sBg}` : `border-l ${bCur ? 'border-accent' : 'border-slate-100'}`} ${bFuture ? 'text-slate-600' : 'text-slate-500'}`}
+      className={`${sTD} ${bAvg ? `${sAVG1} ${sBg}` : `border-l ${bCur ? 'border-accent' : 'border-line'}`} ${bFuture ? 'text-muted' : 'text-muted'}`}
     >
       {num(b)}
     </td>,
     <td
       key="a"
-      className={`${sTD} ${bOver ? 'font-semibold text-danger' : 'text-slate-800'} ${bFuture ? 'text-slate-300' : ''} ${bAvg ? `${sAVG2} ${sBg}` : ''}`}
+      className={`${sTD} ${bOver ? 'font-semibold text-danger' : 'text-ink'} ${bFuture ? 'text-faint' : ''} ${bAvg ? `${sAVG2} ${sBg}` : ''}`}
     >
       {bFuture ? '' : num(a)}
       {sExtra}
@@ -84,17 +84,17 @@ function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-white' }) {
 
 function Report({ vData }) {
   const aP = vData.Periods
-  if (aP.length === 0) return <p className="mt-3 text-sm text-slate-500">No periods since go-live yet.</p>
+  if (aP.length === 0) return <p className="mt-3 text-sm text-muted">No periods since go-live yet.</p>
   const S = vData.SumAvg || {}
   return (
-    <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-slate-200">
+    <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-line">
       <table className="w-full text-sm">
         <thead>
           <tr>
-            <th rowSpan={2} className={`${sTH} ${sCORNER} ${nRow1} align-bottom shadow-[inset_-1px_-1px_0_#e2e8f0]`}>
+            <th rowSpan={2} className={`${sTH} ${sCORNER} ${nRow1} align-bottom shadow-[inset_-1px_-1px_0_var(--c-line)]`}>
               Item
             </th>
-            <th colSpan={2} className={`${sTH} ${sHEAD} ${nRow1} text-center text-slate-700 sm:left-[160px] sm:z-30 sm:shadow-[inset_-1px_0_0_#94a3b8]`}>
+            <th colSpan={2} className={`${sTH} ${sHEAD} ${nRow1} text-center text-body sm:left-[160px] sm:z-30 sm:shadow-[inset_-1px_0_0_var(--c-line-strong)]`}>
               Average ({vData.AvgPeriods?.length || 0} periods)
             </th>
             {aP.map((p) => (
@@ -105,28 +105,28 @@ function Report({ vData }) {
             {[{ Code: 'avg' }, ...aP].map((p) => [
               <th
                 key={`${p.Code}b`}
-                className={`${sTH} ${sHEAD} ${nRow2} ${p.Code === 'avg' ? 'sm:left-[160px] sm:z-30' : `border-l ${p.IsCurrent ? 'border-accent' : 'border-slate-100'}`} text-right shadow-[inset_0_-1px_0_#e2e8f0]`}
+                className={`${sTH} ${sHEAD} ${nRow2} ${p.Code === 'avg' ? 'sm:left-[160px] sm:z-30' : `border-l ${p.IsCurrent ? 'border-accent' : 'border-line'}`} text-right shadow-[inset_0_-1px_0_var(--c-line)]`}
               >
                 Budget
               </th>,
               <th
                 key={`${p.Code}a`}
-                className={`${sTH} ${sHEAD} ${nRow2} text-right shadow-[inset_0_-1px_0_#e2e8f0] ${p.Code === 'avg' ? 'sm:left-[264px] sm:z-30 sm:shadow-[inset_-1px_-1px_0_#94a3b8]' : ''}`}
+                className={`${sTH} ${sHEAD} ${nRow2} text-right shadow-[inset_0_-1px_0_var(--c-line)] ${p.Code === 'avg' ? 'sm:left-[264px] sm:z-30 sm:shadow-[inset_-1px_-1px_0_var(--c-line-strong)]' : ''}`}
               >
                 {p.Kind === 'future' ? '' : 'Actual'}
               </th>,
             ])}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 bg-slate-50">
+        <tbody className="divide-y divide-line bg-sunken">
           {aSUM.map(([sKey, sLabel, sNote]) => (
             <tr key={sKey}>
-              <td className={`${sCAT} bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-600`}>
+              <td className={`${sCAT} bg-sunken px-2 py-1.5 text-xs font-semibold text-muted`}>
                 <InfoTip sTitle={sLabel} aLines={sNote.split('. ').map((x) => x.replace(/\.$/, '') + '.')}>
                   {sLabel}
                 </InfoTip>
               </td>
-              <Pair b={S[sKey]?.Budget} a={S[sKey]?.Actual} bAvg sBg="bg-slate-50" />
+              <Pair b={S[sKey]?.Budget} a={S[sKey]?.Actual} bAvg sBg="bg-sunken" />
               {aP.map((p) => {
                 const v = p.Sum[sKey] || { Budget: null, Actual: null }
                 const bOver =
@@ -147,7 +147,7 @@ function Report({ vData }) {
                     bCur={p.IsCurrent}
                     sExtra={
                       sKey === 'Everyday' && p.CapUsedPct !== null ? (
-                        <span className="ml-1 text-xs font-normal text-slate-400">({p.CapUsedPct}%)</span>
+                        <span className="ml-1 text-xs font-normal text-faint">({p.CapUsedPct}%)</span>
                       ) : null
                     }
                   />
@@ -156,10 +156,10 @@ function Report({ vData }) {
             </tr>
           ))}
         </tbody>
-        <tbody className="divide-y divide-slate-100 border-t-2 border-slate-200">
+        <tbody className="divide-y divide-line border-t-2 border-line">
           {vData.Rows.map((r) => (
             <tr key={r.CategoryId}>
-              <td className={`${sCAT} px-2 py-1.5 font-medium text-slate-700`}>
+              <td className={`${sCAT} px-2 py-1.5 font-medium text-body`}>
                 <InfoTip
                   sTitle={`${r.Name} · ${r.Fixed ? 'Fixed (not cut by Fit to cap)' : 'Flexible'}`}
                   aLines={[
@@ -174,7 +174,7 @@ function Report({ vData }) {
                   {r.Name}
                 </InfoTip>
                 {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">too tight</span>}
-                {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-accent">too loose</span>}
+                {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">too loose</span>}
               </td>
               <Pair b={r.AvgBudget} a={r.AvgActual} bAvg />
               {r.Cells.map((c, i) => (
@@ -201,7 +201,7 @@ function Note({ vData }) {
   if (!p) return null
   const bCarried = vData.Periods.some((x) => !x.PlanSaved)
   return (
-    <p className="mt-2 text-xs text-slate-500">
+    <p className="mt-2 text-xs text-muted">
       {p.Start ? `${shortCode(p.Code)} = ${fmtDay(p.Start)} – ${fmtDay(p.End)} · ` : ''}
       <span className="text-danger">Red</span> = over budget · <b>plan</b> = future period (budget only) · Average = last{' '}
       {vData.AvgPeriods?.length ? `${vData.AvgPeriods.length} finished periods (${[...vData.AvgPeriods].reverse().map(shortCode).join(', ')})` : 'finished periods (none yet)'}
@@ -218,10 +218,10 @@ function Note({ vData }) {
 
 // Kapan semua goal / dana darurat tercapai (bagian Anda), dari proyeksi target tabungan
 function GoalLine({ g }) {
-  if (!g) return <p className="mt-1 text-xs text-slate-500">No active savings goals yet: create one in Savings Goals to see when it is reached.</p>
+  if (!g) return <p className="mt-1 text-xs text-muted">No active savings goals yet: create one in Savings Goals to see when it is reached.</p>
   const when = (sCode, bIn) => (sCode ? `${bIn ? '' : 'around '}${shortCode(sCode)}` : 'not reached (savings target is 0)')
   return (
-    <p className="mt-1 text-xs text-slate-600">
+    <p className="mt-1 text-xs text-muted">
       Goals (your part): {formatRp(g.Balance)} of {formatRp(g.Target)} · all reached <b>{when(g.ReachBy, g.ReachInView)}</b>
       {g.EfTarget != null && (
         <>
@@ -229,7 +229,7 @@ function GoalLine({ g }) {
           · emergency fund {formatRp(g.EfBalance)} of {formatRp(g.EfTarget)} → <b>{when(g.EfReachBy, g.EfReachInView)}</b>
         </>
       )}{' '}
-      <span className="text-slate-400">(if every savings target is deposited)</span>
+      <span className="text-faint">(if every savings target is deposited)</span>
     </p>
   )
 }
@@ -263,7 +263,7 @@ function Body({ sOwner }) {
     <>
       {vData && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500">From</span>
+          <span className="text-muted">From</span>
           <select value={sFrom} onChange={(e) => pick('sFrom', e.target.value)} className={sSELECT} aria-label="From period">
             {aOpt.map((o) => (
               <option key={o.Code} value={o.Code}>
@@ -271,7 +271,7 @@ function Body({ sOwner }) {
               </option>
             ))}
           </select>
-          <span className="text-slate-500">To</span>
+          <span className="text-muted">To</span>
           <select value={sTo} onChange={(e) => pick('sTo', e.target.value)} className={sSELECT} aria-label="To period">
             {aOpt.map((o) => (
               <option key={o.Code} value={o.Code}>
@@ -280,14 +280,14 @@ function Body({ sOwner }) {
             ))}
           </select>
           {vRange.sFrom && (
-            <button type="button" onClick={() => setRange({ sFrom: '', sTo: '' })} className="text-accent hover:underline">
+            <button type="button" onClick={() => setRange({ sFrom: '', sTo: '' })} className="text-link hover:underline">
               Reset (now + 11)
             </button>
           )}
         </div>
       )}
       {sError && <p className="mt-3 text-sm text-danger">{sError}</p>}
-      {!vData && !sError && <p className="mt-3 text-sm text-slate-500">Loading…</p>}
+      {!vData && !sError && <p className="mt-3 text-sm text-muted">Loading…</p>}
       {vData && (
         <>
           <Note vData={vData} />

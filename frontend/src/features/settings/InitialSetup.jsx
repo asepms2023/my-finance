@@ -13,16 +13,16 @@ import FinishSetup, { FinishInfo } from './FinishSetup.jsx'
 
 function Step({ nNo, sTitle, bDone, children }) {
   return (
-    <div className="border-l-2 border-slate-200 pb-5 pl-4 last:pb-0">
+    <div className="border-l-2 border-line pb-5 pl-4 last:pb-0">
       <div className="-ml-[1.6rem] flex items-center gap-2">
         <span
           className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-            bDone ? 'bg-success text-white' : 'bg-slate-200 text-slate-600'
+            bDone ? 'bg-success text-white' : 'bg-line-strong text-muted'
           }`}
         >
           {bDone ? '✓' : nNo}
         </span>
-        <h4 className="font-semibold text-slate-800">{sTitle}</h4>
+        <h4 className="font-semibold text-ink">{sTitle}</h4>
       </div>
       <div className="mt-2">{children}</div>
     </div>
@@ -75,7 +75,7 @@ function HistoryForm({ aHistory, onSaved }) {
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
-      <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">
+      <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
         <li>Each period runs from its start date to its end date (not calendar months).</li>
         <li>
           <b>Routine expense excludes installment / PayLater payments</b>. If your Excel total includes them, subtract
@@ -85,9 +85,9 @@ function HistoryForm({ aHistory, onSaved }) {
         <li>Leave all three fields of a period empty to remove its summary (empty is not the same as 0).</li>
       </ul>
       {aHistory.map((h) => (
-        <fieldset key={h.Code} disabled={!h.Editable} className="rounded-xl border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-semibold text-primary">
-            {h.Label} <span className="font-normal text-slate-500">({h.Start} → {h.End})</span>
+        <fieldset key={h.Code} disabled={!h.Editable} className="rounded-xl border border-line p-3">
+          <legend className="px-1 text-sm font-semibold text-heading">
+            {h.Label} <span className="font-normal text-muted">({h.Start} → {h.End})</span>
             {h.PartnerFilled && <span className="ml-2 text-xs font-normal text-success">partner filled ✓</span>}
           </legend>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -126,7 +126,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
     apiFetch('/setup').then(setSetup).catch(() => {})
   }, [nVersion, nLocal])
 
-  if (!vSetup) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vSetup) return <p className="text-sm text-muted">Loading…</p>
 
   const bHistoryDone = vSetup.History.length > 0 && vSetup.History.every((h) => h.Mine)
 
@@ -134,7 +134,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
   if (bSummaryOnly) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Go-live <b>{vSetup.GoLive}</b>. These rough totals of the periods before go-live are{' '}
           {bUseHistory ? (
             <b>used in averages</b>
@@ -164,9 +164,9 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
       t: 'Wallets & opening balances',
       d: vSetup.Wallets.Mine > 0,
       c: !vSetup.GoLive ? (
-        <p className="text-sm text-slate-500">Set the go-live date first.</p>
+        <p className="text-sm text-muted">Set the go-live date first.</p>
       ) : (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           You have <b>{vSetup.Wallets.Mine}</b> wallet(s)
           {vSetup.PartnerName && (
             <>
@@ -174,7 +174,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
             </>
           )}
           . Enter the real balance of every bank account, e-wallet, cash and credit card on {vSetup.GoLive}.{' '}
-          <Link to="/wallets" className="font-semibold text-accent hover:underline">
+          <Link to="/wallets" className="font-semibold text-link hover:underline">
             Open Wallets →
           </Link>
         </p>
@@ -185,7 +185,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
       t: 'Summary of the 3 periods before go-live',
       d: bHistoryDone,
       c: !vSetup.GoLive ? (
-        <p className="text-sm text-slate-500">Set the go-live date first.</p>
+        <p className="text-sm text-muted">Set the go-live date first.</p>
       ) : (
         <HistoryForm
           key={`${vSetup.GoLive}-${nLocal}`}
@@ -202,12 +202,12 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
       t: 'Installments already running',
       d: vSetup.Installments?.Mine > 0,
       c: !vSetup.GoLive ? (
-        <p className="text-sm text-slate-500">Set the go-live date first.</p>
+        <p className="text-sm text-muted">Set the go-live date first.</p>
       ) : (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           You have <b>{vSetup.Installments?.Mine ?? 0}</b> installment(s). Add every PayLater / loan / card installment that
           is still running, with its original first due month; bills before go-live are marked as paid automatically.{' '}
-          <Link to="/installments" className="font-semibold text-accent hover:underline">
+          <Link to="/installments" className="font-semibold text-link hover:underline">
             Open Installments →
           </Link>
         </p>
@@ -218,10 +218,10 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
       t: 'Savings goals already running (optional)',
       d: vSetup.Goals?.Mine > 0,
       c: (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           You have <b>{vSetup.Goals?.Mine ?? 0}</b> goal(s) (personal + joint). When creating a goal before Finish Setup,
           fill “Balance already saved before go-live”; it is recorded as history and does not reduce any wallet.{' '}
-          <Link to="/savings" className="font-semibold text-accent hover:underline">
+          <Link to="/savings" className="font-semibold text-link hover:underline">
             Open Savings Goals →
           </Link>
         </p>
@@ -244,7 +244,7 @@ function StepList({ aSteps, vSetup, onDone }) {
         ))}
       </div>
       {footer}
-      <div className="mt-4 rounded-xl bg-surface p-3">
+      <div className="mt-4 rounded-xl bg-sunken p-3">
         <FinishSetup vSetup={vSetup} onDone={onDone} />
       </div>
     </div>

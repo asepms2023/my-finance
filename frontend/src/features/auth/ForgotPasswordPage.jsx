@@ -106,7 +106,7 @@ export default function ForgotPasswordPage() {
             type="button"
             onClick={sendCode}
             disabled={nResend > 0 || bBusy}
-            className="w-full text-center text-sm text-accent hover:underline disabled:text-slate-400 disabled:no-underline"
+            className="w-full text-center text-sm text-link hover:underline disabled:text-faint disabled:no-underline"
           >
             {nResend > 0 ? `Resend code in ${nResend}s` : 'Resend code'}
           </button>
@@ -139,11 +139,11 @@ export default function ForgotPasswordPage() {
           <PrimaryButton bBusy={bBusy} disabled={!isPasswordValid(sNew) || sNew !== sConfirm}>
             Save new password
           </PrimaryButton>
-          <p className="text-center text-xs text-slate-500">You have 5 minutes to set the new password.</p>
+          <p className="text-center text-xs text-muted">You have 5 minutes to set the new password.</p>
         </form>
       )}
 
-      <Link to="/login" className="mt-4 block text-center text-sm text-slate-500 hover:underline">
+      <Link to="/login" className="mt-4 block text-center text-sm text-muted hover:underline">
         Back to sign in
       </Link>
     </AuthCard>

@@ -11,8 +11,8 @@ import { createPortal } from 'react-dom'
 import { groupRp, parseRp } from '../../shared/money.js'
 import { isColActive } from './txnColumns.js'
 
-const sBTN = 'rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold hover:bg-slate-100'
-const sINPUT = 'w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm'
+const sBTN = 'rounded-md border border-line-strong px-2 py-1 text-xs font-semibold hover:bg-sunken'
+const sINPUT = 'w-full rounded-md border border-line-strong px-2 py-1.5 text-sm'
 const nMENU_W = 260
 
 function SortButtons({ vCol, vSort, onSort }) {
@@ -22,7 +22,7 @@ function SortButtons({ vCol, vSort, onSort }) {
     ['desc', bNum ? (vCol.sKey === 'date' ? 'Newest → oldest' : 'Largest → smallest') : 'Sort Z → A'],
   ]
   return (
-    <div className="space-y-1 border-b border-slate-100 pb-2">
+    <div className="space-y-1 border-b border-line pb-2">
       {aOpts.map(([sDir, sLabel]) => {
         const bOn = vSort?.sKey === vCol.sKey && vSort.sDir === sDir
         return (
@@ -30,7 +30,7 @@ function SortButtons({ vCol, vSort, onSort }) {
             key={sDir}
             type="button"
             onClick={() => onSort(bOn ? null : { sKey: vCol.sKey, sDir })}
-            className={`block w-full rounded-md px-2 py-1 text-left text-sm ${bOn ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`block w-full rounded-md px-2 py-1 text-left text-sm ${bOn ? 'bg-strong text-on-strong' : 'hover:bg-sunken'}`}
           >
             {sDir === 'asc' ? '↑' : '↓'} {sLabel}
           </button>
@@ -60,7 +60,7 @@ function ListBody({ aValues, aDraft, setDraft }) {
         aria-label="Search values"
         className={sINPUT}
       />
-      <div className="max-h-52 min-h-0 flex-1 overflow-y-auto rounded-md border border-slate-200 p-1 text-sm">
+      <div className="max-h-52 min-h-0 flex-1 overflow-y-auto rounded-md border border-line p-1 text-sm">
         <label className="flex items-center gap-2 px-1 py-0.5 font-semibold">
           <input type="checkbox" checked={bAll && aVisible.length > 0} onChange={toggleAll} />
           (Select all)
@@ -71,7 +71,7 @@ function ListBody({ aValues, aDraft, setDraft }) {
             <span className="truncate">{sLabel}</span>
           </label>
         ))}
-        {aVisible.length === 0 && <p className="px-1 py-0.5 text-slate-500">No match</p>}
+        {aVisible.length === 0 && <p className="px-1 py-0.5 text-muted">No match</p>}
       </div>
     </div>
   )
@@ -166,8 +166,8 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
         aria-haspopup="dialog"
         aria-expanded={Boolean(vPos)}
         title={`Filter ${vCol.sLabel}`}
-        className={`inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase hover:bg-slate-100 ${
-          bActive || bSorted ? 'text-accent' : ''
+        className={`inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase hover:bg-sunken ${
+          bActive || bSorted ? 'text-link' : ''
         }`}
       >
         {vCol.sLabel}
@@ -189,7 +189,7 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
               width: nMENU_W,
               maxHeight: vPos.nMaxH,
             }}
-            className="z-[60] flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 text-left font-normal tracking-normal text-slate-700 normal-case shadow-lg"
+            className="z-[60] flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 text-left font-normal tracking-normal text-body normal-case shadow-lg"
           >
             <div className="shrink-0">
               <SortButtons vCol={vCol} vSort={vSort} onSort={(v) => (onSort(v), close())} />
@@ -214,12 +214,12 @@ export default function ColumnFilterMenu({ vCol, vFilter, vSort, aValues, onAppl
                 {numInput('sMax', 'Max (Rp)')}
               </div>
             )}
-            <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-2">
+            <div className="flex shrink-0 items-center gap-2 border-t border-line pt-2">
               {bActive && (
                 <button
                   type="button"
                   onClick={() => (onApply(null), close())}
-                  className="text-xs font-semibold text-accent hover:underline"
+                  className="text-xs font-semibold text-link hover:underline"
                 >
                   Clear
                 </button>

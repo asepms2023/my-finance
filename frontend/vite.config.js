@@ -20,9 +20,9 @@ export default defineConfig({
       manifest: {
         name: 'myfinaa',
         short_name: 'myfinaa',
-        description: 'Couple & Personal Wealth Tracker',
-        theme_color: '#1E3A5F',
-        background_color: '#F1F5F9',
+        description: 'Every Rupiah, In Sync.',
+        theme_color: '#0f172a',
+        background_color: '#f4f6f9',
         display: 'standalone',
         start_url: '/',
         icons: [

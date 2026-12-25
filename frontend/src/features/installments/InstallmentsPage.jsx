@@ -16,12 +16,12 @@ import BillRow from './BillRow.jsx'
 import ContractCard from './ContractCard.jsx'
 import ContractForm from './ContractForm.jsx'
 
-function Card({ sLabel, sValue, sCls = 'text-primary', sHint }) {
+function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">{sLabel}</p>
+    <div className="card p-4">
+      <p className="text-xs text-muted">{sLabel}</p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{sValue}</p>
-      {sHint && <p className="text-xs text-slate-400">{sHint}</p>}
+      {sHint && <p className="text-xs text-faint">{sHint}</p>}
     </div>
   )
 }
@@ -52,7 +52,7 @@ export default function InstallmentsPage() {
   useFocusTarget(Boolean(vBills && vContracts && vOptions))
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vBills || !vContracts || !vOptions) return <p className="text-sm text-muted">Loading…</p>
 
   const bMine = vBills.Owner === 'me'
   // Filter: cari provider + status tagihan
@@ -80,7 +80,7 @@ export default function InstallmentsPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
+        <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
           {[
             ['bills', 'Bills'],
             ['contracts', 'Contracts'],
@@ -89,14 +89,14 @@ export default function InstallmentsPage() {
               key={k}
               type="button"
               onClick={() => setTab(k)}
-              className={`px-4 py-2 ${sTab === k ? 'bg-accent text-white' : 'bg-white text-slate-600'}`}
+              className={`px-4 py-2 ${sTab === k ? 'bg-accent text-white' : 'bg-panel text-muted'}`}
             >
               {s}
             </button>
           ))}
         </div>
         {vBills.PartnerName && (
-          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm">
+          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm">
             {[
               ['me', 'Me'],
               ['partner', vBills.PartnerName],
@@ -105,7 +105,7 @@ export default function InstallmentsPage() {
                 key={k}
                 type="button"
                 onClick={() => (setOwner(k), setAdding(false))}
-                className={`px-3 py-2 ${sOwner === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}
+                className={`px-3 py-2 ${sOwner === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}
               >
                 {s}
               </button>
@@ -114,7 +114,7 @@ export default function InstallmentsPage() {
         )}
         {sTab === 'bills' && <PeriodSelect aPeriods={vBills.Periods} sValue={vBills.Period} onChange={setPeriod} />}
         {sTab === 'contracts' && (
-          <label className="flex items-center gap-1 text-sm text-slate-600">
+          <label className="flex items-center gap-1 text-sm text-muted">
             <input type="checkbox" checked={bClosed} onChange={(e) => setClosed(e.target.checked)} /> Show closed
           </label>
         )}
@@ -131,7 +131,7 @@ export default function InstallmentsPage() {
         <Card
           sLabel="Overdue / due ≤3 days"
           sValue={`${vS.Overdue} / ${vS.DueSoon}`}
-          sCls={vS.Overdue > 0 ? 'text-danger' : 'text-primary'}
+          sCls={vS.Overdue > 0 ? 'text-danger' : 'text-heading'}
         />
       </div>
 
@@ -141,7 +141,7 @@ export default function InstallmentsPage() {
           sSub={`${vBills.Bills.length} bill(s)`}
           bForceOpen={bFocus}
         >
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Confirm sets this month&apos;s amount (counted as expense). Pay takes money from your wallet. Unpaid bills from
             earlier periods stay here until paid.
           </p>
@@ -168,14 +168,14 @@ export default function InstallmentsPage() {
               ]}
             />
           )}
-          {vBills.Bills.length > 0 && aBills.length === 0 && <p className="mt-3 text-sm text-slate-500">No bills match the filter.</p>}
+          {vBills.Bills.length > 0 && aBills.length === 0 && <p className="mt-3 text-sm text-muted">No bills match the filter.</p>}
           <PagedList
             aItems={aBills}
             sTag="ul"
             sEmpty="No bills in this period."
             sResetKey={`${sOwner}-${vBills.Period}`}
             bStartAll={bFocus}
-            className="mt-2 divide-y divide-slate-100"
+            className="mt-2 divide-y divide-line"
             renderItem={(b) => <BillRow key={b.ScheduleId} vBill={b} aWallets={vOptions.Wallets} onChanged={load} />}
           />
         </Collapsible>
@@ -196,14 +196,14 @@ export default function InstallmentsPage() {
             )
           }
         >
-          <p className="mb-3 text-xs text-slate-500">
+          <p className="mb-3 text-xs text-muted">
             PayLater, loans and card installments. Normal credit card spending is recorded as expenses from the credit card
             wallet, not here.
           </p>
           {bAdding && (
             <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />
           )}
-          {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-slate-500">No installments.</p>}
+          {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-muted">No installments.</p>}
           {vContracts.Contracts.length > 0 && (
             <FilterBar
               sText={sText}

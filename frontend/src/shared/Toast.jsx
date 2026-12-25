@@ -27,9 +27,9 @@ export function ToastProvider({ children }) {
   )
 
   const vStyle = {
-    success: 'border-success bg-emerald-50 text-success',
-    error: 'border-danger bg-red-50 text-danger',
-    info: 'border-accent bg-blue-50 text-accent',
+    success: 'border-success bg-success-soft text-success',
+    error: 'border-danger bg-danger-soft text-danger',
+    info: 'border-accent bg-info-soft text-link',
   }
   const vIcon = { success: '✓', error: '✕', info: 'i' }
 

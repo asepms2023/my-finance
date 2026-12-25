@@ -8,10 +8,10 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
 function DiffBadge({ r }) {
-  if (r.Status === 'NOT_CHECKED') return <span className="text-xs text-slate-400">not checked</span>
-  if (r.Status === 'MATCH') return <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-success">✓ matches</span>
+  if (r.Status === 'NOT_CHECKED') return <span className="text-xs text-faint">not checked</span>
+  if (r.Status === 'MATCH') return <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">✓ matches</span>
   return (
-    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-warning">
+    <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
       real is {formatRp(Math.abs(r.Diff))} {r.Diff > 0 ? 'more' : 'less'}
     </span>
   )
@@ -44,19 +44,19 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Open your bank / e-wallet app and type the balance you see <b>right now</b>. If it doesn&apos;t match, a
-        transaction is probably missing — <Link to="/transactions" className="text-accent">record it</Link> and the
+        transaction is probably missing — <Link to="/transactions" className="text-link">record it</Link> and the
         difference updates by itself.
       </p>
-      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+      <div className="divide-y divide-line rounded-xl border border-line">
         {aMine.map((r) => (
           <div key={r.WalletId} className="grid grid-cols-1 items-center gap-2 p-3 sm:grid-cols-[1fr_10rem_12rem]">
             <div>
-              <p className="font-medium text-slate-800">
-                {r.Wallet} <span className="text-xs font-normal text-slate-400">{r.Type.toLowerCase()}</span>
+              <p className="font-medium text-ink">
+                {r.Wallet} <span className="text-xs font-normal text-faint">{r.Type.toLowerCase()}</span>
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 In app: {formatRp(r.App)}
                 {r.Real != null && ` · you entered ${formatRp(r.Real)}`}
               </p>
@@ -83,11 +83,11 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
         </button>
       )}
       {aOther.length > 0 && (
-        <div className="rounded-xl bg-surface p-3 text-sm">
-          <p className="mb-1 text-xs font-semibold text-slate-500">{aOther[0].Owner}&apos;s wallets (checked by {aOther[0].Owner})</p>
+        <div className="rounded-xl bg-sunken p-3 text-sm">
+          <p className="mb-1 text-xs font-semibold text-muted">{aOther[0].Owner}&apos;s wallets (checked by {aOther[0].Owner})</p>
           {aOther.map((r) => (
             <p key={r.WalletId} className="flex items-center gap-2 py-0.5">
-              <span className="flex-1 text-slate-600">{r.Wallet}</span>
+              <span className="flex-1 text-muted">{r.Wallet}</span>
               <DiffBadge r={r} />
             </p>
           ))}

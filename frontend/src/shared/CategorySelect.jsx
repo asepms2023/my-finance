@@ -10,11 +10,11 @@ export default function CategorySelect({ aCategories, sValue, onChange, sLabel =
   )
   return (
     <label className={`block ${sCls}`}>
-      <span className="text-sm font-medium text-slate-700">{sLabel}</span>
+      <span className="text-sm font-medium text-body">{sLabel}</span>
       <select
         value={sValue}
         onChange={onChange}
-        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+        className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
       >
         <option value="" disabled>
           Choose…

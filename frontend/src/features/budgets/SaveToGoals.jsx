@@ -10,7 +10,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 
 const sPCT_KEY = 'myf-urgent-pct'
-const sINPUT = 'rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm'
+const sINPUT = 'rounded-lg border border-line-strong bg-panel px-2 py-2 text-sm'
 
 function readPct() {
   try {
@@ -81,9 +81,9 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
 
   if (nAmount <= 0) return null
   if (sError) return <p className="text-sm text-danger">{sError}</p>
-  if (!vData) return <p className="text-sm text-slate-500">Working out the split…</p>
+  if (!vData) return <p className="text-sm text-muted">Working out the split…</p>
   if (vData.Rows.length === 0)
-    return <p className="text-sm text-slate-500">No active goals to fill. Add one in Savings Goals first.</p>
+    return <p className="text-sm text-muted">No active goals to fill. Add one in Savings Goals first.</p>
 
   // dompet penyimpan: pilihan user, atau default dompet non-tunai lain selain dompet asal
   const aOther = vData.Wallets.filter((w) => String(w.WalletId) !== sFrom)
@@ -103,7 +103,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
   return (
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-slate-700">Urgent goals get</span>
+        <span className="text-body">Urgent goals get</span>
         <input
           type="number"
           min={0}
@@ -113,15 +113,15 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
           className={`${sINPUT} w-20 text-right`}
           aria-label="Urgent goals percent"
         />
-        <span className="text-slate-500">% · the rest goes to goals without a deadline</span>
+        <span className="text-muted">% · the rest goes to goals without a deadline</span>
       </label>
 
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+      <ul className="divide-y divide-line rounded-xl border border-line">
         {vData.Rows.map((r) => (
           <li key={r.GoalId} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-700">{r.Name}</p>
-              <p className="text-xs text-slate-500">
+              <p className="truncate text-sm font-medium text-body">{r.Name}</p>
+              <p className="text-xs text-muted">
                 {r.Group === 'urgent' ? (
                   <span className="text-warning">{r.Emergency && !r.Deadline ? 'Emergency fund' : `Due ${r.Deadline}`}</span>
                 ) : (
@@ -137,7 +137,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
         ))}
       </ul>
 
-      <p className={`text-sm ${bOver ? 'text-danger' : 'text-slate-600'}`}>
+      <p className={`text-sm ${bOver ? 'text-danger' : 'text-muted'}`}>
         Total {formatRp(nTotal)} of {formatRp(nAmount)}
         {nTotal < nAmount && ` · ${formatRp(nAmount - nTotal)} stays in your wallet`}
         {bOver && ' · more than the amount to save'}
@@ -145,7 +145,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
 
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
-          <span className="text-slate-700">Take from</span>
+          <span className="text-body">Take from</span>
           <select value={sFrom} onChange={(e) => setFrom(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
             {vData.Wallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
@@ -155,7 +155,7 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
           </select>
         </label>
         <label className="text-sm">
-          <span className="text-slate-700">Keep the savings in</span>
+          <span className="text-body">Keep the savings in</span>
           <select value={sKeep} onChange={(e) => setTo(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
             {aOther.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>

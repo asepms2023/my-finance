@@ -15,12 +15,12 @@ import WhatIf from './WhatIf.jsx'
 
 const vSAVE_FROM = { plan: 'from your plan', 'current plan': "this period's plan", '60% of what is left after installments': '60% of what is left after installments (no plan yet)' }
 
-function Card({ sLabel, nValue, sHint, sCls = 'text-primary' }) {
+function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">{sLabel}</p>
+    <div className="card p-4">
+      <p className="text-xs text-muted">{sLabel}</p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{fmt(nValue)}</p>
-      {sHint && <p className="text-xs text-slate-500">{sHint}</p>}
+      {sHint && <p className="text-xs text-muted">{sHint}</p>}
     </div>
   )
 }
@@ -31,27 +31,27 @@ function TimelineTable({ aRows }) {
   return (
     <>
       {/* HP: satu kartu per periode (6 kolom tidak muat di layar sempit) */}
-      <ul className="divide-y divide-slate-100 sm:hidden">
+      <ul className="divide-y divide-line sm:hidden">
         {aPage.map((r) => (
           <li key={r.Period} className="py-2.5 text-sm">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-medium text-slate-700">{r.Label}</span>
-              <span className={`shrink-0 font-semibold tabular-nums ${r.SafeLimit > 0 ? 'text-accent' : 'text-danger'}`}>
-                <span className="mr-1 text-[11px] font-normal text-slate-500">Safe limit</span>
+              <span className="font-medium text-body">{r.Label}</span>
+              <span className={`shrink-0 font-semibold tabular-nums ${r.SafeLimit > 0 ? 'text-link' : 'text-danger'}`}>
+                <span className="mr-1 text-[11px] font-normal text-muted">Safe limit</span>
                 {fmt(r.SafeLimit)}
               </span>
             </div>
             <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
               <span>
-                <span className="block text-slate-500">Savings{r.ReserveFrom === 'goals' ? ' (goals)' : ''}</span>
+                <span className="block text-muted">Savings{r.ReserveFrom === 'goals' ? ' (goals)' : ''}</span>
                 {fmt(r.Reserve)}
               </span>
               <span>
-                <span className="block text-slate-500">Installments</span>
+                <span className="block text-muted">Installments</span>
                 {fmt(r.DebtPlan)}
               </span>
               <span>
-                <span className="block text-slate-500">Debt ceiling</span>
+                <span className="block text-muted">Debt ceiling</span>
                 {fmt(r.Ceiling)}
               </span>
             </div>
@@ -61,7 +61,7 @@ function TimelineTable({ aRows }) {
       </ul>
       <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
-          <thead className="text-xs text-slate-500">
+          <thead className="text-xs text-muted">
             <tr>
               <th className="py-1 text-left font-normal">Period</th>
               <th className="text-right font-normal">Savings</th>
@@ -71,7 +71,7 @@ function TimelineTable({ aRows }) {
               <th className="pl-3 text-left font-normal">Paid off</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {aPage.map((r) => (
               <tr key={r.Period}>
                 <td className="py-2">{r.Label}</td>
@@ -81,7 +81,7 @@ function TimelineTable({ aRows }) {
                 </td>
                 <td className="text-right whitespace-nowrap">{fmt(r.DebtPlan)}</td>
                 <td className="text-right whitespace-nowrap">{fmt(r.Ceiling)}</td>
-                <td className={`text-right font-semibold ${r.SafeLimit > 0 ? 'text-accent' : 'text-danger'}`}>{fmt(r.SafeLimit)}</td>
+                <td className={`text-right font-semibold ${r.SafeLimit > 0 ? 'text-link' : 'text-danger'}`}>{fmt(r.SafeLimit)}</td>
                 <td className="pl-3 text-xs text-success">{r.Ending.length ? `✓ ${r.Ending.join(', ')}` : ''}</td>
               </tr>
             ))}
@@ -99,13 +99,13 @@ export default function AdvisorPage() {
   useEffect(() => {
     apiFetch('/advisor').then(setData).catch((e) => setError(e.message))
   }, [])
-  if (sError) return <p className="rounded-xl bg-red-50 p-4 text-sm text-danger">{sError}</p>
-  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
+  if (!vData) return <p className="text-sm text-muted">Loading…</p>
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       {!vData.HasData ? (
-        <p className="rounded-xl bg-amber-50 p-4 text-sm text-warning">
+        <p className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
           Not enough data yet. Fill in the 3 periods before go-live in{' '}
           <Link to="/settings" className="underline">
             Initial Setup
@@ -114,9 +114,9 @@ export default function AdvisorPage() {
         </p>
       ) : (
         <>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Based on the average of {vData.Count} complete period{vData.Count > 1 ? 's' : ''} ({vData.Periods.join('; ')})
-            {vData.Limited && <span className="ml-1 rounded bg-amber-50 px-1 text-warning">Limited data</span>}
+            {vData.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">Limited data</span>}
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Card
@@ -145,9 +145,9 @@ export default function AdvisorPage() {
               sLabel="Safe limit this period"
               nValue={vData.SafeLimitNow}
               sHint="room for a NEW installment"
-              sCls={vData.SafeLimitNow > 0 ? 'text-accent' : 'text-danger'}
+              sCls={vData.SafeLimitNow > 0 ? 'text-link' : 'text-danger'}
             />
-            <Card sLabel="Best in 6 periods" nValue={vData.Best?.SafeLimit} sHint={vData.Best?.Label} sCls="text-accent" />
+            <Card sLabel="Best in 6 periods" nValue={vData.Best?.SafeLimit} sHint={vData.Best?.Label} sCls="text-link" />
           </div>
         </>
       )}
@@ -157,19 +157,19 @@ export default function AdvisorPage() {
 
       {vData.HasData && (
         <Collapsible sTitle="Forward timeline" sSub={`${vData.Timeline.length} periods ahead · safe limit now ${fmt(vData.Timeline[0]?.SafeLimit)}`}>
-          <p className="mb-2 text-xs text-slate-500">
+          <p className="mb-2 text-xs text-muted">
             Per period: <b>Savings</b> set aside first · <b>Installments</b> you already have · <b>Debt ceiling</b> = avg surplus −
             savings (the most installments you can afford) · <b>Safe limit</b> = debt ceiling − existing installments (room for a new one).
           </p>
           {vData.Timeline.some((r) => r.DebtPlan > r.Ceiling) && (
-            <p className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-danger">
+            <p className="mb-2 rounded-lg bg-danger-soft p-2 text-xs text-danger">
               Your existing installments are already above the debt ceiling in some periods (e.g. {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).DebtPlan)} vs{' '}
               {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).Ceiling)}). Based on your average, income does not cover routine spending +
               savings + these installments, so there is no room for a new one until some are paid off or spending goes down.
             </p>
           )}
           <TimelineTable aRows={vData.Timeline} />
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-muted">
             Safe limit = surplus − savings (target or what your goals need, whichever is higher) − existing installments
             {vData.Timeline[0]?.Penalty > 0 ? ' − overspending last period' : ''}. Goals stop counting after their deadline.
           </p>

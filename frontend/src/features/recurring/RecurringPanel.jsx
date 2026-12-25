@@ -18,7 +18,7 @@ export default function RecurringPanel({ onChanged }) {
 
   useEffect(load, [load])
 
-  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">Loading…</p>
 
   const saved = () => {
     setEdit(null)
@@ -37,9 +37,9 @@ export default function RecurringPanel({ onChanged }) {
   }
 
   return (
-    <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+    <section className="card space-y-3 p-5">
       <div className="flex items-center gap-3">
-        <h3 className="text-base font-semibold text-primary">Recurring items</h3>
+        <h3 className="text-base font-semibold text-heading">Recurring items</h3>
         {vEdit === null && vData.Options.MyWallets.length > 0 && (
           <button
             type="button"
@@ -50,14 +50,14 @@ export default function RecurringPanel({ onChanged }) {
           </button>
         )}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Every period, each active item appears in “To confirm”. Changes apply from the next period.
       </p>
       {vEdit === 'new' && <RecurringForm vOptions={vData.Options} onSaved={saved} onCancel={() => setEdit(null)} />}
       {vData.Templates.length === 0 && vEdit === null && (
-        <p className="text-sm text-slate-500">No recurring items yet (e.g. salary, electricity, internet).</p>
+        <p className="text-sm text-muted">No recurring items yet (e.g. salary, electricity, internet).</p>
       )}
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-line">
         {vData.Templates.map((t) =>
           vEdit?.RecurringId === t.RecurringId ? (
             <li key={t.RecurringId} className="py-3">
@@ -66,25 +66,25 @@ export default function RecurringPanel({ onChanged }) {
           ) : (
             <li key={t.RecurringId} id={`recur-${t.RecurringId}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${t.Active ? '' : 'opacity-50'}`}>
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-slate-800">
+                <p className="font-medium text-ink">
                   {t.Name}
-                  {!t.Active && <span className="ml-2 text-xs text-slate-500">(stopped)</span>}
+                  {!t.Active && <span className="ml-2 text-xs text-muted">(stopped)</span>}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   {t.Type === 'TRANSFER' ? `Transfer ${t.Wallet} → ${t.ToWallet}` : `${t.Type.toLowerCase()} · ${t.Wallet}`} ·
                   every day {t.DayOfMonth}
                   {t.Mode === 'ADJUSTMENT' && ' · amount varies'}
                   {t.EndDate && ` · until ${t.EndDate}`}
                 </p>
               </div>
-              <span className="font-semibold text-slate-800">{formatRp(t.Amount)}</span>
+              <span className="font-semibold text-ink">{formatRp(t.Amount)}</span>
               <div className="flex w-full justify-end gap-3 text-sm sm:w-auto">
                 {t.Active && (
-                  <button type="button" onClick={() => setEdit(t)} className="text-accent hover:underline">
+                  <button type="button" onClick={() => setEdit(t)} className="text-link hover:underline">
                     Edit
                   </button>
                 )}
-                <button type="button" onClick={() => toggle(t)} className="text-slate-500 hover:underline">
+                <button type="button" onClick={() => toggle(t)} className="text-muted hover:underline">
                   {t.Active ? 'Stop' : 'Resume'}
                 </button>
               </div>

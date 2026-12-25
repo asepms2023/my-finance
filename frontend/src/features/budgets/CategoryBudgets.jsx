@@ -32,27 +32,27 @@ function CategoryRow({ r, sValue, bEdit, onChange }) {
   return (
     <div className="py-1.5">
       <div className="grid grid-cols-[1fr_8.5rem] items-center gap-x-3">
-        <span className="text-sm break-words text-slate-700">
+        <span className="text-sm break-words text-body">
           <InfoTip sTitle={r.Name} aLines={hint(r)}>
             {r.Name}
           </InfoTip>
           {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">too tight</span>}
-          {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-accent">too loose</span>}
+          {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">too loose</span>}
         </span>
         <MoneyInput sValue={sValue} disabled={!bEdit} onChange={onChange} placeholder="no limit" aria-label={`${r.Name} budget`} />
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken">
         {nB > 0 && <div className={`h-full ${bOver ? 'bg-danger' : nPct > 80 ? 'bg-warning' : 'bg-success'}`} style={{ width: `${nPct}%` }} />}
       </div>
       <div className="mt-0.5 flex flex-wrap justify-between gap-x-2 text-[11px]">
-        <span className={bOver ? 'text-danger' : 'text-slate-500'}>
+        <span className={bOver ? 'text-danger' : 'text-muted'}>
           {formatRp(r.Spent)}
           {nB > 0 && (bOver ? ` · over ${formatRp(r.Spent - nB)}` : ` · ${formatRp(nB - r.Spent)} left`)}
         </span>
         {bShowSug && (
-          <span className="text-slate-500">
+          <span className="text-muted">
             Suggested {formatRp(r.Suggest)}{' '}
-            <button type="button" onClick={() => onChange(String(r.Suggest))} className="font-semibold text-accent hover:underline">
+            <button type="button" onClick={() => onChange(String(r.Suggest))} className="font-semibold text-link hover:underline">
               Use
             </button>
           </span>
@@ -135,7 +135,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
       sSub={`optional · ${nWithBudget ? `${nWithBudget} set · ${formatRp(nTotal)} of ${formatRp(nCap)}` : 'split the Expense Cap by category'}`}
     >
       <form onSubmit={submit} noValidate className="space-y-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           Only for watching where money goes; nothing is blocked. Total must stay within the cap
           {nGap < 0 ? (
             <b className="text-danger"> · over by {formatRp(-nGap)}</b>
@@ -147,7 +147,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
         {bEdit && (
           <div className="flex flex-wrap gap-3 text-xs">
             {aCats.some((r) => r.Suggest != null && Number(r.Suggest) > 0) && (
-              <button type="button" onClick={useAll} className="font-semibold text-accent hover:underline" title="Fill every category with its suggestion (average of the last 3 finished periods, without one-off). Nothing is saved until you press Save.">
+              <button type="button" onClick={useAll} className="font-semibold text-link hover:underline" title="Fill every category with its suggestion (average of the last 3 finished periods, without one-off). Nothing is saved until you press Save.">
                 Use all suggestions
               </button>
             )}
@@ -158,7 +158,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
             )}
           </div>
         )}
-        {aShown.length === 0 && <p className="text-sm text-slate-500">No spending yet this period.</p>}
+        {aShown.length === 0 && <p className="text-sm text-muted">No spending yet this period.</p>}
         <PagedList
           aItems={aShown}
           nStartAt={nLastAdded}
@@ -172,7 +172,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
               <select
                 value=""
                 onChange={(e) => setExtra((a) => [...a, Number(e.target.value)])}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
+                className="rounded-lg border border-line-strong bg-panel px-2 py-2 text-sm"
               >
                 <option value="" disabled>+ Add a category…</option>
                 {aHidden.map((r) => (

@@ -27,8 +27,8 @@ function TxnList({ aItems, sResetKey, renderRow }) {
     <>
       {aGroups.map((g) => (
         <div key={g.sDate} className="mt-3">
-          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{fmtDate(g.sDate, true)}</p>
-          <ul className="divide-y divide-slate-100">{g.aItems.map(renderRow)}</ul>
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">{fmtDate(g.sDate, true)}</p>
+          <ul className="divide-y divide-line">{g.aItems.map(renderRow)}</ul>
         </div>
       ))}
       {footer}
@@ -49,7 +49,7 @@ function readView() {
 function ViewToggle({ sView, onChange }) {
   return (
     <div className="mt-3 flex items-center justify-end gap-1 text-xs" role="group" aria-label="View">
-      <span className="mr-1 text-slate-500">View</span>
+      <span className="mr-1 text-muted">View</span>
       {[
         ['list', 'List'],
         ['table', 'Table'],
@@ -60,7 +60,7 @@ function ViewToggle({ sView, onChange }) {
           onClick={() => onChange(k)}
           aria-pressed={sView === k}
           className={`rounded-md border px-2.5 py-1 font-semibold ${
-            sView === k ? 'border-primary bg-primary text-white' : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+            sView === k ? 'border-strong bg-strong text-on-strong' : 'border-line-strong text-muted hover:bg-sunken'
           }`}
         >
           {sLabel}
@@ -107,22 +107,22 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
                   <Link
                     to={v.Link.Path}
                     title={v.Link.Label}
-                    className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-accent hover:underline"
+                    className="rounded-full bg-info-soft px-2 py-0.5 text-xs text-link hover:underline"
                   >
                     {v.Source === 'PARTNERTRF' ? '⇄' : '🔒'} {vSOURCE[v.Source] || v.Source} ↗
                   </Link>
                 ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                  <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">
                     🔒 {vSOURCE[v.Source] || v.Source}
                   </span>
                 ))}
               {v.Status === 'VOID' && (
-                <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
+                <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
                   VOID
                 </span>
               )}
             </div>
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-muted">
               {v.Wallet || 'No wallet'}
               {v.OneOff && ' · one-off'}
             </p>
@@ -138,7 +138,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
         </div>
         {v.CanEdit && (
           <div className="mt-1 flex justify-end gap-3 text-sm">
-            <button type="button" onClick={() => setEditing(v)} className="text-accent hover:underline">
+            <button type="button" onClick={() => setEditing(v)} className="text-link hover:underline">
               Edit
             </button>
             <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={load} />
@@ -161,7 +161,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
               <button
                 type="button"
                 onClick={() => setEditing('split')}
-                className="rounded-lg border border-accent px-3 py-1.5 text-sm font-semibold text-accent"
+                className="rounded-lg border border-accent px-3 py-1.5 text-sm font-semibold text-link"
               >
                 ⅟₂ Split bill
               </button>
@@ -181,19 +181,19 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
         <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
       )}
       {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start > todayWib() && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-muted">
           Upcoming period (view only). Installment bills confirmed in advance appear here.
         </p>
       )}
       {bMine && !vData.CanAdd && !vData.StartsOn && vData.PeriodInfo && vData.PeriodInfo.Start <= todayWib() && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-muted">
           This period is {vData.PeriodInfo.Status.toLowerCase()}; it cannot be changed.
         </p>
       )}
       {bMine && vData.CanAdd && vOptions.Wallets.length === 0 && (
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-muted">
           Add a wallet first in{' '}
-          <Link to="/wallets" className="text-accent underline">
+          <Link to="/wallets" className="text-link underline">
             Wallets
           </Link>
           .
@@ -225,9 +225,9 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
 
       {vData.Items.length > 0 && <ViewToggle sView={sView} onChange={setView} />}
       {sView === 'list' && vFilter.bar}
-      {vData.Items.length === 0 && <p className="mt-4 text-sm text-slate-500">No transactions in this period.</p>}
+      {vData.Items.length === 0 && <p className="mt-4 text-sm text-muted">No transactions in this period.</p>}
       {sView === 'list' && vData.Items.length > 0 && vFilter.aShown.length === 0 && (
-        <p className="mt-4 text-sm text-slate-500">No transactions match the filter.</p>
+        <p className="mt-4 text-sm text-muted">No transactions match the filter.</p>
       )}
       {sView === 'table' ? (
         <TxnTable

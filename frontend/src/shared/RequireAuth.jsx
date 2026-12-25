@@ -7,7 +7,7 @@ export default function RequireAuth() {
   const vLocation = useLocation()
 
   if (vUser === undefined) {
-    return <div className="flex h-full items-center justify-center text-sm text-slate-500">Loading…</div>
+    return <div className="flex h-full items-center justify-center text-sm text-muted">Loading…</div>
   }
   if (!vUser) return <Navigate to="/login" replace state={{ sFrom: vLocation.pathname }} />
   if (vUser.MustChangePassword && vLocation.pathname !== '/change-password') {

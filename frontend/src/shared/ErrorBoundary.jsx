@@ -25,10 +25,10 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.vErr) return this.props.children
     return (
-      <div className="flex min-h-screen items-center justify-center bg-surface p-6">
-        <div className="max-w-sm rounded-2xl bg-white p-6 text-center shadow-sm">
-          <p className="text-lg font-semibold text-primary">Something went wrong</p>
-          <p className="mt-2 text-sm text-slate-600">
+      <div className="flex min-h-screen items-center justify-center bg-sunken p-6">
+        <div className="card max-w-sm p-6 text-center">
+          <p className="text-lg font-semibold text-heading">Something went wrong</p>
+          <p className="mt-2 text-sm text-muted">
             The app was probably just updated. Reload to get the latest version.
           </p>
           <button

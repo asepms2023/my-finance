@@ -15,7 +15,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
         value={sValue || ''}
         onChange={(e) => onChange(e.target.value)}
         title={sRange || undefined}
-        className="max-w-full min-w-0 truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        className="max-w-full min-w-0 truncate rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm"
         aria-label="Period"
       >
         {aPeriods.map((v) => (
@@ -29,7 +29,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
       </select>
       {sRange && (
         <InfoTip sTitle={`Period ${vSel.Label}`} aLines={[sRange, 'A period runs from one payday to the day before the next.']}>
-          <span className="cursor-help text-sm text-slate-400" aria-label={`Period dates: ${sRange}`}>
+          <span className="cursor-help text-sm text-faint" aria-label={`Period dates: ${sRange}`}>
             ⓘ
           </span>
         </InfoTip>

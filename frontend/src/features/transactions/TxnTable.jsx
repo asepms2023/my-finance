@@ -20,7 +20,7 @@ import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive, vEMPTY_
 import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 
-const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase whitespace-nowrap'
+const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-muted uppercase whitespace-nowrap'
 const sTD = 'px-2 py-2 align-top'
 
 // Kolom beku: lebar tetap supaya kolom ke-2 tahu posisi kirinya
@@ -33,26 +33,26 @@ const aFREEZE = [
   [2, 'Date + Category'],
 ]
 const aFRZ_CLS = [
-  'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-white',
-  'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-white',
+  'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
+  'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-panel',
 ]
-const sFRZ_EDGE = 'shadow-[inset_-1px_0_0_#e2e8f0,4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+const sFRZ_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 
 // Header & Total menempel (z lebih tinggi dari kolom beku; sudut kiri = keduanya)
-const sHEAD = 'sticky top-0 z-20 bg-white shadow-[inset_0_-1px_0_#e2e8f0]'
+const sHEAD = 'sticky top-0 z-20 bg-panel shadow-[inset_0_-1px_0_var(--c-line)]'
 const aHEAD_FRZ = [
-  'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-white',
-  'sticky top-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-white',
+  'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
+  'sticky top-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-panel',
 ]
-const sHEAD_LINE = 'shadow-[inset_0_-1px_0_#e2e8f0]'
-const sHEAD_EDGE = 'shadow-[inset_-1px_0_0_#e2e8f0,inset_0_-1px_0_#e2e8f0,4px_0_6px_-4px_rgba(15,23,42,0.15)]'
-const sFOOT = 'sticky bottom-0 z-20 bg-white shadow-[inset_0_2px_0_#e2e8f0]'
+const sHEAD_LINE = 'shadow-[inset_0_-1px_0_var(--c-line)]'
+const sHEAD_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),inset_0_-1px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+const sFOOT = 'sticky bottom-0 z-20 bg-panel shadow-[inset_0_2px_0_var(--c-line)]'
 const aFOOT_FRZ = [
-  'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-white',
-  'sticky bottom-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-white',
+  'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
+  'sticky bottom-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-panel',
 ]
-const sFOOT_LINE = 'shadow-[inset_0_2px_0_#e2e8f0]'
-const sFOOT_EDGE = 'shadow-[inset_-1px_0_0_#e2e8f0,inset_0_2px_0_#e2e8f0,4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+const sFOOT_LINE = 'shadow-[inset_0_2px_0_var(--c-line)]'
+const sFOOT_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),inset_0_2px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 
 function readFreeze() {
   try {
@@ -70,7 +70,7 @@ function FreezeToggle({ nFreeze, onChange }) {
       role="group"
       aria-label="Freeze columns"
     >
-      <span className="mr-1 text-slate-500">Freeze</span>
+      <span className="mr-1 text-muted">Freeze</span>
       {aFREEZE
         .filter(([n]) => !(n === 2 && isSmall()))
         .map(([n, sLabel]) => (
@@ -81,8 +81,8 @@ function FreezeToggle({ nFreeze, onChange }) {
             aria-pressed={nFreeze === n}
             className={`rounded-md border px-2 py-0.5 ${
               nFreeze === n
-                ? 'border-primary bg-primary text-white'
-                : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+                ? 'border-strong bg-strong text-on-strong'
+                : 'border-line-strong text-muted hover:bg-sunken'
             }`}
           >
             {sLabel}
@@ -122,15 +122,15 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
   return (
     <>
       {(bAnyFilter || vSort) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface px-3 py-2 text-xs text-slate-600">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-sunken px-3 py-2 text-xs text-muted">
           <span>
             Showing <b>{aItems.length}</b> of {aAll.length}
           </span>
-          <span className="text-slate-400">Filter or sort with ▾ on each column</span>
+          <span className="text-faint">Filter or sort with ▾ on each column</span>
           <button
             type="button"
             onClick={() => setFilter(vEMPTY_TABLE_FILTER)}
-            className="ml-auto font-semibold text-accent hover:underline"
+            className="ml-auto font-semibold text-link hover:underline"
           >
             Clear filters &amp; sort
           </button>
@@ -156,7 +156,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
               <th className={`${sTH} ${sHEAD}`} />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {aPage.map((v) =>
               vEditing?.TransId === v.TransId ? (
                 <tr key={v.TransId}>
@@ -171,7 +171,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                     {v.Category || '-'}
                     {v.Status === 'VOID' && (
                       <span
-                        className="ml-1 rounded-full bg-red-50 px-1.5 py-0.5 text-xs text-danger"
+                        className="ml-1 rounded-full bg-danger-soft px-1.5 py-0.5 text-xs text-danger"
                         title={v.VoidReason}
                       >
                         VOID
@@ -180,17 +180,17 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                   </td>
                   <td className={`${sTD} whitespace-nowrap text-xs`}>
                     {v.Link ? (
-                      <Link to={v.Link.Path} title={v.Link.Label} className="text-accent hover:underline">
+                      <Link to={v.Link.Path} title={v.Link.Label} className="text-link hover:underline">
                         {sourceLabel(v.Source)} ↗
                       </Link>
                     ) : (
-                      <span className="text-slate-600">{sourceLabel(v.Source)}</span>
+                      <span className="text-muted">{sourceLabel(v.Source)}</span>
                     )}
                   </td>
                   <td className={`${sTD} whitespace-nowrap`}>{walletLabel(v)}</td>
-                  <td className={`${sTD} max-w-[220px] text-xs text-slate-600`}>
+                  <td className={`${sTD} max-w-[220px] text-xs text-muted`}>
                     {v.OneOff && (
-                      <span className="mr-1 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-600 uppercase">one-off</span>
+                      <span className="mr-1 rounded bg-sunken px-1 text-[10px] font-semibold text-muted uppercase">one-off</span>
                     )}
                     <NoteText sText={v.Note} />
                     {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel="Void reason" />}
@@ -204,7 +204,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                   <td className={`${sTD} whitespace-nowrap text-right`}>
                     {v.CanEdit && (
                       <span className="inline-flex gap-3">
-                        <button type="button" onClick={() => onEdit(v)} className="text-accent hover:underline">
+                        <button type="button" onClick={() => onEdit(v)} className="text-link hover:underline">
                           Edit
                         </button>
                         <VoidAction sPath={`/transactions/${v.TransId}/void`} onDone={onVoided} />
@@ -216,7 +216,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
             )}
             {aItems.length === 0 && (
               <tr>
-                <td colSpan={8} className="py-4 text-center text-sm text-slate-500">
+                <td colSpan={8} className="py-4 text-center text-sm text-muted">
                   No transactions match the filter.
                 </td>
               </tr>

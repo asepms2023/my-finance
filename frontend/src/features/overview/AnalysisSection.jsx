@@ -1,8 +1,9 @@
-// ④ Analisa: 5 kartu grafik. Ketuk kartu -> layar penuh (zoom & geser dengan Brush, rentang periode, tabel).
+// Analisa: 5 kartu grafik. Ketuk kartu -> layar penuh (zoom & geser dengan Brush, rentang periode, tabel).
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart, WealthChart } from './Charts.jsx'
 import { rp } from './chartFormat.js'
+import Icon from '../../shared/Icon.jsx'
 
 const aCHARTS = [
   ['ie', 'Money in vs out', 'per period'],
@@ -16,14 +17,6 @@ const aRANGE = [
   [12, '12'],
   [24, '24'],
 ]
-
-function ExpandIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-    </svg>
-  )
-}
 
 function DataTable({ sKey, d, sCompare }) {
   const vTables = {
@@ -40,7 +33,7 @@ function DataTable({ sKey, d, sCompare }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="text-xs text-slate-500">
+        <thead className="text-xs text-muted">
           <tr>
             {aHead.map((h, i) => (
               <th key={h} className={`py-1 font-normal ${i ? 'text-right' : 'text-left'}`}>
@@ -49,7 +42,7 @@ function DataTable({ sKey, d, sCompare }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {aRows.map((r) => (
             <tr key={r[0]}>
               {r.map((v, i) => (
@@ -146,26 +139,26 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
     }
   }, [sOpen])
 
-  if (sError) return <p className="rounded-xl bg-red-50 p-4 text-sm text-danger">{sError}</p>
-  if (!d) return <p className="rounded-2xl bg-white p-5 text-sm text-slate-500 shadow-sm">Loading charts…</p>
+  if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
+  if (!d) return <p className="card card-pad text-sm text-muted">Loading charts…</p>
   const vMeta = Object.fromEntries(aCHARTS.map(([k, t, s]) => [k, { t, s }]))
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 px-1">
         <div className="flex-1">
-          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">④ Analysis</p>
-          <p className="text-xs text-slate-500">
+          <p className="eyebrow">Analysis</p>
+          <p className="text-xs text-muted">
             {d.Scope === 'kita' ? `${sMe} + ${sPartner} combined · transfers between you are not counted` : 'Only my income & spending'}
           </p>
         </div>
         {sPartner && (
-          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm" role="group" aria-label="Analysis scope">
+          <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm" role="group" aria-label="Analysis scope">
             {[
               ['me', 'Me'],
               ['kita', 'Kita'],
             ].map(([k, s]) => (
-              <button key={k} type="button" onClick={() => setScope(k)} aria-pressed={sScope === k} className={`px-4 py-1.5 ${sScope === k ? 'bg-primary text-white' : 'bg-white text-slate-600'}`}>
+              <button key={k} type="button" onClick={() => setScope(k)} aria-pressed={sScope === k} className={`px-4 py-1.5 ${sScope === k ? 'bg-strong text-on-strong' : 'bg-panel text-muted'}`}>
                 {s}
               </button>
             ))}
@@ -178,41 +171,41 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
             key={k}
             type="button"
             onClick={() => (setOpen(k), setTable(false))}
-            className={`group rounded-2xl bg-white p-4 text-left shadow-sm transition hover:shadow-md focus:ring-2 focus:ring-accent/40 focus:outline-none ${k === 'wealth' ? 'md:col-span-2' : ''}`}
+            className={`group card p-4 text-left transition hover:border-line-strong focus:ring-2 focus:ring-accent/40 focus:outline-none ${k === 'wealth' ? 'md:col-span-2' : ''}`}
             aria-label={`Open ${sTitle} full screen`}
           >
             <div className="flex items-start gap-2">
               <div className="flex-1">
-                <p className="font-semibold text-primary">{sTitle}</p>
-                <p className="text-xs text-slate-500">{summary(k, d)}</p>
+                <p className="font-semibold text-heading">{sTitle}</p>
+                <p className="text-xs text-muted">{summary(k, d)}</p>
               </div>
-              <span className="rounded-lg p-1.5 text-slate-400 group-hover:bg-slate-100 group-hover:text-primary">
-                <ExpandIcon />
+              <span className="rounded-lg p-1.5 text-faint group-hover:bg-sunken group-hover:text-heading">
+                <Icon sName="expand" />
               </span>
             </div>
             <div className="pointer-events-none mt-2 h-52">
               <ChartBody sKey={k} d={d} nRange={6} sCompare="same" bFull={false} />
             </div>
-            <p className="mt-1 text-xs text-slate-400">{sSub} · tap to zoom</p>
+            <p className="mt-1 text-xs text-faint">{sSub} · tap to zoom</p>
           </button>
         ))}
       </div>
 
       {sOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-white" role="dialog" aria-modal="true" aria-label={vMeta[sOpen].t}>
-          <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+        <div className="fixed inset-0 z-50 flex flex-col bg-panel" role="dialog" aria-modal="true" aria-label={vMeta[sOpen].t}>
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <div className="flex-1">
-              <p className="font-semibold text-primary">{vMeta[sOpen].t}</p>
-              <p className="text-xs text-slate-500">{summary(sOpen, d)}</p>
+              <p className="font-semibold text-heading">{vMeta[sOpen].t}</p>
+              <p className="text-xs text-muted">{summary(sOpen, d)}</p>
             </div>
-            <button type="button" onClick={() => setOpen('')} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Close">
+            <button type="button" onClick={() => setOpen('')} className="rounded-lg border border-line-strong px-3 py-2 text-sm" aria-label="Close">
               ✕ Close
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
             {sOpen === 'ie' &&
               aRANGE.map(([n, s]) => (
-                <button key={n} type="button" onClick={() => setRange(n)} className={`rounded-full px-3 py-1.5 ${nRange === n ? 'bg-primary text-white' : 'border border-slate-300'}`}>
+                <button key={n} type="button" onClick={() => setRange(n)} className={`rounded-full px-3 py-1.5 ${nRange === n ? 'bg-strong text-on-strong' : 'border border-line-strong'}`}>
                   {s}
                 </button>
               ))}
@@ -221,11 +214,11 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
                 ['same', 'Same days so far'],
                 ['full', 'Full last period'],
               ].map(([k, s]) => (
-                <button key={k} type="button" onClick={() => setCompare(k)} className={`rounded-full px-3 py-1.5 ${sCompare === k ? 'bg-primary text-white' : 'border border-slate-300'}`}>
+                <button key={k} type="button" onClick={() => setCompare(k)} className={`rounded-full px-3 py-1.5 ${sCompare === k ? 'bg-strong text-on-strong' : 'border border-line-strong'}`}>
                   {s}
                 </button>
               ))}
-            <button type="button" onClick={() => setTable(!bTable)} className="ml-auto rounded-full border border-slate-300 px-3 py-1.5">
+            <button type="button" onClick={() => setTable(!bTable)} className="ml-auto rounded-full border border-line-strong px-3 py-1.5">
               {bTable ? 'Show chart' : 'Show table'}
             </button>
           </div>
@@ -241,7 +234,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
             )}
           </div>
           {!bTable && (sOpen === 'ie' || sOpen === 'pace') && (
-            <p className="px-4 pb-3 text-center text-xs text-slate-500">
+            <p className="px-4 pb-3 text-center text-xs text-muted">
               Drag the slider handles under the chart to zoom in; drag the middle to move. Tap a bar or point for details.
               <span className="sm:hidden"> Turn your phone sideways for a wider view.</span>
             </p>

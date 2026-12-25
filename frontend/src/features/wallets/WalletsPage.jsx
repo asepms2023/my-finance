@@ -13,9 +13,9 @@ import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
 const vTYPE = {
-  CASH: { sLabel: 'Cash', sCls: 'bg-emerald-50 text-success' },
-  CASHLESS: { sLabel: 'Bank / E-wallet', sCls: 'bg-blue-50 text-accent' },
-  CREDIT: { sLabel: 'Credit card', sCls: 'bg-amber-50 text-warning' },
+  CASH: { sLabel: 'Cash', sCls: 'bg-success-soft text-success' },
+  CASHLESS: { sLabel: 'Bank / E-wallet', sCls: 'bg-info-soft text-link' },
+  CREDIT: { sLabel: 'Credit card', sCls: 'bg-warning-soft text-warning' },
 }
 
 const vEMPTY = { name: '', type: 'CASHLESS', initialBalance: '', creditLimit: '', dueDay: '', isSavings: false }
@@ -56,16 +56,16 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <h4 className="font-semibold text-primary">{iWalletId ? 'Edit wallet' : 'Add wallet'}</h4>
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <h4 className="font-semibold text-heading">{iWalletId ? 'Edit wallet' : 'Add wallet'}</h4>
       <FormField sLabel="Name" value={vForm.name} maxLength={40} onChange={set('name')} placeholder="e.g. BCA, GoPay, Cash" />
       <label className="block">
-        <span className="text-sm font-medium text-slate-700">Type</span>
+        <span className="text-sm font-medium text-body">Type</span>
         <select
           value={vForm.type}
           onChange={set('type')}
           disabled={bHasActivity}
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100"
+          className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5 disabled:bg-sunken"
         >
           <option value="CASHLESS">Bank / E-wallet</option>
           <option value="CASH">Cash</option>
@@ -109,7 +109,7 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
         </div>
       )}
       {!bCredit && (
-        <label className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-sm">
+        <label className="flex items-start gap-2 rounded-lg bg-sunken p-3 text-sm">
           <input
             type="checkbox"
             className="mt-0.5"
@@ -117,8 +117,8 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
             onChange={(e) => setForm((v) => ({ ...v, isSavings: e.target.checked }))}
           />
           <span>
-            <span className="font-medium text-slate-800">Savings wallet</span>
-            <span className="block text-xs text-slate-500">
+            <span className="font-medium text-ink">Savings wallet</span>
+            <span className="block text-xs text-muted">
               Hidden from expenses, split bills, installments and recurring expenses. Income (interest) and Bank Fee
               (admin fee) can still be recorded. Spend savings from Savings Goals → Withdraw → Spent.
             </span>
@@ -133,7 +133,7 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
         >
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>
@@ -143,12 +143,12 @@ function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, on
 
 function SummaryCard({ sTitle, vSummary }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="text-sm text-slate-500">{sTitle}</p>
-      <p className="mt-1 text-xl font-bold text-primary">{formatRp(vSummary.Liquid)}</p>
-      <p className="text-xs text-slate-500">Cash + bank / e-wallet</p>
+    <div className="card p-4">
+      <p className="text-sm text-muted">{sTitle}</p>
+      <p className="mt-1 text-xl font-bold text-heading">{formatRp(vSummary.Liquid)}</p>
+      <p className="text-xs text-muted">Cash + bank / e-wallet</p>
       {vSummary.Reserved > 0 && (
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-muted">
           incl. {formatRp(vSummary.Reserved)} kept for savings goals · free {formatRp(vSummary.Liquid - vSummary.Reserved)}
         </p>
       )}
@@ -165,19 +165,19 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${vW.Status === 'ARCHIVED' ? 'opacity-60' : ''}`}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-slate-800">{vW.Name}</span>
+          <span className="font-medium text-ink">{vW.Name}</span>
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vT.sCls}`}>{vT.sLabel}</span>
           {vW.Status === 'ARCHIVED' && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Archived</span>
+            <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">Archived</span>
           )}
           {vW.IsSavings && (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-success">Savings</span>
+            <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Savings</span>
           )}
           {vW.OverLimit && (
-            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-danger">Over limit</span>
+            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">Over limit</span>
           )}
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           Opened {vW.OpenDate} · initial {formatRp(vW.InitialBalance)}
           {vW.Balance !== vW.InitialBalance && (
             <span className={vW.Balance > vW.InitialBalance ? 'text-success' : 'text-danger'}>
@@ -190,9 +190,9 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
         </p>
       </div>
       <span className="text-right">
-        <span className={`block font-semibold ${vW.Balance < 0 ? 'text-danger' : 'text-slate-800'}`}>{formatRp(vW.Balance)}</span>
+        <span className={`block font-semibold ${vW.Balance < 0 ? 'text-danger' : 'text-ink'}`}>{formatRp(vW.Balance)}</span>
         {vW.Reserved !== 0 && (
-          <span className={`block text-xs ${vW.Free < 0 ? 'text-danger' : 'text-slate-500'}`}>
+          <span className={`block text-xs ${vW.Free < 0 ? 'text-danger' : 'text-muted'}`}>
             {formatRp(vW.Reserved)} for goals · free {formatRp(vW.Free)}
           </span>
         )}
@@ -201,15 +201,15 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
         <div className="flex w-full justify-end gap-3 text-sm sm:w-auto">
           {vW.Status === 'ACTIVE' ? (
             <>
-              <button type="button" onClick={onEdit} className="text-accent hover:underline">
+              <button type="button" onClick={onEdit} className="text-link hover:underline">
                 Edit
               </button>
-              <button type="button" onClick={onArchive} className="text-slate-500 hover:underline">
+              <button type="button" onClick={onArchive} className="text-muted hover:underline">
                 Archive
               </button>
             </>
           ) : (
-            <button type="button" onClick={onRestore} className="text-accent hover:underline">
+            <button type="button" onClick={onRestore} className="text-link hover:underline">
               Restore
             </button>
           )}
@@ -243,7 +243,7 @@ export default function WalletsPage() {
   }
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-slate-500">Loading wallets…</p>
+  if (!vData) return <p className="text-sm text-muted">Loading wallets…</p>
 
   const onSaved = () => {
     setEditing(null)
@@ -253,7 +253,7 @@ export default function WalletsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       {!vData.GoLive && (
-        <div className="rounded-xl bg-amber-50 p-4 text-sm text-warning">
+        <div className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
           Set the go-live date first in{' '}
           <Link to="/settings" className="font-semibold underline">
             Users &amp; Settings → Initial Setup
@@ -280,7 +280,7 @@ export default function WalletsPage() {
           )
         }
       >
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={bArchived} onChange={(e) => setArchived(e.target.checked)} />
           Show archived
         </label>
@@ -298,12 +298,12 @@ export default function WalletsPage() {
         )}
 
         {vData.Mine.length === 0 && vEditing !== 'new' && (
-          <p className="mt-3 text-sm text-slate-500">No wallets yet. Add your bank accounts, e-wallets, cash and credit cards.</p>
+          <p className="mt-3 text-sm text-muted">No wallets yet. Add your bank accounts, e-wallets, cash and credit cards.</p>
         )}
         <PagedList
           aItems={vData.Mine}
           sTag="ul"
-          className="mt-2 divide-y divide-slate-100"
+          className="mt-2 divide-y divide-line"
           renderItem={(vW) =>
             vEditing?.WalletId === vW.WalletId ? (
               <li key={vW.WalletId} className="py-3">
@@ -343,7 +343,7 @@ export default function WalletsPage() {
             aItems={vData.Partner.Wallets}
             sTag="ul"
             sEmpty="No wallets yet."
-            className="divide-y divide-slate-100"
+            className="divide-y divide-line"
             renderItem={(vW) => <WalletRow key={vW.WalletId} vW={vW} />}
           />
         </Collapsible>

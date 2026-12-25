@@ -19,9 +19,9 @@ import SplitBalanceBanner from '../splits/SplitBalanceBanner.jsx'
 import TransferForm from './TransferForm.jsx'
 
 const vTYPE = {
-  SELF: 'bg-slate-100 text-slate-600',
-  PARTNER: 'bg-blue-50 text-accent',
-  SETTLE: 'bg-amber-50 text-warning',
+  SELF: 'bg-sunken text-muted',
+  PARTNER: 'bg-info-soft text-link',
+  SETTLE: 'bg-warning-soft text-warning',
 }
 
 export default function TransfersPage() {
@@ -65,7 +65,7 @@ export default function TransfersPage() {
   useFocusTarget(Boolean(vData))
 
   if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">Loading…</p>
 
   const aTyped = sType ? vData.Items.filter((v) => v.Type === sType) : vData.Items
   const aItems = aTyped.filter(
@@ -90,13 +90,13 @@ export default function TransfersPage() {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
-        <select value={sType} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" aria-label="Transfer type">
+        <select value={sType} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm" aria-label="Transfer type">
           <option value="">All types</option>
           <option value="SELF">Between my wallets</option>
           {vData.PartnerName && <option value="PARTNER">With {vData.PartnerName}</option>}
           {vData.PartnerName && <option value="SETTLE">Split bill payback</option>}
         </select>
-        <label className="flex items-center gap-1 text-sm text-slate-600">
+        <label className="flex items-center gap-1 text-sm text-muted">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> Show void
         </label>
       </div>
@@ -104,17 +104,17 @@ export default function TransfersPage() {
       <SplitBalanceBanner vBalance={vBalance} onSettle={vData.CanAdd ? (n) => (setInit({ type: 'SETTLE', amount: n }), setAdding(true)) : null} onChanged={load} />
       {vData.PartnerName && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs text-slate-500">Sent to {vData.PartnerName}</p>
+          <div className="card p-4">
+            <p className="text-xs text-muted">Sent to {vData.PartnerName}</p>
             <p className="mt-1 font-bold text-danger">{formatRp(vData.Summary.SentToPartner)}</p>
           </div>
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs text-slate-500">Received from {vData.PartnerName}</p>
+          <div className="card p-4">
+            <p className="text-xs text-muted">Received from {vData.PartnerName}</p>
             <p className="mt-1 font-bold text-success">{formatRp(vData.Summary.ReceivedFromPartner)}</p>
           </div>
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs text-slate-500">Net with {vData.PartnerName} (received − sent)</p>
-            <p className="mt-1 font-bold text-primary">{formatRp(vData.Summary.PartnerNet, { bSign: true })}</p>
+          <div className="card p-4">
+            <p className="text-xs text-muted">Net with {vData.PartnerName} (received − sent)</p>
+            <p className="mt-1 font-bold text-heading">{formatRp(vData.Summary.PartnerNet, { bSign: true })}</p>
           </div>
         </div>
       )}
@@ -136,7 +136,7 @@ export default function TransfersPage() {
         {vData.StartsOn && (
           <p className="mt-2 text-sm text-warning">Recording starts on {fmtDate(vData.StartsOn)} (go-live).</p>
         )}
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           Pay a credit card = transfer from your bank to the card. Transfers cannot be edited: void and create again.
         </p>
 
@@ -165,14 +165,14 @@ export default function TransfersPage() {
           />
         )}
         {aItems.length === 0 && (
-          <p className="mt-4 text-sm text-slate-500">
+          <p className="mt-4 text-sm text-muted">
             {aTyped.length > 0 ? 'No transfers match the filter.' : `No transfers ${sType ? 'of this type ' : ''}in this period.`}
           </p>
         )}
         <PagedList
           aItems={aItems}
           sTag="ul"
-          className="mt-2 divide-y divide-slate-100"
+          className="mt-2 divide-y divide-line"
           sResetKey={`${vData.Period}-${sType}`}
           bStartAll={bFocus}
           renderItem={(v) => (
@@ -180,15 +180,15 @@ export default function TransfersPage() {
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-ink">
                       {v.From} → {v.To}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>{v.Type}</span>
                     {v.Status === 'VOID' && (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-danger">VOID</span>
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">VOID</span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {fmtDate(v.Date)} · {v.Sender}
                     {v.Type !== 'SELF' && ` → ${v.Receiver}`}
                     {v.Fee > 0 && ` · fee ${formatRp(v.Fee)}`}
@@ -198,7 +198,7 @@ export default function TransfersPage() {
                 </div>
                 <span
                   className={`font-semibold whitespace-nowrap ${
-                    v.Direction === 'IN' ? 'text-success' : v.Direction === 'OUT' && v.Type !== 'SELF' ? 'text-danger' : 'text-slate-800'
+                    v.Direction === 'IN' ? 'text-success' : v.Direction === 'OUT' && v.Type !== 'SELF' ? 'text-danger' : 'text-ink'
                   }`}
                 >
                   {formatRp(v.Amount)}

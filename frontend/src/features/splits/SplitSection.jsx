@@ -14,12 +14,12 @@ import SplitBalanceBanner from './SplitBalanceBanner.jsx'
 import SplitForm from './SplitForm.jsx'
 
 const vSTATE_CLS = {
-  WAITING: 'bg-amber-50 text-warning',
-  UNPAID: 'bg-amber-50 text-warning',
-  DONE: 'bg-green-50 text-success',
-  REJECTED: 'bg-red-50 text-danger',
-  SKIPPED: 'bg-slate-100 text-slate-500',
-  VOID: 'bg-slate-100 text-slate-500',
+  WAITING: 'bg-warning-soft text-warning',
+  UNPAID: 'bg-warning-soft text-warning',
+  DONE: 'bg-success-soft text-success',
+  REJECTED: 'bg-danger-soft text-danger',
+  SKIPPED: 'bg-sunken text-muted',
+  VOID: 'bg-sunken text-muted',
 }
 const aFILTERS = [
   ['ALL', 'All'],
@@ -58,7 +58,7 @@ function ReminderButton({ vRem, sPartner, onDone }) {
     }
   }
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500">
+    <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted">
       {vRem.LastSent && (
         <span>
           Last reminder {fmtTime(vRem.LastSent)} · {vRem.SentRecently}/{vRem.Max} in the last 6 hours
@@ -69,7 +69,7 @@ function ReminderButton({ vRem, sPartner, onDone }) {
         disabled={!vRem.CanRemind || bBusy}
         title={vRem.Reason || ''}
         onClick={send}
-        className="rounded-lg border border-accent px-3 py-1.5 font-semibold text-accent disabled:border-slate-300 disabled:text-slate-400"
+        className="rounded-lg border border-accent px-3 py-1.5 font-semibold text-link disabled:border-line-strong disabled:text-faint"
       >
         ✉ {bBusy ? 'Sending…' : `Remind ${sPartner} by email`}
       </button>
@@ -104,14 +104,14 @@ function InboxRow({ v, aWallets, onDone }) {
     <li className="py-3">
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-medium text-danger">{v.Category}</span>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-muted">
           {fmtDate(v.Date)} · from {v.Creator} · total {formatRp(v.Total)}
           {v.Note && ` · ${v.Note}`}
         </span>
         <span className="ml-auto font-semibold text-danger">−{formatRp(v.MyShare)}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2 text-sm">
-        <select value={sWallet} onChange={(e) => setWallet(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5">
+        <select value={sWallet} onChange={(e) => setWallet(e.target.value)} className="rounded-lg border border-line-strong bg-panel px-2 py-1.5">
           {aWallets.map((w) => (
             <option key={w.WalletId} value={w.WalletId}>
               {w.Name} ({formatRp(w.Balance)})
@@ -137,11 +137,11 @@ function SplitRow({ v, vOptions, onDone }) {
   return (
     <li id={`split-${v.SplitId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-medium text-slate-800">{v.Category}</span>
+        <span className="font-medium text-ink">{v.Category}</span>
         <span className={`rounded-full px-2 py-0.5 text-xs ${vSTATE_CLS[v.State] || ''}`}>{stateLabel(v)}</span>
-        <span className="ml-auto font-semibold text-slate-800">{formatRp(v.Total)}</span>
+        <span className="ml-auto font-semibold text-ink">{formatRp(v.Total)}</span>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         {fmtDate(v.Date)} · {v.Mode === 'ONEPAYS' ? `${v.Creator} paid in full` : 'each pays own share'} · {v.Creator}{' '}
         {formatRp(v.CreatorShare)} / {v.Partner} {formatRp(v.PartnerShare)}
         {v.Wallet && ` · from ${v.Wallet}`}
@@ -152,7 +152,7 @@ function SplitRow({ v, vOptions, onDone }) {
         <div className="mt-1 flex justify-end gap-3 text-sm">
           {v.CanEdit && (
             <>
-              <button type="button" onClick={() => setEdit(true)} className="text-accent hover:underline">
+              <button type="button" onClick={() => setEdit(true)} className="text-link hover:underline">
                 Edit
               </button>
               <VoidAction sPath={`/splits/${v.SplitId}/void`} sSuccess="Split bill voided" onDone={onDone} />
@@ -210,14 +210,14 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
                   key={k}
                   type="button"
                   onClick={() => setState(k)}
-                  className={`rounded-full px-3 py-1 text-xs ${sState === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'}`}
+                  className={`rounded-full px-3 py-1 text-xs ${sState === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'}`}
                 >
                   {s}
                 </button>
               ))}
             </div>
             <ReminderButton vRem={vData.Reminder} sPartner={vData.Balance.PartnerName} onDone={done} />
-            {vData.Items.length === 0 && <p className="py-2 text-sm text-slate-500">No split bills match this filter.</p>}
+            {vData.Items.length === 0 && <p className="py-2 text-sm text-muted">No split bills match this filter.</p>}
           </div>
           <PagedList
             aItems={vData.Items}

@@ -8,6 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from core.auth_deps import get_current_user, get_session_user_any
 from core.database import get_db
+from services.settings.appearance_service import get_appearance
 from core.response import res
 from core.security import check_password_policy, cookie_params, sCOOKIE_NAME
 from services.auth import auth_service as svc
@@ -60,14 +61,19 @@ def login(vBody: LoginIn):
         vUser, sToken = svc.login(get_db(), vBody.identity, vBody.password)
     except svc.AuthError as vError:
         return _err(vError)
-    vResp = res(1, "Signed in", svc.public_user(vUser))
+    vResp = res(1, "Signed in", _with_appearance(vUser))
     vResp.set_cookie(value=sToken, **cookie_params())
     return vResp
 
 
+def _with_appearance(vUser: dict) -> dict:
+    vAp = get_appearance(get_db(), vUser["IUSERID"])
+    return dict(svc.public_user(vUser), Appearance={"Theme": vAp["Theme"], "Accent": vAp["Accent"]})
+
+
 @router.get("/me")
 def me(vUser: dict = Depends(get_session_user_any)):
-    return res(1, "OK", svc.public_user(vUser))
+    return res(1, "OK", _with_appearance(vUser))
 
 
 @router.post("/logout")

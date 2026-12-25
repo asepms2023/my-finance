@@ -7,12 +7,12 @@ const vAXIS = { fontSize: 12, fill: vCOLOR.axis }
 function Tip({ active, payload, label, sTitle }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
-      <p className="mb-1 font-semibold text-slate-700">{sTitle ? sTitle(label, payload) : label}</p>
+    <div className="rounded-lg border border-line bg-panel px-3 py-2 text-xs shadow-md">
+      <p className="mb-1 font-semibold text-body">{sTitle ? sTitle(label, payload) : label}</p>
       {payload
         .filter((p) => p.value != null)
         .map((p) => (
-          <p key={p.dataKey} className="flex items-center gap-2 text-slate-700">
+          <p key={p.dataKey} className="flex items-center gap-2 text-body">
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} />
             <span className="flex-1">{p.name}</span>
             <span className="font-semibold">{rp(p.value)}</span>
@@ -22,7 +22,7 @@ function Tip({ active, payload, label, sTitle }) {
   )
 }
 
-const legendText = (s) => <span className="text-xs text-slate-600">{s}</span>
+const legendText = (s) => <span className="text-xs text-muted">{s}</span>
 
 export function IncomeExpenseChart({ aRows, bFull }) {
   const aData = aRows.map((r) => ({ ...r, X: shortLabel(r.Label) + (r.Running ? '*' : '') }))
@@ -32,7 +32,7 @@ export function IncomeExpenseChart({ aRows, bFull }) {
         <CartesianGrid vertical={false} stroke={vCOLOR.grid} />
         <XAxis dataKey="X" tick={vAXIS} tickLine={false} axisLine={{ stroke: vCOLOR.grid }} />
         <YAxis tickFormatter={short} tick={vAXIS} tickLine={false} axisLine={false} width={52} />
-        <Tooltip cursor={{ fill: '#f1f5f9' }} content={<Tip sTitle={(l, p) => `${p[0]?.payload?.Label || l}${p[0]?.payload?.Running ? ' (running)' : ''}`} />} />
+        <Tooltip cursor={{ fill: vCOLOR.cursor }} content={<Tip sTitle={(l, p) => `${p[0]?.payload?.Label || l}${p[0]?.payload?.Running ? ' (running)' : ''}`} />} />
         <Legend iconType="square" iconSize={10} formatter={legendText} />
         <Bar dataKey="In" name="Money in" fill={vCOLOR.series1} radius={[4, 4, 0, 0]} maxBarSize={36} />
         <Bar dataKey="Out" name="Money out" fill={vCOLOR.series2} radius={[4, 4, 0, 0]} maxBarSize={36} />
@@ -69,7 +69,7 @@ export function CategoryChart({ aCats, sCompare, bFull }) {
         <CartesianGrid horizontal={false} stroke={vCOLOR.grid} />
         <XAxis type="number" tickFormatter={short} tick={vAXIS} tickLine={false} axisLine={false} />
         <YAxis type="category" dataKey="Category" tick={vAXIS} tickLine={false} axisLine={false} width={bFull ? 130 : 104} />
-        <Tooltip cursor={{ fill: '#f1f5f9' }} content={<Tip />} />
+        <Tooltip cursor={{ fill: vCOLOR.cursor }} content={<Tip />} />
         <Legend iconType="square" iconSize={10} formatter={legendText} />
         <Bar dataKey="This" name="This period" fill={vCOLOR.series1} radius={[0, 4, 4, 0]} maxBarSize={18} />
         <Bar dataKey="Last" name={sCompare === 'full' ? 'Last period (full)' : 'Last period, same days'} fill={vCOLOR.compare} radius={[0, 4, 4, 0]} maxBarSize={18} />
@@ -90,7 +90,7 @@ export function DebtChart({ aRows }) {
         <XAxis dataKey="X" tick={vAXIS} tickLine={false} axisLine={{ stroke: vCOLOR.grid }} />
         <YAxis tickFormatter={short} tick={vAXIS} tickLine={false} axisLine={false} width={52} domain={[0, (dMax) => Math.max(dMax, (nCeil ?? 0) * 1.1)]} />
         <Tooltip
-          cursor={{ fill: '#f1f5f9' }}
+          cursor={{ fill: vCOLOR.cursor }}
           content={<Tip sTitle={(l, p) => `${p[0]?.payload?.Label || l}${p[0]?.payload?.Ending?.length ? ` · paid off: ${p[0].payload.Ending.join(', ')}` : ''}`} />}
         />
         {nCeil != null && <ReferenceLine y={nCeil} stroke={vCOLOR.ref} strokeDasharray="6 4" />}
@@ -98,7 +98,7 @@ export function DebtChart({ aRows }) {
       </BarChart>
     </ResponsiveContainer>
     </div>
-    <p className="flex flex-wrap justify-center gap-x-4 pt-1 text-xs text-slate-600">
+    <p className="flex flex-wrap justify-center gap-x-4 pt-1 text-xs text-muted">
       <span>
         <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: vCOLOR.series1 }} />
         Installments
@@ -112,7 +112,7 @@ export function DebtChart({ aRows }) {
 // Tren uang: Total & Net per akhir periode (snapshot Period Closing) + titik "Now"
 export function WealthChart({ aRows, bFull }) {
   if (!aRows.length)
-    return <p className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">Shows after your first Period Closing.</p>
+    return <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">Shows after your first Period Closing.</p>
   const aData = aRows.map((r) => ({ ...r, X: r.Running ? 'Now' : shortLabel(r.Label) }))
   return (
     <ResponsiveContainer width="100%" height="100%">

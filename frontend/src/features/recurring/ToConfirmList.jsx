@@ -14,9 +14,9 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 
 const vTYPE = {
-  INCOME: 'bg-emerald-50 text-success',
-  EXPENSE: 'bg-red-50 text-danger',
-  TRANSFER: 'bg-blue-50 text-accent',
+  INCOME: 'bg-success-soft text-success',
+  EXPENSE: 'bg-danger-soft text-danger',
+  TRANSFER: 'bg-info-soft text-link',
 }
 
 function ConfirmForm({ vItem, onDone, onCancel }) {
@@ -43,7 +43,7 @@ function ConfirmForm({ vItem, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-surface p-3">
+    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <MoneyInput
           sLabel={vItem.Mode === 'ADJUSTMENT' ? 'Actual amount this month' : 'Amount'}
@@ -61,7 +61,7 @@ function ConfirmForm({ vItem, onDone, onCancel }) {
         >
           {bBusy ? 'Saving…' : 'Confirm'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>
@@ -117,24 +117,24 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-slate-800">{v.Name}</span>
+                  <span className="font-medium text-ink">{v.Name}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>
                     {v.Type === 'TRANSFER' ? `Transfer · ${v.TrfType}` : v.Type}
                   </span>
                   {v.Mode === 'ADJUSTMENT' && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">varies</span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">varies</span>
                   )}
                   {v.Status === 'CONFIRMED' && (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-success">Confirmed</span>
+                    <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Confirmed</span>
                   )}
                   {v.Status === 'SKIPPED' && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Skipped</span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">Skipped</span>
                   )}
                   {v.Status === 'PENDING' && !v.IsDue && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Upcoming</span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">Upcoming</span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   {fmtDate(v.DueDate)} · {v.Wallet}
                   {v.ToWallet && ` → ${v.ToWallet}`}
                 </p>
@@ -142,14 +142,14 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
                   <NoteText sText={v.Note} />
                 </p>
               </div>
-              <span className="font-semibold whitespace-nowrap text-slate-800">
+              <span className="font-semibold whitespace-nowrap text-ink">
                 {formatRp(v.ActualAmount ?? v.PlanAmount)}
               </span>
             </div>
 
             {v.Status === 'PENDING' && nOpen !== v.ItemId && (
               <div className="mt-1 flex items-center justify-end gap-4 text-sm">
-                <button type="button" onClick={() => act(v, 'skip', { note: null })} className="text-slate-500 hover:underline">
+                <button type="button" onClick={() => act(v, 'skip', { note: null })} className="text-muted hover:underline">
                   Skip this month
                 </button>
                 <button
@@ -164,7 +164,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
             {nOpen === v.ItemId && <ConfirmForm vItem={v} onDone={changed} onCancel={() => setOpen(0)} />}
             {v.Status === 'SKIPPED' && (
               <div className="mt-1 flex justify-end text-sm">
-                <button type="button" onClick={() => act(v, 'unskip')} className="text-accent hover:underline">
+                <button type="button" onClick={() => act(v, 'unskip')} className="text-link hover:underline">
                   Restore
                 </button>
               </div>

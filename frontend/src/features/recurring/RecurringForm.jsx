@@ -6,7 +6,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
-const sSEL = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5'
+const sSEL = 'mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5'
 
 export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
   const toast = useToast()
@@ -78,8 +78,8 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <h4 className="font-semibold text-primary">{vTpl ? 'Edit recurring item' : 'New recurring item'}</h4>
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <h4 className="font-semibold text-heading">{vTpl ? 'Edit recurring item' : 'New recurring item'}</h4>
       <div className="flex gap-2">
         {[
           ['EXPENSE', 'Expense'],
@@ -91,7 +91,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
             type="button"
             onClick={() => setF((o) => ({ ...o, type: k, categoryId: '', toWalletId: '' }))}
             className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-              vF.type === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'
+              vF.type === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s}
@@ -105,7 +105,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         <MoneyInput sLabel="Amount" sValue={vF.amount} onChange={set('amount')} />
         <FormField sLabel="Day each month (1-31)" type="number" min={1} max={31} value={vF.dayOfMonth} onChange={set('dayOfMonth')} />
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Amount each month</span>
+          <span className="text-sm font-medium text-body">Amount each month</span>
           <select value={vF.mode} onChange={set('mode')} className={sSEL}>
             <option value="FLAT">Fixed (FLAT)</option>
             <option value="ADJUSTMENT">Varies, enter when confirming (ADJUSTMENT)</option>
@@ -126,7 +126,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
                 disabled={k === 'PARTNER' && !vOptions.PartnerName}
                 onClick={() => setF((o) => ({ ...o, trfType: k, toWalletId: '' }))}
                 className={`flex-1 rounded-lg py-2 text-sm ${
-                  vF.trfType === k ? 'bg-accent font-semibold text-white' : 'border border-slate-300 bg-white text-slate-600'
+                  vF.trfType === k ? 'bg-accent font-semibold text-white' : 'border border-line-strong bg-panel text-muted'
                 }`}
               >
                 {s}
@@ -135,7 +135,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">From</span>
+              <span className="text-sm font-medium text-body">From</span>
               <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
                 {aFrom.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
@@ -145,7 +145,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
               </select>
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">To</span>
+              <span className="text-sm font-medium text-body">To</span>
               <select value={vF.toWalletId} onChange={set('toWalletId')} className={sSEL}>
                 <option value="" disabled>Choose…</option>
                 {aTo.map((w) => (
@@ -160,7 +160,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Category</span>
+            <span className="text-sm font-medium text-body">Category</span>
             <select value={vF.categoryId} onChange={set('categoryId')} className={sSEL}>
               <option value="" disabled>Choose…</option>
               {vOptions.Categories.filter((c) => c.Type === vF.type).map((c) => (
@@ -171,7 +171,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
             </select>
           </label>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Wallet</span>
+            <span className="text-sm font-medium text-body">Wallet</span>
             <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
               {aTxnW.map((w) => (
                 <option key={w.WalletId} value={w.WalletId}>
@@ -192,7 +192,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

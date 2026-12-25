@@ -1,0 +1,11 @@
+/* =========================
+   PINTU MASUK CSS: Tailwind + token + dasar + komponen
+   Gaya per halaman tetap di className (Tailwind); yang dipakai berulang ada di components.css
+   ========================= */
+@import 'tailwindcss';
+@import './theme.css';
+@import './base.css';
+@import './components.css';
+
+/* Tema gelap mengikuti atribut data-theme di <html> (diatur shared/theme.js) */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

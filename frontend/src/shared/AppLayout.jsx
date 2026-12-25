@@ -1,154 +1,227 @@
 // =========================
-// LAYOUT UTAMA: header + sidebar (desktop) / menu geser (mobile)
-// Tombol hamburger: mobile = buka menu geser; desktop = sembunyikan/tampilkan sidebar (diingat browser)
+// LAYOUT UTAMA
+// - Laptop: menu kiri (bisa disembunyikan, diingat browser) + bar atas
+// - HP: bar atas ringkas + menu bawah (Overview, Transactions, ⊕, Budgets, More); More = menu geser lengkap
 // =========================
-import { useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { apiFetch } from './api.service.js'
 import { useAuth } from './AuthContext.jsx'
+import { sSERVICE_LABEL } from './brand.js'
+import { fmtDate } from './dates.js'
+import Icon from './Icon.jsx'
+import { initials } from './initials.js'
+import Logo from './Logo.jsx'
 import { aMENU, aMENU_GROUPS } from './menu.js'
+import { applyAppearance, currentAccent } from './theme.js'
+import useTheme from './useTheme.js'
+
+const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
 
 const sKEY = 'myf_sidebar_hidden'
 const sKEY_GROUPS = 'myf_menu_collapsed'
 
-function readCollapsed() {
+function readJson(sKey, vDefault) {
   try {
-    return JSON.parse(window.localStorage.getItem(sKEY_GROUPS) || '[]')
+    return JSON.parse(window.localStorage.getItem(sKey) ?? 'null') ?? vDefault
   } catch {
-    return []
+    return vDefault
+  }
+}
+
+function saveJson(sKey, v) {
+  try {
+    window.localStorage.setItem(sKey, JSON.stringify(v))
+  } catch {
+    /* penyimpanan browser tidak tersedia */
   }
 }
 
 function MenuItem({ vItem, onPick }) {
   return (
-    <NavLink
-      to={vItem.sPath}
-      onClick={onPick}
-      title={vItem.sHint}
-      className={({ isActive }) =>
-        `mb-1 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm ${
-          isActive ? 'bg-accent font-semibold text-white' : 'text-slate-200 hover:bg-white/10'
-        }`
-      }
-    >
-      {vItem.nNo && (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs">{vItem.nNo}</span>
-      )}
+    <NavLink to={vItem.sPath} onClick={onPick} title={vItem.sHint} className={({ isActive }) => `nav-item ${isActive ? 'nav-item-active' : ''}`}>
+      <span className="nav-no">{vItem.nNo ?? <Icon sName="home" className="h-3.5 w-3.5" />}</span>
       <span className="min-w-0 flex-1 truncate">{vItem.sLabel}</span>
     </NavLink>
   )
 }
 
-function readHidden() {
-  try {
-    return window.localStorage.getItem(sKEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-export default function AppLayout() {
-  const [bMenuOpen, setMenuOpen] = useState(false)
-  const [bHidden, setHidden] = useState(readHidden) // desktop saja
-  const [aCollapsed, setCollapsed] = useState(readCollapsed)
-
+function SideMenu({ vUser, onPick, onLogout }) {
+  const vLocation = useLocation()
+  const [aCollapsed, setCollapsed] = useState(() => readJson(sKEY_GROUPS, []))
   function toggleGroup(sKey) {
     setCollapsed((a) => {
       const aNext = a.includes(sKey) ? a.filter((k) => k !== sKey) : [...a, sKey]
-      try {
-        window.localStorage.setItem(sKEY_GROUPS, JSON.stringify(aNext))
-      } catch {
-        /* penyimpanan browser tidak tersedia */
-      }
+      saveJson(sKEY_GROUPS, aNext)
       return aNext
     })
   }
+  return (
+    <div className="flex min-h-full flex-col px-3 py-4">
+      <Logo sTone="light" bTagline className="px-2 pb-4" />
+      <nav className="space-y-0.5">
+        {aMENU_GROUPS.map((vGroup) => {
+          const bHasActive = vGroup.aItems.some((v) => vLocation.pathname.startsWith(v.sPath))
+          const bOpen = !vGroup.sTitle || bHasActive || !aCollapsed.includes(vGroup.sKey)
+          return (
+            <div key={vGroup.sKey}>
+              {vGroup.sTitle && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(vGroup.sKey)}
+                  aria-expanded={bOpen}
+                  className="flex w-full items-center gap-1 px-2.5 pt-4 pb-1.5 text-left text-[11px] font-semibold tracking-wider text-nav-muted uppercase hover:text-nav-ink"
+                >
+                  <span className="flex-1">{vGroup.sTitle}</span>
+                  <Icon sName="chevron-right" className={`h-3.5 w-3.5 transition-transform ${bOpen ? 'rotate-90' : ''}`} />
+                </button>
+              )}
+              {bOpen && vGroup.aItems.map((vItem) => <MenuItem key={vItem.sPath} vItem={vItem} onPick={onPick} />)}
+            </div>
+          )
+        })}
+      </nav>
+      <div className="mt-auto pt-6">
+        <div className="flex items-center gap-2.5 border-t border-nav-line px-2 pt-4">
+          <span className="avatar bg-brand-blue">{initials(vUser?.DisplayName)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-white">{vUser?.DisplayName}</span>
+            <span className="block truncate text-[11px] text-nav-muted">@{vUser?.Username}</span>
+          </span>
+          <button type="button" onClick={onLogout} title="Sign out" aria-label="Sign out" className="rounded-lg p-2 text-nav-muted hover:bg-white/5 hover:text-white">
+            <Icon sName="logout" />
+          </button>
+        </div>
+        <p className="px-2 pt-3 text-[11px] text-nav-muted">{sSERVICE_LABEL}</p>
+      </div>
+    </div>
+  )
+}
 
-  function toggleMenu() {
-    if (window.matchMedia('(min-width: 1024px)').matches) {
-      setHidden((b) => {
-        try {
-          window.localStorage.setItem(sKEY, b ? '0' : '1')
-        } catch {
-          /* penyimpanan browser tidak tersedia */
-        }
-        return !b
-      })
-    } else {
-      setMenuOpen(true)
-    }
+// Penanda periode berjalan; arahkan kursor / ketuk untuk tanggal lengkap
+function PeriodChip({ vPeriod, bShort }) {
+  if (!vPeriod) return null
+  const sRange = `${fmtDate(vPeriod.Start)} – ${fmtDate(vPeriod.End)}`
+  return (
+    <span className="chip" title={`Period ${vPeriod.Label}: ${sRange}`}>
+      {!bShort && 'Period '}
+      <b className="font-semibold text-ink">{vPeriod.Label}</b> · day {vPeriod.Day}
+      {!bShort && ` of ${vPeriod.Days}`}
+    </span>
+  )
+}
+
+function ThemeToggle() {
+  const sTheme = useTheme()
+  function toggle() {
+    const sNext = sTheme === 'dark' ? 'light' : 'dark'
+    const sAccent = currentAccent()
+    applyAppearance({ Theme: sNext, Accent: sAccent })
+    apiFetch('/settings/appearance', { sMethod: 'PUT', vBody: { theme: sNext, accent: sAccent } }).catch(() => {})
   }
+  return (
+    <button type="button" onClick={toggle} className="icon-btn" title={sTheme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label="Switch theme">
+      <Icon sName={sTheme === 'dark' ? 'sun' : 'moon'} />
+    </button>
+  )
+}
+
+function BottomNav({ onAdd, onMore }) {
+  const sItem = ({ isActive }) => `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] ${isActive ? 'font-semibold text-link' : 'text-muted'}`
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+      <NavLink to="/overview" className={sItem}>
+        <Icon sName="home" className="h-5 w-5" />
+        Overview
+      </NavLink>
+      <NavLink to="/transactions" className={sItem}>
+        <Icon sName="list" className="h-5 w-5" />
+        Transactions
+      </NavLink>
+      <div className="flex flex-1 justify-center">
+        <button type="button" onClick={onAdd} aria-label="Add" className="-mt-6 mb-2 grid h-13 w-13 place-items-center rounded-2xl bg-accent text-on-accent shadow-lg shadow-accent/30">
+          <Icon sName="plus" className="h-6 w-6" />
+        </button>
+      </div>
+      <NavLink to="/budgets" className={sItem}>
+        <Icon sName="pie" className="h-5 w-5" />
+        Budgets
+      </NavLink>
+      <button type="button" onClick={onMore} className="flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-muted">
+        <Icon sName="more" className="h-5 w-5" />
+        More
+      </button>
+    </nav>
+  )
+}
+
+export default function AppLayout() {
   const { vUser, logout } = useAuth()
   const vLocation = useLocation()
+  const [bMenuOpen, setMenuOpen] = useState(false)
+  const [bHidden, setHidden] = useState(() => readJson(sKEY, false) === true || readJson(sKEY, false) === 1)
+  const [bAdd, setAdd] = useState(false)
+  const [vPeriod, setPeriod] = useState(null)
   const vActive = aMENU.find((vItem) => vLocation.pathname.startsWith(vItem.sPath))
+
+  useEffect(() => {
+    apiFetch('/periods/current')
+      .then(setPeriod)
+      .catch(() => {})
+  }, [])
+  const closeAdd = useCallback(() => setAdd(false), [])
+
+  function toggleSidebar() {
+    setHidden((b) => (saveJson(sKEY, !b), !b))
+  }
 
   return (
     <div className="flex h-full">
-      {/* Latar gelap saat menu mobile terbuka */}
-      {bMenuOpen && (
-        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMenuOpen(false)} />
-      )}
-
-      {/* Sidebar */}
+      {/* Menu geser (HP) */}
+      {bMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenuOpen(false)} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 transform overflow-y-auto bg-primary text-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 overflow-y-auto bg-nav transition-transform lg:static lg:z-auto lg:translate-x-0 ${
           bMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${bHidden ? 'lg:hidden' : ''}`}
       >
-        <div className="flex h-16 items-center px-5 text-lg font-bold tracking-wide">myfinaa</div>
-        <nav className="px-3 pb-6">
-          {aMENU_GROUPS.map((vGroup) => {
-            const bHasActive = vGroup.aItems.some((v) => vLocation.pathname.startsWith(v.sPath))
-            const bOpen = !vGroup.sTitle || bHasActive || !aCollapsed.includes(vGroup.sKey)
-            return (
-              <div key={vGroup.sKey} className="mb-2">
-                {vGroup.sTitle && (
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(vGroup.sKey)}
-                    className="flex w-full items-center gap-1 px-3 pt-3 pb-1 text-left text-xs font-semibold tracking-wider text-slate-400 uppercase hover:text-slate-200"
-                  >
-                    <span className="flex-1">{vGroup.sTitle}</span>
-                    <span className={`transition-transform ${bOpen ? 'rotate-90' : ''}`}>›</span>
-                  </button>
-                )}
-                {bOpen && vGroup.aItems.map((vItem) => <MenuItem key={vItem.sPath} vItem={vItem} onPick={() => setMenuOpen(false)} />)}
-              </div>
-            )
-          })}
-        </nav>
+        <SideMenu vUser={vUser} onPick={() => setMenuOpen(false)} onLogout={() => logout()} />
       </aside>
 
-      {/* Konten */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center gap-3 bg-white px-4 shadow-sm">
-          <button
-            type="button"
-            aria-label="Toggle menu"
-            title="Show / hide menu"
-            className="rounded-lg p-2 text-primary hover:bg-surface"
-            onClick={toggleMenu}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 lg:px-7">
+          <button type="button" onClick={toggleSidebar} className="icon-btn hidden lg:grid" title="Show / hide menu" aria-label="Toggle menu">
+            <Icon sName="menu" />
           </button>
-          <h2 className="truncate text-base font-semibold text-primary">{vActive?.sLabel ?? 'myfinaa'}</h2>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-sm text-slate-600 sm:inline">{vUser?.DisplayName}</span>
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-surface"
-            >
-              Sign out
-            </button>
+          <span className="lg:hidden">
+            <Logo bMark />
+          </span>
+          <h1 className="truncate text-base font-semibold text-heading lg:text-lg">{vActive?.sLabel ?? 'myfinaa'}</h1>
+          <span className="hidden md:inline-flex">
+            <PeriodChip vPeriod={vPeriod} />
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="md:hidden">
+              <PeriodChip vPeriod={vPeriod} bShort />
+            </span>
+            <ThemeToggle />
+            <span className="avatar hidden bg-brand-blue lg:grid" title={vUser?.DisplayName}>
+              {initials(vUser?.DisplayName)}
+            </span>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+        <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
           <Outlet />
+          <p className="mt-8 text-center text-[11px] text-faint lg:hidden">{sSERVICE_LABEL}</p>
         </main>
       </div>
+
+      <BottomNav onAdd={() => setAdd(true)} onMore={() => setMenuOpen(true)} />
+      {bAdd && (
+        <Suspense fallback={null}>
+          <QuickAdd onClose={closeAdd} />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -9,7 +9,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 
 const sBTN = 'rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
-const sBTN2 = 'rounded-lg border border-slate-300 px-4 py-2 text-sm'
+const sBTN2 = 'rounded-lg border border-line-strong px-4 py-2 text-sm'
 
 export function ConfirmForm({ vBill, onDone, onCancel }) {
   const toast = useToast()
@@ -36,7 +36,7 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-surface p-3">
+    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
       <div className="flex gap-2">
         {[
           ['FLAT', `Same as usual (${formatRp(vBill.BaseAmount)})`],
@@ -47,7 +47,7 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
             type="button"
             onClick={() => setMode(k)}
             className={`flex-1 rounded-lg px-2 py-2 text-sm font-semibold ${
-              sMode === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'
+              sMode === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s}
@@ -68,7 +68,7 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
           )}
         </>
       )}
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Confirm sets the bill amount (e.g. after a fee or penalty). Your wallet balance does not change until you pay.
       </p>
       <p className="text-xs font-semibold text-warning">
@@ -120,7 +120,7 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
     return <p className="mt-2 text-sm text-warning">Add a cash or bank / e-wallet wallet first.</p>
   }
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-surface p-3">
+    <form onSubmit={submit} noValidate className="mt-2 space-y-3 rounded-xl border border-line bg-sunken p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <MoneyInput
           sLabel={`Amount (remaining ${formatRp(nLeft)})`}
@@ -129,11 +129,11 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
           sHint="You can pay part of it now and the rest later."
         />
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Pay from</span>
+          <span className="text-sm font-medium text-body">Pay from</span>
           <select
             value={sWallet}
             onChange={(e) => setWallet(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
           >
             {aWallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>

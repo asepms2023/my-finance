@@ -59,8 +59,8 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <h4 className="font-semibold text-primary">{vGoal ? 'Edit goal' : 'New goal'}</h4>
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <h4 className="font-semibold text-heading">{vGoal ? 'Edit goal' : 'New goal'}</h4>
       {!vGoal && (
         <div className="flex gap-2">
           {[
@@ -73,7 +73,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
               disabled={k === 'JOINT' && !sPartnerName}
               onClick={() => setF((o) => ({ ...o, scope: k }))}
               className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-                vF.scope === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'
+                vF.scope === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
               }`}
             >
               {s}
@@ -108,13 +108,13 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
         This is an Emergency Fund
       </label>
       {vF.emergency && (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted">
           {nSuggest > 0 ? (
             <>
               Suggested target {formatRp(nSuggest)} = {vEFSuggest.Months} months × {formatRp(nMonthly)} (everyday
               spending + installments per month).{' '}
               {String(nSuggest) !== vF.target && (
-                <button type="button" onClick={() => setF((o) => ({ ...o, target: String(nSuggest) }))} className="font-semibold text-accent underline">
+                <button type="button" onClick={() => setF((o) => ({ ...o, target: String(nSuggest) }))} className="font-semibold text-link underline">
                   Use this
                 </button>
               )}
@@ -122,7 +122,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           ) : (
             'A suggested target appears after 1 complete period of data.'
           )}
-          <span className="block text-slate-500">Only for emergencies (job loss, illness, urgent repairs), not daily spending.</span>
+          <span className="block text-muted">Only for emergencies (job loss, illness, urgent repairs), not daily spending.</span>
         </p>
       )}
       {!vGoal && !bSetupDone && sGoLive && (
@@ -135,8 +135,8 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           />
           {vF.initialBalance && (
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Kept in wallet</span>
-              <select value={vF.initialWalletId} onChange={set('initialWalletId')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">
+              <span className="text-sm font-medium text-body">Kept in wallet</span>
+              <select value={vF.initialWalletId} onChange={set('initialWalletId')} className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5">
                 <option value="" disabled>Choose…</option>
                 {aWallets.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
@@ -153,7 +153,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
         <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

@@ -1,0 +1,56 @@
+/* =========================
+   KOMPONEN UMUM (dipakai lewat className, isi gaya di sini)
+   ========================= */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-panel shadow-card;
+  }
+  .card-pad {
+    @apply p-5 sm:p-6;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-wider text-muted uppercase;
+  }
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 text-sm font-semibold text-ink transition hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply h-8 rounded-lg px-3 text-xs;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent hover:bg-accent hover:brightness-110;
+  }
+  .icon-btn {
+    @apply relative grid h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:bg-sunken hover:text-ink;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-xs text-muted;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .avatar {
+    @apply grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white;
+  }
+  .link {
+    @apply font-semibold text-link hover:underline;
+  }
+  .tile {
+    @apply rounded-xl border border-line bg-panel p-4;
+  }
+  .bar-track {
+    @apply h-2 overflow-hidden rounded-full bg-sunken;
+  }
+  .nav-item {
+    @apply flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-nav-ink transition hover:bg-white/5;
+  }
+  .nav-item-active {
+    @apply bg-accent/20 font-semibold text-white;
+  }
+  .nav-no {
+    @apply grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-nav-line text-[11px] font-semibold text-nav-ink;
+  }
+  .nav-item-active .nav-no {
+    @apply bg-accent text-on-accent;
+  }
+}

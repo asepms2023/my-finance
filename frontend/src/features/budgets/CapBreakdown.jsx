@@ -3,10 +3,10 @@ import { formatRp } from '../../shared/money.js'
 
 function Line({ sLabel, nValue, sNote, bMinus, bTotal }) {
   return (
-    <div className={`flex items-baseline gap-3 py-1 ${bTotal ? 'border-t border-slate-200 pt-2 font-semibold text-primary' : ''}`}>
+    <div className={`flex items-baseline gap-3 py-1 ${bTotal ? 'border-t border-line pt-2 font-semibold text-heading' : ''}`}>
       <span className="flex-1">
         {sLabel}
-        {sNote && <span className="block text-xs font-normal text-slate-500">{sNote}</span>}
+        {sNote && <span className="block text-xs font-normal text-muted">{sNote}</span>}
       </span>
       <span className="text-right">
         {bMinus ? '− ' : ''}

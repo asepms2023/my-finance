@@ -5,7 +5,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 
-const sINPUT = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'
+const sINPUT = 'rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm'
 
 function Row({ r, onSaved }) {
   const toast = useToast()
@@ -35,15 +35,15 @@ function Row({ r, onSaved }) {
           <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-50">
             Save
           </button>
-          <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="rounded-lg border border-slate-300 px-3 py-1.5">
+          <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="rounded-lg border border-line-strong px-3 py-1.5">
             Cancel
           </button>
         </form>
       ) : (
         <>
           <span className="min-w-0 flex-1">
-            <span className="font-medium text-slate-800">{r.Name}</span>
-            <span className="ml-2 text-xs text-slate-500">
+            <span className="font-medium text-ink">{r.Name}</span>
+            <span className="ml-2 text-xs text-muted">
               {r.Used} transaction(s){r.Recurring ? ` · ${r.Recurring} recurring` : ''}
               {!r.Active && ' · inactive'}
               {r.Locked && ' · system'}
@@ -51,7 +51,7 @@ function Row({ r, onSaved }) {
           </span>
           {(r.Type === 'INCOME' || r.Type === 'EXPENSE') && (
             <label
-              className="flex items-center gap-1 text-xs text-slate-600"
+              className="flex items-center gap-1 text-xs text-muted"
               title={
                 r.Type === 'INCOME'
                   ? 'YES = regular income (salary). Used for expected income, Advisor averages and projections. Leave empty for THR, allowance, incentive: they only raise the limit in the month they arrive.'
@@ -75,14 +75,14 @@ function Row({ r, onSaved }) {
           )}
           {!r.Locked && (
             <>
-              <button type="button" onClick={() => setEdit(true)} className="text-accent hover:underline">
+              <button type="button" onClick={() => setEdit(true)} className="text-link hover:underline">
                 Rename
               </button>
               <button
                 type="button"
                 disabled={bBusy}
                 onClick={() => call(`/categories/${r.CategoryId}/active`, 'POST', { active: !r.Active })}
-                className={r.Active ? 'text-slate-500 hover:underline' : 'text-accent hover:underline'}
+                className={r.Active ? 'text-muted hover:underline' : 'text-link hover:underline'}
               >
                 {r.Active ? 'Deactivate' : 'Activate'}
               </button>
@@ -103,7 +103,7 @@ export default function CategoryManager() {
   useEffect(() => {
     apiFetch('/categories').then(setData).catch(() => setData({ Expense: [], Income: [] }))
   }, [])
-  if (!vData) return <p className="text-sm text-slate-500">Loading…</p>
+  if (!vData) return <p className="text-sm text-muted">Loading…</p>
 
   async function add(e) {
     e.preventDefault()
@@ -121,7 +121,7 @@ export default function CategoryManager() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Shared by both of you. A category that is no longer needed can be deactivated: it disappears from the choices, but old
         transactions and reports keep it. Tick <b>Regular</b> for fixed income (salary) and <b>Fixed</b> for fixed expenses
         (family, subscriptions, bills).
@@ -141,7 +141,7 @@ export default function CategoryManager() {
         ['Income', vData.Income],
       ].map(([sTitle, aRows]) => (
         <div key={sTitle}>
-          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
             {sTitle} ({aRows.length})
           </p>
           <PagedList aItems={aRows} renderItem={(r) => <Row key={`${r.CategoryId}-${r.Name}-${r.Active}-${r.Regular}-${r.Fixed}`} r={r} onSaved={setData} />} />

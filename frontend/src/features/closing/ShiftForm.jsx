@@ -30,8 +30,8 @@ export default function ShiftForm({ vPeriod, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
-      <p className="text-sm text-slate-600">
+    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <p className="text-sm text-muted">
         Move the end of <b>{vPeriod.Label}</b>. The next period starts the day after. Transactions in the moved dates
         are re-assigned automatically.
       </p>
@@ -59,7 +59,7 @@ export default function ShiftForm({ vPeriod, onDone, onCancel }) {
         >
           {bBusy ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

@@ -1,0 +1,102 @@
+/* =========================
+   TOKEN WARNA (terang / gelap)
+   - Semua komponen memakai nama token (bg-panel, text-muted, border-line, ...), bukan warna mentah,
+     jadi tema gelap cukup mengganti nilai variabel di bawah.
+   - Warna aksen milik tiap pengguna (--c-accent) diisi lewat shared/theme.js.
+   - Warna status (danger / warning / success) dikunci: artinya harus sama untuk semua pengguna.
+   ========================= */
+:root {
+  color-scheme: light;
+  --c-page: #f4f6f9;
+  --c-panel: #ffffff;
+  --c-sunken: #eef1f5;
+  --c-line: #e3e8ef;
+  --c-line-strong: #cbd5e1;
+  --c-ink: #0f172a;
+  --c-heading: #0f172a;
+  --c-body: #334155;
+  --c-muted: #64748b;
+  --c-faint: #94a3b8;
+  --c-strong: #0f172a;
+  --c-on-strong: #ffffff;
+  --c-accent: #047857;
+  --c-on-accent: #ffffff;
+  --c-link: var(--c-accent);
+  --c-accent-soft: color-mix(in oklab, var(--c-accent) 10%, white);
+  --c-danger: #dc2626;
+  --c-warning: #b45309;
+  --c-success: #047857;
+  --c-danger-soft: #fef2f2;
+  --c-warning-soft: #fff7e6;
+  --c-success-soft: #ecfdf5;
+  --c-info-soft: #eff6ff;
+  --c-nav: #0f172a;
+  --c-nav-ink: #cbd5e1;
+  --c-nav-muted: #64748b;
+  --c-nav-line: #1e293b;
+  --c-brand-blue: #2563eb;
+  --c-brand-amber: #f59e0b;
+  --c-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --c-page: #0b1120;
+  --c-panel: #131b2e;
+  --c-sunken: #1b2540;
+  --c-line: #243049;
+  --c-line-strong: #33415e;
+  --c-ink: #f1f5f9;
+  --c-heading: #f8fafc;
+  --c-body: #cbd5e1;
+  --c-muted: #94a3b8;
+  --c-faint: #64748b;
+  --c-strong: #e2e8f0;
+  --c-on-strong: #0f172a;
+  --c-link: color-mix(in oklab, var(--c-accent) 45%, white);
+  --c-accent-soft: color-mix(in oklab, var(--c-accent) 22%, #131b2e);
+  --c-danger: #f05252;
+  --c-warning: #e8a23a;
+  --c-success: #34d399;
+  --c-danger-soft: #2b1620;
+  --c-warning-soft: #2a2112;
+  --c-success-soft: #0f2a24;
+  --c-info-soft: #13213d;
+  --c-nav: #080d1a;
+  --c-nav-line: #1b2540;
+  --c-shadow: none;
+}
+
+@theme inline {
+  --color-page: var(--c-page);
+  --color-panel: var(--c-panel);
+  --color-sunken: var(--c-sunken);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-heading: var(--c-heading);
+  --color-body: var(--c-body);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-strong: var(--c-strong);
+  --color-on-strong: var(--c-on-strong);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+  --color-link: var(--c-link);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-danger: var(--c-danger);
+  --color-warning: var(--c-warning);
+  --color-success: var(--c-success);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-success-soft: var(--c-success-soft);
+  --color-info-soft: var(--c-info-soft);
+  --color-nav: var(--c-nav);
+  --color-nav-ink: var(--c-nav-ink);
+  --color-nav-muted: var(--c-nav-muted);
+  --color-nav-line: var(--c-nav-line);
+  --color-brand-blue: var(--c-brand-blue);
+  --color-brand-amber: var(--c-brand-amber);
+  --shadow-card: var(--c-shadow);
+  --font-sans: 'Segoe UI', Inter, system-ui, -apple-system, Roboto, sans-serif;
+}

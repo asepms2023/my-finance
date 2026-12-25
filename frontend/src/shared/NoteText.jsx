@@ -5,7 +5,7 @@ export default function NoteText({ sText, sLabel = '', bBlock = false }) {
   return (
     <span
       title={sText}
-      className={`${bBlock ? 'block' : ''} line-clamp-2 break-words text-slate-500 italic`}
+      className={`${bBlock ? 'block' : ''} line-clamp-2 break-words text-muted italic`}
     >
       {sLabel && <span className="not-italic">{sLabel}: </span>}“{sText}”
     </span>

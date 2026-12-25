@@ -4,10 +4,11 @@ import { formatRp } from '../../shared/money.js'
 export const vCOLOR = {
   series1: '#257de0', // biru: income / periode ini (slot kategorikal 1, tervalidasi)
   series2: '#f47230', // oranye: expense (slot kategorikal 2, tervalidasi)
-  compare: '#94a3b8', // abu: periode lalu (pembanding, bukan seri baru)
-  grid: '#e2e8f0',
-  axis: '#64748b',
-  ref: '#334155', // garis batas (cap / debt ceiling)
+  compare: 'var(--c-faint)', // abu: periode lalu (pembanding, bukan seri baru)
+  grid: 'var(--c-line)', // warna token CSS: ikut tema terang / gelap
+  axis: 'var(--c-muted)',
+  cursor: 'var(--c-sunken)', // latar kolom saat disorot
+  ref: 'var(--c-body)', // garis batas (cap / debt ceiling)
 }
 
 export function short(n) {

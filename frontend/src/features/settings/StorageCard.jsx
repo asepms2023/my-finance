@@ -9,9 +9,9 @@ import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
 
 const vLEVEL = {
-  green: { sBar: 'bg-success', sText: 'text-success', sBg: 'bg-emerald-50' },
-  orange: { sBar: 'bg-warning', sText: 'text-warning', sBg: 'bg-amber-50' },
-  red: { sBar: 'bg-danger', sText: 'text-danger', sBg: 'bg-red-50' },
+  green: { sBar: 'bg-success', sText: 'text-success', sBg: 'bg-success-soft' },
+  orange: { sBar: 'bg-warning', sText: 'text-warning', sBg: 'bg-warning-soft' },
+  red: { sBar: 'bg-danger', sText: 'text-danger', sBg: 'bg-danger-soft' },
 }
 
 function CleanupRow({ o, onDone }) {
@@ -35,8 +35,8 @@ function CleanupRow({ o, onDone }) {
     <li className="py-2.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-700">{o.Title}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-medium text-body">{o.Title}</p>
+          <p className="text-xs text-muted">
             {o.Count} record(s) · about {fmtBytes(o.Bytes)}
           </p>
         </div>
@@ -45,18 +45,18 @@ function CleanupRow({ o, onDone }) {
             type="button"
             disabled={o.Count === 0}
             onClick={() => setAsk(true)}
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="shrink-0 rounded-lg border border-line-strong px-3 py-1 text-xs text-body hover:bg-sunken disabled:opacity-40"
           >
             {o.Count === 0 ? 'Nothing to clean' : 'Clean up'}
           </button>
         )}
       </div>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-muted">
         <span className="font-semibold">If you run this: </span>
         {o.Effect}
       </p>
       {bAsk && (
-        <div className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-slate-700">
+        <div className="mt-2 rounded-lg bg-warning-soft p-2 text-xs text-body">
           <p>
             Remove {o.Count} record(s) permanently? This cannot be undone. Money, balances and reports are not affected.
           </p>
@@ -64,7 +64,7 @@ function CleanupRow({ o, onDone }) {
             <button type="button" disabled={bBusy} onClick={run} className="rounded-lg bg-danger px-3 py-1 font-semibold text-white disabled:opacity-50">
               {bBusy ? 'Removing…' : 'Yes, remove'}
             </button>
-            <button type="button" onClick={() => setAsk(false)} className="rounded-lg border border-slate-300 px-3 py-1">
+            <button type="button" onClick={() => setAsk(false)} className="rounded-lg border border-line-strong px-3 py-1">
               Cancel
             </button>
           </div>
@@ -85,7 +85,7 @@ export default function StorageCard() {
     load()
   }, [])
   if (sErr) return <p className="text-sm text-danger">{sErr}</p>
-  if (!v) return <p className="text-sm text-slate-500">Reading database size…</p>
+  if (!v) return <p className="text-sm text-muted">Reading database size…</p>
   const s = vLEVEL[v.Level] || vLEVEL.green
   const nBar = Math.min(100, Math.max(Number(v.Pct), 0.5))
 
@@ -94,15 +94,15 @@ export default function StorageCard() {
       <div className={`rounded-xl p-3 ${s.sBg}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className={`text-base font-bold ${s.sText}`}>{v.Label}</p>
-          <p className="text-slate-700">
+          <p className="text-body">
             <b>{fmtBytes(v.UsedBytes)}</b> of {fmtBytes(v.LimitBytes)} ·{' '}
             <b className={s.sText}>{Number(v.Pct).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%</b>
           </p>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-panel">
           <div className={`h-full ${s.sBar}`} style={{ width: `${nBar}%` }} />
         </div>
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-muted">
           {v.OtherDatabases?.length ? (
             <>
               This app ({v.Database}) {fmtBytes(v.DatabaseBytes)} + other database(s) on the same Atlas cluster{' '}
@@ -112,12 +112,12 @@ export default function StorageCard() {
             <>Database {v.Database} (the only one on this Atlas cluster).</>
           )}
         </p>
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-muted">
           {v.GrowthPerMonth == null
             ? 'Growth per month appears after 7 days of daily readings.'
             : `${v.GrowthPerMonth >= 0 ? '+' : '−'}${fmtBytes(Math.abs(v.GrowthPerMonth))} per month`}
         </p>
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-[11px] text-muted">
           Below 75% Healthy · 75% or more Getting full · 90% or more Almost full (both of you get an email at 90% and again at
           95%). At 100% new data can no longer be saved. Free plan limit: 512 MB.
           {v.AlertSent && ` Email already sent at ${v.AlertSent}%.`}
@@ -125,14 +125,14 @@ export default function StorageCard() {
       </div>
 
       <div>
-        <p className="font-semibold text-slate-700">Largest data in {v.Database}</p>
-        <p className="text-xs text-slate-500">Size includes the search indexes, so even small tables (e.g. Users) take some space.</p>
-        <ul className="mt-1 divide-y divide-slate-100">
+        <p className="font-semibold text-body">Largest data in {v.Database}</p>
+        <p className="text-xs text-muted">Size includes the search indexes, so even small tables (e.g. Users) take some space.</p>
+        <ul className="mt-1 divide-y divide-line">
           {v.Top.map((x) => (
             <li key={x.Name} className="flex justify-between gap-2 py-1.5">
-              <span className="text-slate-700">{x.Name}</span>
-              <span className="shrink-0 tabular-nums text-slate-600">
-                {fmtBytes(x.Bytes)} <span className="text-xs text-slate-400">· {x.Docs.toLocaleString('id-ID')} rows</span>
+              <span className="text-body">{x.Name}</span>
+              <span className="shrink-0 tabular-nums text-muted">
+                {fmtBytes(x.Bytes)} <span className="text-xs text-faint">· {x.Docs.toLocaleString('id-ID')} rows</span>
               </span>
             </li>
           ))}
@@ -140,11 +140,11 @@ export default function StorageCard() {
       </div>
 
       <div>
-        <p className="font-semibold text-slate-700">Clean up (logs only)</p>
-        <p className="text-xs text-slate-500">
+        <p className="font-semibold text-body">Clean up (logs only)</p>
+        <p className="text-xs text-muted">
           Only logs are removed. Transactions, balances, installments, goals and reports are never touched here. {v.AutoClean}
         </p>
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line">
           {v.Cleanup.map((o) => (
             <CleanupRow key={o.Key} o={o} onDone={load} />
           ))}

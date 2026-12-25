@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field
 from core.auth_deps import get_current_user
 from core.database import get_db, run_txn
 from core.response import res
+from core.timeutil import today_wib, wib_date
 from services.period import period_service as prd
+from services.settings import appearance_service as aps
 from services.settings import settings_service as svc
 from services.settings import storage_service as stg
 from services.transaction.txn_common import TxnError
@@ -25,6 +27,11 @@ class GlobalIn(BaseModel):
     autoCloseDays: int = 3
     efMonths: int = 6
     useHistory: bool = True
+
+
+class AppearanceIn(BaseModel):
+    theme: str = Field(default="light", max_length=10)
+    accent: str = Field(default="", max_length=7)
 
 
 class MeIn(BaseModel):
@@ -71,6 +78,16 @@ def put_me(vBody: MeIn, vUser: dict = Depends(get_current_user)):
     return _run(act, "Settings saved")
 
 
+@router.get("/settings/appearance")
+def get_appearance(vUser: dict = Depends(get_current_user)):
+    return _run(lambda: aps.get_appearance(get_db(), vUser["IUSERID"]), "OK")
+
+
+@router.put("/settings/appearance")
+def put_appearance(vBody: AppearanceIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: aps.update_appearance(get_db(), vUser, vBody.theme, vBody.accent), "Appearance saved")
+
+
 @router.put("/settings/go-live")
 def put_go_live(vBody: GoLiveIn, vUser: dict = Depends(get_current_user)):
     def act():
@@ -82,6 +99,17 @@ def put_go_live(vBody: GoLiveIn, vUser: dict = Depends(get_current_user)):
 @router.get("/periods")
 def get_periods(vUser: dict = Depends(get_current_user)):
     return _run(lambda: prd.list_periods(get_db()), "OK")
+
+
+@router.get("/periods/current")
+def get_current_period(vUser: dict = Depends(get_current_user)):
+    """Periode berjalan untuk penanda di bagian atas layar (label, tanggal, hari ke-)."""
+    def act():
+        vP = prd.current_period(get_db())
+        dStart, dEnd = wib_date(vP["DSTART"]), wib_date(vP["DEND"])
+        return {"Code": vP["VPERIODCD"], "Label": vP["VLABEL"], "Start": dStart.isoformat(), "End": dEnd.isoformat(),
+                "Day": (today_wib() - dStart).days + 1, "Days": (dEnd - dStart).days + 1}
+    return _run(act, "OK")
 
 
 @router.post("/periods/{sCode}/shift-end")

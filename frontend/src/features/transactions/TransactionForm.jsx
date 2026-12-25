@@ -25,7 +25,7 @@ function dateNote(sDate, vCur) {
     return { sCls: 'text-warning font-semibold', sText: `${fmtDate(sDate, true)} is outside the current period (${fmtDate(vCur.Start)} – ${fmtDate(vCur.End)}).` }
   }
   const n = daysAgo(sDate)
-  return { sCls: 'text-accent', sText: `${fmtDate(sDate, true)} · ${n === 1 ? 'yesterday' : `${n} days ago`}` }
+  return { sCls: 'text-link', sText: `${fmtDate(sDate, true)} · ${n === 1 ? 'yesterday' : `${n} days ago`}` }
 }
 
 export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onSavedAnother, onCancel }) {
@@ -111,7 +111,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
       <div className="flex gap-2">
         {['EXPENSE', 'INCOME'].map((s) => (
           <button
@@ -123,7 +123,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
                 ? s === 'EXPENSE'
                   ? 'bg-danger text-white'
                   : 'bg-success text-white'
-                : 'border border-slate-300 bg-white text-slate-600'
+                : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s === 'EXPENSE' ? 'Expense' : 'Income'}
@@ -142,11 +142,11 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       <div className="grid gap-3 sm:grid-cols-2">
         <CategorySelect aCategories={aCats} sValue={vForm.categoryId} onChange={set('categoryId')} />
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Wallet</span>
+          <span className="text-sm font-medium text-body">Wallet</span>
           <select
             value={vForm.walletId}
             onChange={set('walletId')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
           >
             <option value="" disabled>
               Choose…
@@ -171,7 +171,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       </div>
 
       {vForm.type === 'EXPENSE' && (
-        <label className="flex items-start gap-2 text-sm text-slate-700">
+        <label className="flex items-start gap-2 text-sm text-body">
           <input
             type="checkbox"
             checked={vForm.oneOff}
@@ -180,7 +180,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           />
           <span>
             One-off (not a usual expense)
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-muted">
               Still counts in this period&apos;s spending, but is left out of averages and suggested budgets (e.g. motor
               service, a trip).
             </span>
@@ -203,13 +203,13 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             type="button"
             disabled={bBusy || !bReady}
             onClick={(e) => submit(e, true)}
-            className="rounded-lg border border-accent bg-white px-4 py-2 text-sm font-semibold text-accent disabled:opacity-50"
+            className="rounded-lg border border-accent bg-panel px-4 py-2 text-sm font-semibold text-link disabled:opacity-50"
           >
             Save &amp; add another
           </button>
         )}
-        {!bReady && <span className="self-center text-xs text-slate-500">Fill in amount, category and wallet.</span>}
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        {!bReady && <span className="self-center text-xs text-muted">Fill in amount, category and wallet.</span>}
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           {nCount > 0 ? 'Done' : 'Cancel'}
         </button>
       </div>

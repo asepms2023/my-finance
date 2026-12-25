@@ -77,11 +77,11 @@ export default function ChangePasswordPage() {
         <PrimaryButton bBusy={bBusy} disabled={!isPasswordValid(sNew) || sNew !== sConfirm}>
           Save password
         </PrimaryButton>
-        <p className="text-center text-xs text-slate-500">Other devices will be signed out.</p>
+        <p className="text-center text-xs text-muted">Other devices will be signed out.</p>
         <button
           type="button"
           onClick={() => (bForced ? logout() : vNavigate(-1))}
-          className="w-full text-center text-sm text-slate-500 hover:underline"
+          className="w-full text-center text-sm text-muted hover:underline"
         >
           {bForced ? 'Sign out' : 'Cancel'}
         </button>

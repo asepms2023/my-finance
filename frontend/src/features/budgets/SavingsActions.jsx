@@ -11,7 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import SaveToGoals from './SaveToGoals.jsx'
 
-const sINPUT = 'w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-right text-sm'
+const sINPUT = 'w-20 rounded-lg border border-line-strong bg-panel px-2 py-2 text-right text-sm'
 const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0))
 
 export function MoveLeftover({ sPeriod, nRev, onDone }) {
@@ -41,7 +41,7 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
           : `all ${formatRp(v.Leftover)} from ${v.FromLabel} has already been moved`
     return (
       <Collapsible sTitle="Leftover from last period: Rp 0" sSub={sWhy} className="text-sm">
-        <p className="text-sm text-slate-500">Nothing to move this period.</p>
+        <p className="text-sm text-muted">Nothing to move this period.</p>
       </Collapsible>
     )
   }
@@ -79,20 +79,20 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label className="flex items-center gap-2">
-              <span className="text-slate-700">Save</span>
+              <span className="text-body">Save</span>
               <input type="number" min={0} max={100} value={nSave} onChange={(e) => setSave(pct(e.target.value))} className={sINPUT} aria-label="Percent to save" />
-              <span className="text-slate-500">% = {formatRp(nSaveAmt)}</span>
+              <span className="text-muted">% = {formatRp(nSaveAmt)}</span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="text-slate-700">Add to this period&apos;s spending</span>
+              <span className="text-body">Add to this period&apos;s spending</span>
               <input type="number" min={0} max={100} value={nSpend} onChange={(e) => setSpend(pct(e.target.value))} className={sINPUT} aria-label="Percent to spend" />
-              <span className="text-slate-500">% = {formatRp(nSpendAmt)}</span>
+              <span className="text-muted">% = {formatRp(nSpendAmt)}</span>
             </label>
           </div>
           {bBad ? (
             <p className="text-xs text-danger">Save % + spending % can be at most 100%.</p>
           ) : (
-            nKeep > 0 && <p className="text-xs text-slate-500">{formatRp(nKeep)} is not moved and stays in your wallets.</p>
+            nKeep > 0 && <p className="text-xs text-muted">{formatRp(nKeep)} is not moved and stays in your wallets.</p>
           )}
           {nSaveAmt > 0 ? (
             <SaveToGoals nAmount={nSaveAmt} sSubmitLabel={`Save ${formatRp(nSaveAmt)}${nSpendAmt > 0 ? ` & add ${formatRp(nSpendAmt)} to spending` : ''}`} fnSubmit={send} bBusy={bBusy} />
@@ -120,7 +120,7 @@ export function DepositTarget({ nTarget, nDeposited, onDone }) {
         : `target reached: ${formatRp(nDeposited)} deposited of ${formatRp(nTarget)}`
     return (
       <Collapsible sTitle="Put savings into goals: nothing left" sSub={sWhy} className="text-sm">
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted">
           {nTarget <= 0 ? 'Set a savings target in the plan below.' : 'You can still deposit more from Savings Goals.'}
         </p>
       </Collapsible>

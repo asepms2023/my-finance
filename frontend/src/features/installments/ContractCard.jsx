@@ -34,8 +34,8 @@ function CloseEarlyForm({ vC, onDone, onCancel }) {
     }
   }
   return (
-    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-surface p-3">
-      <p className="text-sm text-slate-600">
+    <form onSubmit={submit} noValidate className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-3">
+      <p className="text-sm text-muted">
         Upcoming bills that are not confirmed or paid will be cancelled and replaced by one payoff bill. Pay it afterwards
         from the Bills tab.
       </p>
@@ -47,7 +47,7 @@ function CloseEarlyForm({ vC, onDone, onCancel }) {
         <button type="submit" disabled={bBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
           Create payoff bill
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>
@@ -78,58 +78,58 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
   }
 
   return (
-    <div className={`rounded-xl border border-slate-200 p-4 ${vC.Status !== 'ACTIVE' ? 'opacity-60' : ''}`}>
+    <div className={`rounded-xl border border-line p-4 ${vC.Status !== 'ACTIVE' ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-slate-800">{vC.Provider}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{vLIAB[vC.LiabType]}</span>
+            <span className="font-semibold text-ink">{vC.Provider}</span>
+            <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vLIAB[vC.LiabType]}</span>
             {vC.Status !== 'ACTIVE' && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{vC.Status}</span>
+              <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vC.Status}</span>
             )}
             {vC.Overdue > 0 && (
-              <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-danger">{vC.Overdue} overdue</span>
+              <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">{vC.Overdue} overdue</span>
             )}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             {formatRp(vC.BaseAmount)} × {vC.Tenor} · due day {vC.DueDay} · {fmtDate(vC.FirstDue)} – {fmtDate(vC.LastDue)}
             {vC.DefaultMode === 'ADJUSTMENT' && ' · amount varies'}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-xs text-slate-500">Remaining</p>
+          <p className="text-xs text-muted">Remaining</p>
           <p className="font-bold text-danger">{formatRp(vC.Outstanding)}</p>
         </div>
       </div>
 
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-sunken">
         <div className="h-full bg-success" style={{ width: `${nPct}%` }} />
       </div>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-muted">
         {vC.PaidCount}/{vC.ActiveCount} paid
         {vC.NextDue && ` · next ${fmtDate(vC.NextDue)} (${formatRp(vC.NextAmount)})`}
       </p>
 
       {vI.InterestTotal !== undefined && (
-        <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-surface p-2 text-xs sm:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-sunken p-2 text-xs sm:grid-cols-4">
           <div>
-            <p className="text-slate-500">Loan</p>
+            <p className="text-muted">Loan</p>
             <p className="font-semibold">{formatRp(vC.Principal)}</p>
           </div>
           <div>
-            <p className="text-slate-500">Interest / month</p>
+            <p className="text-muted">Interest / month</p>
             <p className="font-semibold">
               {formatRp(vI.InterestPerMonth)} ({vI.RatePerMonthPct}%)
             </p>
           </div>
           <div>
-            <p className="text-slate-500">Planned interest</p>
+            <p className="text-muted">Planned interest</p>
             <p className="font-semibold">
               {formatRp(vI.InterestTotal)} ({vI.RateTotalPct}%)
             </p>
           </div>
           <div>
-            <p className="text-slate-500">Projected total cost</p>
+            <p className="text-muted">Projected total cost</p>
             <p className="font-semibold text-warning">
               {formatRp(vI.ProjectedCost)} ({vI.ProjectedCostPct}%)
             </p>
@@ -151,17 +151,17 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
       {vI.LowInstallment && <p className="mt-1 text-xs text-danger">Installment is lower than principal per month.</p>}
 
       <div className="mt-2 flex flex-wrap gap-3 text-sm">
-        <button type="button" onClick={toggle} aria-expanded={bOpen} className="flex items-center gap-1 text-accent hover:underline">
+        <button type="button" onClick={toggle} aria-expanded={bOpen} className="flex items-center gap-1 text-link hover:underline">
           <Chevron bOpen={bOpen} />
           Schedule
         </button>
         {vC.CanEdit && (
           <>
-            <button type="button" onClick={() => setMode('edit')} className="text-accent hover:underline">
+            <button type="button" onClick={() => setMode('edit')} className="text-link hover:underline">
               Edit
             </button>
             {vC.Locked ? (
-              <button type="button" onClick={() => setMode(sMode === 'close' ? '' : 'close')} className="text-slate-600 hover:underline">
+              <button type="button" onClick={() => setMode(sMode === 'close' ? '' : 'close')} className="text-muted hover:underline">
                 Close early
               </button>
             ) : (
@@ -179,13 +179,13 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
 
       {sMode === 'close' && <CloseEarlyForm vC={vC} onDone={changed} onCancel={() => setMode('')} />}
 
-      {bOpen && !vDetail && <p className="mt-2 border-t border-slate-100 py-2 text-sm text-slate-500">Loading…</p>}
+      {bOpen && !vDetail && <p className="mt-2 border-t border-line py-2 text-sm text-muted">Loading…</p>}
       {bOpen && vDetail && (
         // 3 baris per halaman, dimulai dari tagihan pertama yang belum lunas
         <PagedList
           aItems={vDetail.Schedules}
           sTag="ul"
-          className="mt-2 divide-y divide-slate-100 border-t border-slate-100"
+          className="mt-2 divide-y divide-line border-t border-line"
           nStartAt={Math.max(0, vDetail.Schedules.findIndex((x) => x.PayStatus !== 'PAID'))}
           renderItem={(s) => (
             <BillRow key={s.ScheduleId} vBill={s} aWallets={vOptions.Wallets} onChanged={changed} bShowProvider={false} />

@@ -69,7 +69,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-surface p-4">
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
       <div className="flex gap-2">
         {[
           ['SELF', 'Between my wallets'],
@@ -82,7 +82,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
             disabled={k !== 'SELF' && !vData.PartnerName}
             onClick={() => setForm((v) => ({ ...v, type: k, toWalletId: '' }))}
             className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-              vForm.type === k ? 'bg-primary text-white' : 'border border-slate-300 bg-white text-slate-600'
+              vForm.type === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s}
@@ -91,7 +91,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
       </div>
 
       {vForm.type === 'PARTNER' && vBalance?.Direction === 'I_OWE' && (
-        <p className="rounded-lg bg-amber-50 p-2 text-xs text-warning">
+        <p className="rounded-lg bg-warning-soft p-2 text-xs text-warning">
           {vBalance.Text} from split bills. If this money is to pay that back, choose{' '}
           <button
             type="button"
@@ -104,7 +104,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
         </p>
       )}
       {vForm.type === 'SETTLE' && (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted">
           Pays back split bills {vData.PartnerName} covered for you. It is not counted as a transfer to your partner, and
           the expense was already recorded when the bill was split.
         </p>
@@ -113,11 +113,11 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">From</span>
+          <span className="text-sm font-medium text-body">From</span>
           <select
             value={vForm.fromWalletId}
             onChange={(e) => setForm((v) => ({ ...v, fromWalletId: e.target.value, toWalletId: '' }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
           >
             {aSources.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
@@ -127,11 +127,11 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
           </select>
         </label>
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">To</span>
+          <span className="text-sm font-medium text-body">To</span>
           <select
             value={vForm.toWalletId}
             onChange={set('toWalletId')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5"
           >
             <option value="" disabled>Choose…</option>
             {aTargets.map((w) => (
@@ -145,11 +145,11 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
         </label>
       </div>
       {vTarget?.Type === 'CREDIT' && vTarget.Balance < 0 && (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted">
           Card bill: <b>{formatRp(-vTarget.Balance)}</b>.{' '}
           <button
             type="button"
-            className="text-accent underline"
+            className="text-link underline"
             onClick={() => setForm((v) => ({ ...v, amount: String(-vTarget.Balance) }))}
           >
             Pay full bill
@@ -175,7 +175,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
             {bBusy ? 'Saving…' : 'Save'}
           </button>
         )}
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line-strong px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

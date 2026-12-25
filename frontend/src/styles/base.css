@@ -1,0 +1,32 @@
+/* =========================
+   DASAR HALAMAN
+   ========================= */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-page font-sans text-ink antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Minimal 16px agar Safari iOS tidak auto-zoom saat input disentuh */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* Kolom isian ikut tema (latar, garis, teks) */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+select,
+textarea {
+  @apply bg-panel text-ink placeholder:text-faint;
+}
+
+/* Ganti tema tanpa kedip: matikan transisi sesaat */
+.theme-switching * {
+  transition: none !important;
+}

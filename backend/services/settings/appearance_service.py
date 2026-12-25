@@ -1,0 +1,62 @@
+# =========================
+# TAMPILAN PER PENGGUNA: tema (light / dark) + warna aksen
+# - Disimpan di konfigurasi user (MYFFAFIN_MSTCONFIGS: VTHEME, VACCENT), jadi ikut ke semua perangkat.
+# - Warna aksen dipakai untuk tombol (tulisan putih) dan tautan (di atas latar putih), sehingga kontrasnya
+#   terhadap putih wajib >= 4.5 : 1 (WCAG AA). Warna status (merah/kuning/hijau) tidak bisa diubah.
+# =========================
+import re
+
+from core.audit import write_audit
+from core.timeutil import now_utc
+from services.settings.settings_service import SettingsError, _user_config, sCOL
+
+sDEFAULT_THEME = "light"
+sDEFAULT_ACCENT = "#047857"
+nMIN_CONTRAST = 4.5
+aPRESETS = [
+    {"Name": "Emerald", "Hex": "#047857"},
+    {"Name": "Ocean", "Hex": "#1d4ed8"},
+    {"Name": "Indigo", "Hex": "#4338ca"},
+    {"Name": "Violet", "Hex": "#6d28d9"},
+    {"Name": "Teal", "Hex": "#0f766e"},
+    {"Name": "Graphite", "Hex": "#334155"},
+]
+_rHEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _lum(sHex: str) -> float:
+    def ch(n: int) -> float:
+        c = n / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(sHex[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def contrast_with_white(sHex: str) -> float:
+    return round(1.05 / (_lum(sHex) + 0.05), 2)
+
+
+def get_appearance(pDb, pUserId: int) -> dict:
+    vCfg = _user_config(pDb, pUserId)
+    return {"Theme": vCfg.get("VTHEME") or sDEFAULT_THEME, "Accent": vCfg.get("VACCENT") or sDEFAULT_ACCENT,
+            "Presets": aPRESETS, "MinContrast": nMIN_CONTRAST}
+
+
+def update_appearance(pDb, pUser: dict, pTheme: str, pAccent: str) -> dict:
+    sTheme = str(pTheme or "").lower()
+    if sTheme not in ("light", "dark"):
+        raise SettingsError(422, "Theme must be light or dark")
+    sAccent = str(pAccent or "").strip().lower()
+    if not _rHEX.match(sAccent):
+        raise SettingsError(422, "Accent colour must look like #047857")
+    nRatio = contrast_with_white(sAccent)
+    if nRatio < nMIN_CONTRAST:
+        raise SettingsError(422, f"White text on this colour is hard to read (contrast {nRatio} : 1, minimum "
+                                 f"{nMIN_CONTRAST} : 1). Choose a darker colour.")
+    vOld = _user_config(pDb, pUser["IUSERID"])
+    vNew = {"VTHEME": sTheme, "VACCENT": sAccent}
+    vDiff = {k: [vOld.get(k), v] for k, v in vNew.items() if vOld.get(k) != v}
+    if vDiff:
+        pDb[sCOL].update_one({"IUSERID": pUser["IUSERID"]}, {"$set": dict(vNew, DUPDATED=now_utc())})
+        write_audit(pDb, pUser["IUSERID"], "SETTINGS_APPEARANCE", "CONFIG", pUser["IUSERID"], vDiff)
+    return get_appearance(pDb, pUser["IUSERID"])

@@ -30,12 +30,12 @@ function WriteOff({ vBalance, onDone }) {
   }
   if (!bOpen)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-accent bg-white px-3 py-1.5 text-xs font-semibold text-accent">
+      <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-accent bg-panel px-3 py-1.5 text-xs font-semibold text-link">
         Write off…
       </button>
     )
   return (
-    <form onSubmit={submit} noValidate className="mt-2 w-full space-y-2 rounded-lg bg-white p-3 text-slate-700">
+    <form onSubmit={submit} noValidate className="mt-2 w-full space-y-2 rounded-lg bg-panel p-3 text-body">
       <p className="text-xs">
         Treat part of what {vBalance.PartnerName} owes as settled. That amount moves from {vBalance.PartnerName}&apos;s expense to
         yours, and no money moves.
@@ -47,7 +47,7 @@ function WriteOff({ vBalance, onDone }) {
         <button type="submit" disabled={bBusy || nAmount <= 0 || nAmount > vBalance.Amount} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
           {bBusy ? 'Saving…' : `Write off ${formatRp(nAmount)}`}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-line-strong px-3 py-2 text-xs">
           Cancel
         </button>
       </div>
@@ -60,9 +60,9 @@ export default function SplitBalanceBanner({ vBalance, onSettle, onChanged }) {
   if (!vBalance || vBalance.Direction === 'SETTLED') return null
   const bIOwe = vBalance.Direction === 'I_OWE'
   return (
-    <div className={`flex flex-wrap items-center gap-3 rounded-xl p-3 text-sm ${bIOwe ? 'bg-amber-50 text-warning' : 'bg-blue-50 text-accent'}`}>
+    <div className={`flex flex-wrap items-center gap-3 rounded-xl p-3 text-sm ${bIOwe ? 'bg-warning-soft text-warning' : 'bg-info-soft text-link'}`}>
       <span className="flex-1">
-        <b>{vBalance.Text}</b> <span className="text-xs text-slate-500">from split bills</span>
+        <b>{vBalance.Text}</b> <span className="text-xs text-muted">from split bills</span>
       </span>
       {bIOwe &&
         (onSettle ? (

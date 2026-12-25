@@ -4,7 +4,7 @@
 // yang sudah dimuat. aDates: [{ sKey, sLabel, sValue, onChange, sMin, sMax }]
 // textMatch & distinctOptions ada di filterUtils.js
 // =========================
-const sINPUT = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'
+const sINPUT = 'rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm'
 
 export default function FilterBar({
   sText,
@@ -20,7 +20,7 @@ export default function FilterBar({
   const bActive = Boolean(sText) || aAll.some((s) => s.sValue)
   const clear = () => (onText(''), aAll.forEach((s) => s.onChange('')))
   return (
-    <div className="mt-2 space-y-2 rounded-xl bg-surface p-3">
+    <div className="mt-2 space-y-2 rounded-xl bg-sunken p-3">
       <div className="flex flex-wrap gap-2">
         <input
           type="search"
@@ -36,7 +36,7 @@ export default function FilterBar({
             value={s.sValue}
             onChange={(e) => s.onChange(e.target.value)}
             aria-label={s.sLabel}
-            className={`${sINPUT} ${s.sValue ? 'border-accent text-accent' : 'text-slate-600'}`}
+            className={`${sINPUT} ${s.sValue ? 'border-accent text-link' : 'text-muted'}`}
           >
             <option value="">{s.sLabel}: all</option>
             {s.aOptions.map(([v, sLabel]) => (
@@ -49,7 +49,7 @@ export default function FilterBar({
         {aDates.map((d) => (
           <label
             key={d.sKey}
-            className={`${sINPUT} flex items-center gap-1.5 ${d.sValue ? 'border-accent text-accent' : 'text-slate-600'}`}
+            className={`${sINPUT} flex items-center gap-1.5 ${d.sValue ? 'border-accent text-link' : 'text-muted'}`}
           >
             <span className="text-xs">{d.sLabel}</span>
             <input
@@ -65,12 +65,12 @@ export default function FilterBar({
         ))}
       </div>
       {bActive && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span>
             Showing <b>{nShown}</b> of {nTotal}
           </span>
           {children}
-          <button type="button" onClick={clear} className="ml-auto font-semibold text-accent hover:underline">
+          <button type="button" onClick={clear} className="ml-auto font-semibold text-link hover:underline">
             Clear filters
           </button>
         </div>

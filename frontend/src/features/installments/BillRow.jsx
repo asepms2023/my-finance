@@ -32,23 +32,23 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            {bShowProvider && <span className="font-medium text-slate-800">{v.Provider}</span>}
-            <span className="text-sm text-slate-500">
+            {bShowProvider && <span className="font-medium text-ink">{v.Provider}</span>}
+            <span className="text-sm text-muted">
               {v.Payoff ? 'Payoff' : `${v.Seq}/${v.Tenor}`}
             </span>
-            {v.Status === 'CANCELLED' && <Badge sCls="bg-slate-100 text-slate-500">Cancelled</Badge>}
-            {v.Historic && <Badge sCls="bg-slate-100 text-slate-500" sTitle="Paid before go-live">History</Badge>}
-            {v.Overdue && <Badge sCls="bg-red-50 text-danger">Overdue</Badge>}
-            {v.DueSoon && !v.Overdue && <Badge sCls="bg-amber-50 text-warning">Due soon</Badge>}
+            {v.Status === 'CANCELLED' && <Badge sCls="bg-sunken text-muted">Cancelled</Badge>}
+            {v.Historic && <Badge sCls="bg-sunken text-muted" sTitle="Paid before go-live">History</Badge>}
+            {v.Overdue && <Badge sCls="bg-danger-soft text-danger">Overdue</Badge>}
+            {v.DueSoon && !v.Overdue && <Badge sCls="bg-warning-soft text-warning">Due soon</Badge>}
             {!v.Historic && v.Status === 'ACTIVE' && v.PayStatus !== 'PAID' && (
-              <Badge sCls={v.ConfStatus === 'CONFIRMED' ? 'bg-blue-50 text-accent' : 'bg-slate-100 text-slate-600'}>
+              <Badge sCls={v.ConfStatus === 'CONFIRMED' ? 'bg-info-soft text-link' : 'bg-sunken text-muted'}>
                 {v.ConfStatus === 'CONFIRMED' ? 'Confirmed' : v.Mode === 'ADJUSTMENT' ? 'To confirm' : 'Fixed'}
               </Badge>
             )}
             {/* satu badge status bayar (dulu "Paid early" + "Paid" muncul bersamaan) */}
             {v.PayStatus !== 'UNPAID' && !v.Historic && (
               <Badge
-                sCls={v.PayStatus === 'PAID' ? 'bg-emerald-50 text-success' : 'bg-amber-50 text-warning'}
+                sCls={v.PayStatus === 'PAID' ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}
                 sTitle={v.PaidEarly ? 'Paid before the due period: counted as expense in the month it was paid' : undefined}
               >
                 {v.PayStatus === 'PAID' ? 'Paid' : 'Partial'}
@@ -56,7 +56,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
               </Badge>
             )}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Due {fmtDate(v.DueDate)}
             {v.PayStatus === 'PARTIAL' && ` · remaining ${formatRp(v.Outstanding)}`}
             {v.ConfStatus === 'CONFIRMED' && v.DiffAmount ? ` · bill ${formatRp(v.DiffAmount, { bSign: true })} vs usual` : ''}
@@ -68,15 +68,15 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
           )}
         </div>
         <div className="text-right">
-          <p className="font-semibold whitespace-nowrap text-slate-800">{formatRp(nAmount)}</p>
+          <p className="font-semibold whitespace-nowrap text-ink">{formatRp(nAmount)}</p>
           {v.ConfStatus !== 'CONFIRMED' && v.Mode === 'ADJUSTMENT' && (
-            <p className="text-xs text-slate-400">estimate</p>
+            <p className="text-xs text-faint">estimate</p>
           )}
         </div>
       </div>
 
       {v.BlockedBy && v.Status === 'ACTIVE' && (
-        <p className="mt-1 text-right text-xs text-slate-400">
+        <p className="mt-1 text-right text-xs text-faint">
           Pay {v.BlockedBy}/{v.Tenor} first
         </p>
       )}
@@ -94,12 +94,12 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
           )}
           {/* FLAT belum Confirm: Pay langsung (Confirm otomatis); ubah nominal hanya bila ada denda/biaya */}
           {v.CanConfirm && v.Mode === 'FLAT' && v.ConfStatus !== 'CONFIRMED' ? (
-            <button type="button" onClick={() => setOpen('confirm')} className="text-xs text-slate-400 hover:underline">
+            <button type="button" onClick={() => setOpen('confirm')} className="text-xs text-faint hover:underline">
               Change bill amount
             </button>
           ) : (
             v.CanConfirm && (
-              <button type="button" onClick={() => setOpen('confirm')} className="text-accent hover:underline">
+              <button type="button" onClick={() => setOpen('confirm')} className="text-link hover:underline">
                 {v.ConfStatus === 'CONFIRMED' ? 'Change bill amount' : 'Confirm amount'}
               </button>
             )
@@ -119,7 +119,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
       {sOpen === 'pay' && <PayForm vBill={v} aWallets={aWallets} onDone={done} onCancel={() => setOpen('')} />}
 
       {aShownPay.length > 0 && (
-        <ul className="mt-2 space-y-1 border-l-2 border-slate-100 pl-3 text-xs text-slate-600">
+        <ul className="mt-2 space-y-1 border-l-2 border-line pl-3 text-xs text-muted">
           {aShownPay.map((p) => (
             <li key={p.PaymentId} className={`flex flex-wrap items-center gap-x-2 ${p.Status === 'VOID' ? 'opacity-60' : ''}`}>
               <span className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
         </ul>
       )}
       {nVoidPay > 0 && (
-        <button type="button" onClick={() => setShowVoid(!bShowVoid)} className="mt-1 pl-3 text-xs text-slate-400 hover:underline">
+        <button type="button" onClick={() => setShowVoid(!bShowVoid)} className="mt-1 pl-3 text-xs text-faint hover:underline">
           {bShowVoid ? 'Hide voided payments' : `Show ${nVoidPay} voided payment${nVoidPay > 1 ? 's' : ''}`}
         </button>
       )}

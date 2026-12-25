@@ -13,8 +13,8 @@ export default function ExportExcel() {
       .then((d) => (setPeriods(d.Periods), setCode(d.Periods[0]?.Code || '')))
       .catch(() => setPeriods([]))
   }, [])
-  if (!aPeriods) return <p className="text-sm text-slate-500">Loading…</p>
-  if (!aPeriods.length) return <p className="text-sm text-slate-500">Set the go-live date first.</p>
+  if (!aPeriods) return <p className="text-sm text-muted">Loading…</p>
+  if (!aPeriods.length) return <p className="text-sm text-muted">Set the go-live date first.</p>
 
   const vSel = aPeriods.find((p) => p.Code === sCode)
   async function download() {
@@ -31,14 +31,14 @@ export default function ExportExcel() {
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-slate-600">
+      <p className="text-muted">
         One Excel file per period for both of you: Summary, Transactions, Transfers, Installments, Savings Goals and Plan vs
         Actual. It is a report to read or share, not a backup.
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Period</span>
-          <select value={sCode} onChange={(e) => setCode(e.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2.5">
+          <span className="text-sm font-medium text-body">Period</span>
+          <select value={sCode} onChange={(e) => setCode(e.target.value)} className="mt-1 block rounded-lg border border-line-strong bg-panel px-3 py-2.5">
             {aPeriods.map((p) => (
               <option key={p.Code} value={p.Code}>
                 {p.Label}
