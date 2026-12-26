@@ -13,6 +13,7 @@ from core.security import generate_otp, hash_secret, sha256_hex, verify_secret
 from core.sequence import next_seq
 from core.timeutil import now_utc, to_wib
 from services.auth.auth_service import (
+    _revoke_devices,
     AuthError, nOTP_LOCK_HOURS, nOTP_MAX_FAIL, nOTP_RESEND_SECONDS, nOTP_VALID_MINUTES, nRESET_TOKEN_MINUTES, sCOL_OTPS,
     sCOL_USERS, validate_new_password,
 )
@@ -146,4 +147,5 @@ def reset_password_with_token(vDb, sEmail: str, sResetToken: str, sNew: str) -> 
         "DUPDATED": now_utc(),
     }})
     vDb[sCOL_OTPS].update_one({"IOTPID": vOtp["IOTPID"]}, {"$set": {"BUSED": "Y"}})
+    _revoke_devices(vDb, vOtp["IUSERID"], "PASSWORD_RESET")
     write_audit(vDb, vOtp["IUSERID"], "PASSWORD_RESET_OTP", "USER", vOtp["IUSERID"])

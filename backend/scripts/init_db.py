@@ -48,6 +48,10 @@ aSCHEMA = [
     ("MSTPERIODS", "VPERIODCD", "MFAPERIO_PK", False, [
         _ix("IX_MSTPERIODS_FAFIN_1", ["DSTART", "DEND"]),
     ]),
+    ("TXNDEVICES", "IDEVID", "XFADEVIC_PK", True, [   # perangkat tepercaya untuk login PIN
+        _ix("XFADEVIC_UK_1", ["VTOKHASH"], unique=True),
+        _ix("IX_TXNDEVICES_FAFIN_1", ["IUSERID", "VSTATUS"]),
+    ]),
     ("TXNTRANS", "ITRANSID", "XFATRANS_PK", True, [
         _ix("IX_TXNTRANS_FAFIN_1", ["IUSERID", "VPERIODCD"]),
         _ix("IX_TXNTRANS_FAFIN_2", ["IWALLETID"]),

@@ -61,12 +61,20 @@ export function AuthProvider({ children }) {
       .catch(() => setUser(null))
   }, [setUser])
 
-  const login = useCallback(async (sIdentity, sPassword) => {
+  const login = useCallback(async (sIdentity, sPassword, bTrust = false) => {
     const vData = await apiFetch('/auth/login', {
       sMethod: 'POST',
-      vBody: { identity: sIdentity, password: sPassword },
+      vBody: { identity: sIdentity, password: sPassword, trustDevice: bTrust },
       bSkipAuthRedirect: true,
     })
+    dLastActivity.current = Date.now()
+    setUser(vData)
+    return vData
+  }, [setUser])
+
+  // Login PIN (hanya dari perangkat tepercaya)
+  const loginPin = useCallback(async (sPin) => {
+    const vData = await apiFetch('/auth/pin-login', { sMethod: 'POST', vBody: { pin: sPin }, bSkipAuthRedirect: true })
     dLastActivity.current = Date.now()
     setUser(vData)
     return vData
@@ -130,7 +138,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ vUser, setUser, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ vUser, setUser, login, loginPin, logout, refreshUser }}>
       {children}
       {nWarnSeconds > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

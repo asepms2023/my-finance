@@ -54,6 +54,7 @@ def public_user(vUser: dict) -> dict:
         "EmailSecondary": vUser.get("VEMAILSEC"),
         "SlotNo": vUser.get("ISLOTNO"),
         "MustChangePassword": vUser.get("BMUSTCHGPW") == "Y",
+        "HasPin": bool(vUser.get("VPINHASH")),
     }
 
 
@@ -126,12 +127,20 @@ def login(vDb, sIdentity: str, sPassword: str) -> tuple[dict, str]:
     return vUser, sToken
 
 
+def _revoke_devices(vDb, iUserId: int, sReason: str) -> None:
+    # Perangkat tepercaya (login PIN) ikut dicabut; lihat auth_device.py
+    vDb["MYFFAFIN_TXNDEVICES"].update_many(
+        {"IUSERID": iUserId, "VSTATUS": "ACTIVE"},
+        {"$set": {"VSTATUS": "REVOKED", "VREVOKERSN": sReason, "DREVOKED": now_utc()}})
+
+
 def logout(vDb, vUser: dict, sJti: str) -> None:
     vDb[sCOL_USERS].update_one({"IUSERID": vUser["IUSERID"]}, {"$pull": {"AACTIVEJTI": sJti}})
 
 
 def logout_all(vDb, vUser: dict) -> None:
     vDb[sCOL_USERS].update_one({"IUSERID": vUser["IUSERID"]}, {"$set": {"AACTIVEJTI": []}})
+    _revoke_devices(vDb, vUser["IUSERID"], "LOGOUT_ALL")
     write_audit(vDb, vUser["IUSERID"], "LOGOUT_ALL", "USER", vUser["IUSERID"])
 
 
@@ -152,6 +161,7 @@ def change_password(vDb, vUser: dict, sJti: str, sCurrent: str, sNew: str) -> No
         "AACTIVEJTI": [sJti],  # perangkat lain logout, perangkat ini tetap login
         "DUPDATED": now_utc(),
     }})
+    _revoke_devices(vDb, vUser["IUSERID"], "PASSWORD_CHANGED")
     write_audit(vDb, vUser["IUSERID"], "PASSWORD_CHANGED", "USER", vUser["IUSERID"])
 
 
@@ -177,6 +187,7 @@ def reset_partner_password(vDb, vActor: dict, iTargetId: int, sMyPassword: str) 
         "IOTPFAIL": 0, "DOTPLOCK": None,
         "DUPDATED": now_utc(),
     }})
+    _revoke_devices(vDb, iTargetId, "PARTNER_RESET")
     write_audit(vDb, vActor["IUSERID"], "RESET_BY_PARTNER", "USER", iTargetId)
     return sTemp
 

@@ -11,6 +11,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import AppSettings from './AppSettings.jsx'
 import AppearanceCard from './AppearanceCard.jsx'
+import SecurityCard from './SecurityCard.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 
@@ -185,6 +186,10 @@ export default function SettingsPage() {
             </div>
           </>
         )}
+      </Section>
+
+      <Section sTitle={t('pinAndDevices')}>
+        <SecurityCard />
       </Section>
 
       <Section sTitle={t('appearance')}>

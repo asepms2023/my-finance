@@ -12,14 +12,14 @@ import { t } from '../i18n/index.js'
 export default function AuthCard({ sSubtitle, children }) {
   return (
     <div className="flex min-h-full bg-page">
-      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-nav p-10 lg:flex">
+      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-[#0b1324] p-10 lg:flex">
         <span />
         <div>
           <p className="text-3xl leading-tight font-bold tracking-tight text-white">{sTAGLINE}</p>
           <ul className="mt-6 space-y-3">
             {aLOGIN_POINTS.map(([sIcon, s]) => (
-              <li key={s} className="flex items-center gap-3 text-sm text-nav-ink">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/5 text-white">
+              <li key={s} className="flex items-center gap-3 text-sm text-slate-300">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white">
                   <Icon sName={sIcon} className="h-4 w-4" />
                 </span>
                 {s}
@@ -37,8 +37,8 @@ export default function AuthCard({ sSubtitle, children }) {
           </div>
           <div className="card p-6 sm:p-7">
             <Logo bTagline className="mb-6" />
-            <h1 className="text-xl font-bold tracking-tight text-heading">{sSubtitle || 'myfinaa'}</h1>
-            <div className="mt-5">{children}</div>
+            {sSubtitle !== null && <h1 className="text-xl font-bold tracking-tight text-heading">{sSubtitle || 'myfinaa'}</h1>}
+            <div className={sSubtitle !== null ? 'mt-5' : ''}>{children}</div>
           </div>
           <p className="mt-6 text-center text-[11px] text-faint lg:hidden">
             <StudioBadge />

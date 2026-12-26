@@ -12,6 +12,7 @@ from services.settings.appearance_service import get_appearance
 from core.response import res
 from core.security import check_password_policy, cookie_params, sCOOKIE_NAME
 from services.auth import auth_reset as rst
+from services.auth import auth_device as dev
 from services.auth import auth_service as svc
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -19,6 +20,20 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 class LoginIn(BaseModel):
     identity: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=128)
+    trustDevice: bool = False
+
+
+class PinLoginIn(BaseModel):
+    pin: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class PinSetIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    pin: str = Field(min_length=6, max_length=6)
+
+
+class PasswordOnlyIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -57,14 +72,119 @@ def _err(vError: svc.AuthError):
 
 
 @router.post("/login")
-def login(vBody: LoginIn):
+def login(vBody: LoginIn, vRequest: Request):
+    vDb = get_db()
     try:
-        vUser, sToken = svc.login(get_db(), vBody.identity, vBody.password)
+        vUser, sToken = svc.login(vDb, vBody.identity, vBody.password)
     except svc.AuthError as vError:
         return _err(vError)
+    sIp = dev.client_ip(vRequest)
+    sDevTok = vRequest.cookies.get(dev.sDEVICE_COOKIE)
+    vCur = dev._active_device(vDb, sDevTok)
+    sNewDev = None
+    if vCur and vCur["IUSERID"] == vUser["IUSERID"]:
+        dev.touch(vDb, sDevTok, sIp)          # sudah tepercaya untuk akun ini
+    elif vBody.trustDevice:
+        if vCur:                               # perangkat ini sebelumnya dipercaya untuk akun lain
+            dev._revoke(vDb, {"IDEVID": vCur["IDEVID"]}, "OTHER_ACCOUNT")
+        sNewDev = dev.trust_device(vDb, vUser, vRequest.headers.get("user-agent"), sIp)
     vResp = res(1, "Signed in", _with_appearance(vUser))
     vResp.set_cookie(value=sToken, **cookie_params())
+    if sNewDev:
+        vResp.set_cookie(value=sNewDev, **dev.device_cookie_params())
     return vResp
+
+
+# =========================
+# LOGIN PIN + PERANGKAT TEPERCAYA
+# =========================
+@router.get("/pin-status")
+def pin_status(vRequest: Request):
+    return res(1, "OK", dev.pin_status(get_db(), vRequest.cookies.get(dev.sDEVICE_COOKIE)))
+
+
+@router.post("/pin-login")
+def pin_login(vBody: PinLoginIn, vRequest: Request):
+    sDevTok = vRequest.cookies.get(dev.sDEVICE_COOKIE)
+    try:
+        vUser, sToken = dev.pin_login(get_db(), sDevTok, vBody.pin, dev.client_ip(vRequest))
+    except svc.AuthError as vError:
+        vResp = _err(vError)
+        if (vError.aData or {}).get("NeedPassword"):
+            vResp.delete_cookie(dev.sDEVICE_COOKIE, path="/api/auth")
+        return vResp
+    vResp = res(1, "Signed in", _with_appearance(vUser))
+    vResp.set_cookie(value=sToken, **cookie_params())
+    vResp.set_cookie(value=sDevTok, **dev.device_cookie_params())  # perpanjang 90 hari
+    return vResp
+
+
+@router.post("/forget-device")
+def forget_device(vRequest: Request):
+    # "Pakai akun lain" di layar PIN: lepas kepercayaan perangkat ini tanpa perlu login
+    vDb = get_db()
+    vCur = dev._active_device(vDb, vRequest.cookies.get(dev.sDEVICE_COOKIE))
+    if vCur:
+        dev._revoke(vDb, {"IDEVID": vCur["IDEVID"]}, "OTHER_ACCOUNT")
+    vResp = res(1, "OK")
+    vResp.delete_cookie(dev.sDEVICE_COOKIE, path="/api/auth")
+    return vResp
+
+
+@router.get("/security")
+def security(vRequest: Request, vUser: dict = Depends(get_current_user)):
+    return res(1, "OK", dict(dev.pin_info(vUser),
+                             Devices=dev.list_devices(get_db(), vUser, vRequest.cookies.get(dev.sDEVICE_COOKIE))))
+
+
+@router.post("/pin")
+def set_pin(vBody: PinSetIn, vUser: dict = Depends(get_current_user)):
+    try:
+        dev.set_pin(get_db(), vUser, vBody.password, vBody.pin)
+    except svc.AuthError as vError:
+        return _err(vError)
+    return res(1, "PIN saved")
+
+
+@router.post("/pin/remove")
+def remove_pin(vBody: PasswordOnlyIn, vUser: dict = Depends(get_current_user)):
+    try:
+        dev.remove_pin(get_db(), vUser, vBody.password)
+    except svc.AuthError as vError:
+        return _err(vError)
+    return res(1, "PIN removed")
+
+
+@router.post("/trust-this-device")
+def trust_this(vBody: PasswordOnlyIn, vRequest: Request, vUser: dict = Depends(get_current_user)):
+    from core.security import verify_secret
+    if not verify_secret(vBody.password, vUser.get("VPASSHASH")):
+        return res(0, "Your password is incorrect", None, 400)
+    vDb = get_db()
+    vCur = dev._active_device(vDb, vRequest.cookies.get(dev.sDEVICE_COOKIE))
+    if vCur and vCur["IUSERID"] == vUser["IUSERID"]:
+        return res(1, "This device is already trusted")
+    if vCur:
+        dev._revoke(vDb, {"IDEVID": vCur["IDEVID"]}, "OTHER_ACCOUNT")
+    sTok = dev.trust_device(vDb, vUser, vRequest.headers.get("user-agent"), dev.client_ip(vRequest))
+    vResp = res(1, "This device is now trusted")
+    vResp.set_cookie(value=sTok, **dev.device_cookie_params())
+    return vResp
+
+
+@router.delete("/devices/{iDevId}")
+def revoke_device(iDevId: int, vRequest: Request, vUser: dict = Depends(get_current_user)):
+    try:
+        dev.revoke_one(get_db(), vUser, iDevId)
+    except svc.AuthError as vError:
+        return _err(vError)
+    return res(1, "Device removed")
+
+
+@router.post("/devices/revoke-all")
+def revoke_all_devices(vUser: dict = Depends(get_current_user)):
+    n = dev.revoke_all(get_db(), vUser["IUSERID"], "USER")
+    return res(1, "All trusted devices removed", {"Count": n})
 
 
 def _with_appearance(vUser: dict) -> dict:
