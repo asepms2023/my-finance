@@ -115,83 +115,115 @@ export function TermsForm({ v, vData, onClose, onSaved }) {
   }
   const bOk = aRows.every((r) => r.name.trim() && r.due) && aRows.slice(0, -1).every((r) => Number(String(r.value).replace(',', '.')) > 0)
 
+  const sGrid = 'sm:grid sm:grid-cols-[24px_minmax(0,1.2fr)_92px_minmax(0,1.1fr)_160px_28px] sm:items-start sm:gap-3'
   return (
-    <Sheet sTitle={`${t('termsSet')} · ${v.Name}`} onClose={onClose} sWidth="sm:max-w-2xl" bStatic>
-      <div className="space-y-3 text-sm">
-        <p className="rounded-lg bg-sunken px-3 py-2 text-xs text-muted">
-          {t(v.Deal != null ? 'termsBaseDealLong' : 'termsBaseBudgetLong', { amount: formatRp(nBase) })}
-          {nPaid > 0 && ` ${t('termsPaidSoFar', { amount: formatRp(nPaid) })}.`}
-        </p>
-        <div className="space-y-2">
-          {aRows.map((r, i) => {
-            const bLast = i === aRows.length - 1
-            return (
-              <div key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-xl border border-line p-2 sm:grid-cols-[1.2fr_1.4fr_1fr_auto] sm:items-end sm:border-0 sm:p-0">
-                <label className="col-span-2 block sm:col-span-1">
-                  {i === 0 && <span className="hidden text-xs text-muted sm:block">{t('termName')}</span>}
-                  <input className="input mt-0.5 w-full" maxLength={60} value={r.name} onChange={(e) => set(i, 'name', e.target.value)} placeholder={t('termName')} />
-                </label>
-                <div className="col-span-2 sm:col-span-1">
-                  {i === 0 && <span className="hidden text-xs text-muted sm:block">{t('termAmount')}</span>}
-                  {bLast ? (
-                    <div className={`input mt-0.5 flex w-full items-center justify-between !bg-sunken ${bOver ? '!border-danger' : ''}`}>
-                      <span className="text-muted">{t('termRest')}</span>
-                      <b className={`tabular-nums ${bOver ? 'text-danger' : ''}`}>{formatRp(nRest)}</b>
-                    </div>
-                  ) : (
-                    <div className="mt-0.5 flex gap-1">
-                      <select className="input !w-16 !px-2" value={r.mode} onChange={(e) => set(i, 'mode', e.target.value)} aria-label={t('termType')}>
-                        <option value="RP">Rp</option>
-                        <option value="PCT">%</option>
-                      </select>
-                      {r.mode === 'PCT' ? (
-                        <span className="relative flex-1">
-                          <input className="input w-full pr-28" inputMode="decimal" value={r.value} onChange={(e) => set(i, 'value', e.target.value)} />
-                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted tabular-nums">{formatRp(amountOf(r))}</span>
-                        </span>
-                      ) : (
-                        <span className="flex-1 [&>label>div]:!mt-0">
-                          <MoneyInput sLabel="" sValue={r.value} onChange={(s2) => set(i, 'value', s2)} aria-label={t('termAmount')} />
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <label className="block">
-                  {i === 0 && <span className="hidden text-xs text-muted sm:block">{t('termDue')}</span>}
-                  <input type="date" className="input mt-0.5 w-full" value={r.due} onChange={(e) => set(i, 'due', e.target.value)} aria-label={t('termDue')} />
-                </label>
-                <button
-                  type="button"
-                  className={`mb-1 cursor-pointer self-end px-1 text-muted hover:text-danger ${aRows.length > 1 && !bLast ? '' : 'invisible'}`}
-                  aria-label={t('delete')}
-                  onClick={() => setRows((a) => a.filter((_, j) => j !== i))}
-                >
-                  ✕
-                </button>
-              </div>
-            )
-          })}
+    <Sheet sTitle={`${t('termsSet')} · ${v.Name}`} onClose={onClose} sWidth="sm:max-w-3xl" bStatic>
+      <div className="space-y-4 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl bg-sunken px-4 py-3">
+          <span className="text-muted">{t(v.Deal != null ? 'termsBaseDealShort' : 'termsBaseBudgetShort')}</span>
+          <b className="text-base text-heading tabular-nums">{formatRp(nBase)}</b>
+          {v.Deal == null && <span className="w-full text-xs text-muted">{t('termsBaseBudgetNote')}</span>}
+          {nPaid > 0 && <span className="w-full text-xs text-success">{t('termsPaidSoFar', { amount: formatRp(nPaid) })}</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+
+        <div>
+          <div className={`hidden px-1 pb-1.5 text-xs font-semibold text-muted ${sGrid}`}>
+            <span>#</span>
+            <span>{t('termName')}</span>
+            <span>{t('termType')}</span>
+            <span>{t('termValue')}</span>
+            <span>{t('termDue')}</span>
+            <span />
+          </div>
+          <div className="space-y-2 sm:space-y-0 sm:divide-y sm:divide-line sm:rounded-xl sm:border sm:border-line">
+            {aRows.map((r, i) => {
+              const bLast = i === aRows.length - 1
+              return (
+                <div key={i} className={`space-y-2 rounded-xl border border-line p-3 sm:space-y-0 sm:rounded-none sm:border-0 sm:px-3 sm:py-2.5 ${sGrid}`}>
+                  <span className="hidden pt-2.5 text-xs text-faint sm:block">{i + 1}</span>
+                  <label className="block">
+                    <span className="mb-1 flex items-center justify-between text-xs text-muted sm:hidden">
+                      {t('termName')} {i + 1}
+                      {!bLast && aRows.length > 1 && (
+                        <button type="button" className="cursor-pointer px-1 text-muted hover:text-danger" aria-label={t('delete')} onClick={() => setRows((a) => a.filter((_, j) => j !== i))}>
+                          ✕
+                        </button>
+                      )}
+                    </span>
+                    <input className="input w-full" maxLength={60} value={r.name} onChange={(e) => set(i, 'name', e.target.value)} placeholder={t('termNamePh')} />
+                  </label>
+                  <div className="flex items-start gap-2 sm:contents">
+                  <div className="w-24 shrink-0 sm:w-auto">
+                    {bLast ? (
+                      <span className="inline-flex h-[42px] items-center rounded-lg bg-sunken px-3 text-xs font-semibold text-muted sm:w-full sm:justify-center">{t('termRestTag')}</span>
+                    ) : (
+                      <div className="seg !flex h-[42px] sm:w-full" role="group" aria-label={t('termType')}>
+                        {['RP', 'PCT'].map((k) => (
+                          <button key={k} type="button" className="flex-1" aria-pressed={r.mode === k} onClick={() => set(i, 'mode', k)}>
+                            {k === 'RP' ? 'Rp' : '%'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {bLast ? (
+                      <div className={`input flex w-full items-center justify-end !bg-sunken font-semibold tabular-nums ${bOver ? '!border-danger text-danger' : 'text-heading'}`}>
+                        {formatRp(nRest)}
+                      </div>
+                    ) : r.mode === 'PCT' ? (
+                      <>
+                        <span className="relative block">
+                          <input className="input w-full pr-9 text-right" inputMode="decimal" value={r.value} onChange={(e) => set(i, 'value', e.target.value)} aria-label={t('termValue')} />
+                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">%</span>
+                        </span>
+                        <span className="mt-1 block text-right text-xs text-muted tabular-nums">= {formatRp(amountOf(r))}</span>
+                      </>
+                    ) : (
+                      <span className="block [&>label>div]:!mt-0">
+                        <MoneyInput sLabel="" sValue={r.value} onChange={(s2) => set(i, 'value', s2)} aria-label={t('termValue')} />
+                      </span>
+                    )}
+                    {bLast && <span className="mt-1 block text-right text-xs text-muted">{t('termRestHint')}</span>}
+                  </div>
+                  </div>
+                  <label className="block">
+                    <span className="mb-1 block text-xs text-muted sm:hidden">{t('termDue')}</span>
+                    <input type="date" className="input w-full" value={r.due} onChange={(e) => set(i, 'due', e.target.value)} aria-label={t('termDue')} />
+                  </label>
+                  <span className="hidden sm:block sm:pt-2">
+                    {!bLast && aRows.length > 1 && (
+                      <button type="button" className="cursor-pointer px-1 text-muted hover:text-danger" aria-label={t('delete')} onClick={() => setRows((a) => a.filter((_, j) => j !== i))}>
+                        ✕
+                      </button>
+                    )}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {aRows.length < 12 && (
-            <button type="button" className="cursor-pointer font-semibold text-link" onClick={() => setRows((a) => [...a.slice(0, -1), newRow('', 'RP', '', ''), a[a.length - 1]])}>
+            <button type="button" className="btn btn-sm" onClick={() => setRows((a) => [...a.slice(0, -1), newRow('', 'RP', '', ''), a[a.length - 1]])}>
               + {t('termAdd')}
             </button>
           )}
-          <span className="ml-auto text-muted">
-            {t('termQuick')}{' '}
-            <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => preset('dp')}>{t('termPresetDp')}</button>
-            {' · '}
-            <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => preset('3')}>{t('termPreset3')}</button>
+          <span className="ml-auto flex flex-wrap items-center gap-2 text-xs text-muted">
+            {t('termQuick')}
+            <button type="button" className="btn btn-sm" onClick={() => preset('dp')}>{t('termPresetDp')}</button>
+            <button type="button" className="btn btn-sm" onClick={() => preset('3')}>{t('termPreset3')}</button>
           </span>
         </div>
-        <div className="flex justify-between border-t border-line pt-2 text-sm">
-          <span>{t('termTotal')}</span>
-          <b className={bOver ? 'text-danger' : 'text-success'}>{bOver ? t('termOver', { amount: formatRp(-nRest) }) : `${formatRp(nBase)} ✓`}</b>
+
+        <div className={`flex items-center justify-between rounded-xl px-4 py-3 ${bOver ? 'bg-danger-soft' : 'bg-success-soft'}`}>
+          <span className="font-medium text-body">{t('termTotal')}</span>
+          <b className={`tabular-nums ${bOver ? 'text-danger' : 'text-success'}`}>{bOver ? t('termOver', { amount: formatRp(-nRest) }) : `${formatRp(nBase)} ✓`}</b>
         </div>
-        <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('termsHint')}</p>
-        <div className="flex flex-wrap gap-2">
+        <p className="text-xs text-muted">{t('termsHint')}</p>
+
+        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
           {v.Terms?.length > 0 && (
             <button type="button" className="btn text-danger" disabled={bBusy} onClick={() => save([])}>{t('termsClear')}</button>
           )}
