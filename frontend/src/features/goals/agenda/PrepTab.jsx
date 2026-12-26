@@ -8,6 +8,8 @@ import { useNavigate } from 'react-router-dom'
 import { apiDownload, apiFetch } from '../../../shared/api.service.js'
 import FilterBar from '../../../shared/FilterBar.jsx'
 import Segmented from '../../../shared/Segmented.jsx'
+import { fmtDate } from '../../../shared/dates.js'
+import { formatRp } from '../../../shared/money.js'
 import { useToast } from '../../../shared/Toast.jsx'
 import { useSticky } from '../../../shared/sticky.js'
 import { t } from '../../../i18n/index.js'
@@ -71,7 +73,7 @@ function Card({ sTitle, sValue, sTone, children }) {
   )
 }
 
-export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
+export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload }) {
   const toast = useToast()
   const navigate = useNavigate()
   const [vF, setF] = useSticky(`agenda.${vGoal.GoalId}.filter`, vF0)
@@ -84,7 +86,11 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
   const setView = (s) => (saveView(sViewKey, s), setViews((o) => ({ ...o, [sViewKey]: s })))
   const [vSheet, setSheet] = useState(null) // {type:'add'|'edit'|'import', a}
 
-  const aItems = useMemo(() => vList?.Items || [], [vList])
+  // baris Bayar di periode yang dananya kurang (tab Setoran) diberi tanda "dana kurang"
+  const aItems = useMemo(() => {
+    const vShort = new Set((vSetor?.Rows || []).filter((r) => r.Running < 0).flatMap((r) => r.Items.map((i) => i.Key)))
+    return (vList?.Items || []).map((a) => (a.Kind === 'PAY' && vShort.has(a.Key) ? { ...a, Short: true } : a))
+  }, [vList, vSetor])
   const aShown = useMemo(() => filterAgenda(aItems, vF), [aItems, vF])
   const S = useMemo(() => summarize(aItems, vList?.Today || ''), [aItems, vList])
   const bEdit = vGoal.CanEdit && vGoal.Status !== 'CANCELLED'
@@ -123,8 +129,19 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
     ['none', t('agNoPic')],
   ].filter(([k]) => aItems.some((a) => (a.Pic || 'none') === k))
 
+  const W = vSetor?.Warning
   return (
     <div className="space-y-4">
+      {W && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-sm text-danger">
+          <span className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+            {W.Item
+              ? t('stWarnItem', { item: W.Item, amount: formatRp(W.Amount), date: W.Date ? fmtDate(W.Date) : W.Label, period: W.Label, funds: formatRp(W.Funds), short: formatRp(W.Short) })
+              : t('stWarnPlain', { period: W.Label, short: formatRp(W.Short) })}
+          </span>
+          <button type="button" className="btn btn-sm" onClick={() => navigate(`/savings/${vGoal.GoalId}?tab=setoran&n=${Date.now()}`)}>{t('stOpenTab')}</button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-3">
         <Card sTitle={t('agCardTotal')} sValue={S.nTotal}>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken">

@@ -449,6 +449,7 @@ def export(pDb, pUser: dict, pGoalId: int) -> tuple[bytes, str]:
     for i, w in enumerate([22, 22, 14, 26, 14, 14, 14, 10] + ([14] if sWho else []) + [28, 20, 20, 26, 14, 14, 12]):
         ws.set_column(i, i, w)
     ws.autofilter(0, 0, max(1, len(aRows)), len(aCols) - 1)
+    _setoran_sheet(pDb, pUser, pGoalId, wb, fH, fM)
     wp = wb.add_worksheet("Petunjuk")
     for i, s in enumerate([
         f"Anggaran goal: {v['Name']}",
@@ -467,4 +468,28 @@ def export(pDb, pUser: dict, pGoalId: int) -> tuple[bytes, str]:
     sSafe = re.sub(r"[^A-Za-z0-9]+", "_", v["Name"]).strip("_")[:40] or "goal"
     return bio.getvalue(), f"anggaran_{sSafe}.xlsx"
 
+
+def _setoran_sheet(pDb, pUser: dict, pGoalId: int, wb, fH, fM) -> None:
+    """Sheet Setoran (hasil hitungan, tidak diimpor): rencana dana per periode vs jatuh tempo."""
+    from services.goal import goal_setoran as gp  # noqa: PLC0415
+    v = gp.view(pDb, pUser, pGoalId)
+    fR = wb.add_format({"num_format": "#,##0", "font_color": "#DC2626", "bold": True})
+    ws = wb.add_worksheet("Setoran")
+    aCols = ["Periode", "Rencana dana", "Catatan", "Jatuh tempo", "Rincian jatuh tempo", "Dana tersedia", "Sisa berjalan", "Status"]
+    for i, s in enumerate(aCols):
+        ws.write(0, i, s, fH)
+    for j, r in enumerate(v["Rows"], start=1):
+        ws.write(j, 0, r["Label"] + (" (berjalan)" if r["Kind"] == "current" else " (Hari-H)" if r["Kind"] == "event" else ""))
+        if r["Plan"] is not None:
+            ws.write_number(j, 1, float(r["Plan"]), fM)
+        if r["Note"]:
+            ws.write(j, 2, r["Note"])
+        ws.write_number(j, 3, float(r["Due"]), fM)
+        ws.write(j, 4, "; ".join(f"{i['Name']} {i['Amount']:,}".replace(",", ".") for i in r["Items"]))
+        ws.write_number(j, 5, float(r["Funds"]), fM)
+        ws.write_number(j, 6, float(r["Running"]), fR if r["Running"] < 0 else fM)
+        ws.write(j, 7, f"Kurang {-r['Running']:,}".replace(",", ".") if r["Running"] < 0 else "Aman")
+    for i, w in enumerate([20, 16, 18, 16, 60, 16, 16, 18]):
+        ws.set_column(i, i, w)
+    ws.freeze_panes(1, 1)
 

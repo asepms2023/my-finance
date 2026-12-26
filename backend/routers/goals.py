@@ -14,6 +14,7 @@ from services.goal import goal_import as gx
 from services.goal import goal_items as gi
 from services.goal import goal_move as gm
 from services.goal import goal_service as gs
+from services.goal import goal_setoran as gp
 from services.goal import goal_trx as gt
 from services.transaction.txn_common import TxnError
 
@@ -195,6 +196,27 @@ class EventIn(BaseModel):
 @router.put("/{iGoalId}/event")
 def set_event(iGoalId: int, vBody: EventIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: gs.set_event(get_db(), vUser, iGoalId, vBody.eventDate), "Saved")
+
+
+# ---------- Setoran (rencana dana per periode) ----------
+class PlanRow(BaseModel):
+    period: str = Field(default="", max_length=7)
+    amount: tAmount = None
+    note: str | None = Field(default=None, max_length=60)
+
+
+class PlanIn(BaseModel):
+    rows: list[PlanRow] = Field(default_factory=list, max_length=72)
+
+
+@router.get("/{iGoalId}/setoran")
+def setoran(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gp.view(get_db(), vUser, iGoalId), "OK")
+
+
+@router.put("/{iGoalId}/setoran")
+def save_setoran(iGoalId: int, vBody: PlanIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gp.set_plan(get_db(), vUser, iGoalId, [r.model_dump() for r in vBody.rows]), "Plan saved")
 
 
 # ---------- Persiapan (agenda) ----------

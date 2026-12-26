@@ -231,11 +231,11 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
     }
 
 
-def min_save_this_period(pDb, pUserId: int, pCurCode: str) -> Decimal:
+def min_save_this_period(pDb, pUserId: int, pCurCode: str, pExclude: set | None = None) -> Decimal:
     """Formula H.6 versi ringan (2 query): Σ bagian user dari kebutuhan goal aktif periode ini,
     dihitung dari saldo awal periode (sama dengan MyDueThisPeriod di goal_view)."""
     aGoals = [g for g in pDb[sCOL_G].find({"VSTATUS": "ACTIVE", "VDEADPRD": {"$ne": None}})
-              if g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUserId]
+              if (g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUserId) and g["IGOALID"] not in (pExclude or set())]
     if not aGoals:
         return dZERO
     vBal, vNet = {}, {}

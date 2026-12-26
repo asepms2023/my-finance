@@ -89,6 +89,8 @@ export default function BudgetsPage() {
         </p>
       )}
 
+      {bMine && vData.CanEdit && vData.SetoranHint && <SetoranHint h={vData.SetoranHint} vData={vData} onDone={load} />}
+
       <AllocationTable vData={vData} />
       {bMine && vData.PeriodInfo.IsCurrent && (
         <>
@@ -107,3 +109,38 @@ export default function BudgetsPage() {
     </div>
   )
 }
+
+// Rencana dana tab Setoran (bagian saya) lebih besar dari target setor rencana: tawarkan samakan.
+// Target tidak diubah otomatis; Expense Cap baru berubah setelah tombol ini diklik.
+function SetoranHint({ h, vData, onDone }) {
+  const [bBusy, setBusy] = useState(false)
+  const [sErr, setErr] = useState('')
+  async function apply() {
+    setBusy(true)
+    setErr('')
+    try {
+      const p = vData.Plan
+      await apiFetch(`/budgets/${vData.Period}/plan`, {
+        sMethod: 'PUT',
+        vBody: { expectedIncome: String(p.ExpectedIncome ?? 0), plannedPartner: String(p.PlannedPartner ?? 0), savingsTarget: String(h.Suggest), saveOption: 'CUSTOM' },
+      })
+      onDone()
+    } catch (e) {
+      setErr(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
+      <p className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+        {t('stHintBudget', { part: formatRp(h.Part), goals: h.Goals.map((g) => g.Name).join(', '), target: formatRp(h.Target) })}
+        {h.Others > 0 && ` ${t('stHintOthers', { v1: formatRp(h.Others) })}`}
+        <span className="mt-0.5 block text-xs">{t('stHintCap', { v1: formatRp(h.Suggest) })}</span>
+        {sErr && <span className="mt-0.5 block text-xs text-danger">{sErr}</span>}
+      </p>
+      <button type="button" className="btn btn-sm" disabled={bBusy} onClick={apply}>{t('stHintApply', { v1: formatRp(h.Suggest) })}</button>
+    </div>
+  )
+}
+

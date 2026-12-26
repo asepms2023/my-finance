@@ -211,6 +211,7 @@ def overview(pDb, pUser: dict) -> dict:
     dAvgRoutine = average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"]
     return {
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat(),
+        "GoalAlerts": goal_alerts(pDb, pUser),
         "Me": _name(pUser), "PartnerName": _name(vPartner) if vPartner else None,
         "Today": _today(pDb, pUser, sCur),
         "Recent": _recent(pDb, pUser["IUSERID"]),
@@ -228,4 +229,21 @@ def overview(pDb, pUser: dict) -> dict:
         "Emergency": emergency_fund(pDb, pUser, dAvgRoutine),
         "EmergencyKita": _couple_ef(pDb, pUser, vPartner, sCur) if vPartner else None,
     }
+
+
+def goal_alerts(pDb, pUser: dict) -> list[dict]:
+    """Kekurangan dana terdekat (tab Setoran) untuk goal ber-pos yang punya Hari-H atau rencana dana."""
+    from services.goal import goal_setoran as gp  # hindari import melingkar
+    from services.goal.goal_items import item_budget_totals
+    aG = [g for g in pDb["MYFFAFIN_MSTGOALS"].find({"VSTATUS": "ACTIVE", "$or": [{"VEVENTDT": {"$ne": None}}, {"APLAN.0": {"$exists": True}}]})
+          if g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUser["IUSERID"]]
+    vHas = item_budget_totals(pDb, [g["IGOALID"] for g in aG]) if aG else {}
+    aOut = []
+    for g in aG:
+        if g["IGOALID"] not in vHas:
+            continue
+        vW = gp.view(pDb, pUser, g["IGOALID"])["Warning"]
+        if vW:
+            aOut.append({"GoalId": g["IGOALID"], "Goal": g["VGOALNM"], **vW})
+    return sorted(aOut, key=lambda x: x["Period"])
 

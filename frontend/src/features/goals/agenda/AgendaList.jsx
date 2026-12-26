@@ -22,8 +22,15 @@ export function StatePill({ a }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${vSTATE[s][0]}`}>{stateText(a)}</span>
 }
 
-export function PayTag() {
-  return <span className="mr-1.5 rounded-full bg-info-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-link">{t('agPayTag')}</span>
+export function PayTag({ a }) {
+  return (
+    <>
+      <span className="mr-1.5 rounded-full bg-info-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-link">{t('agPayTag')}</span>
+      {a?.Short && a.Status !== 'DONE' && (
+        <span className="mr-1.5 rounded-full bg-danger-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-danger" title={t('stTabShort')}>{t('stFundsShortTag')}</span>
+      )}
+    </>
+  )
 }
 
 export function DoneBox({ a, bCanEdit, onToggle }) {
@@ -80,7 +87,7 @@ export default function AgendaList({ vList, aItems, bPhone, onOpen, onToggle }) 
                 <DoneBox a={x} bCanEdit={vList.CanEdit} onToggle={onToggle} />
                 <div className="min-w-0 flex-1">
                   <button type="button" className={`text-left text-sm font-semibold ${x.Status === 'DONE' ? 'font-normal text-faint line-through' : 'text-ink'}`} onClick={() => onOpen(x)}>
-                    {x.Kind === 'PAY' && <PayTag />}
+                    {x.Kind === 'PAY' && <PayTag a={x} />}
                     {x.Title}
                   </button>
                   <p className="text-xs text-muted">
@@ -117,7 +124,7 @@ export default function AgendaList({ vList, aItems, bPhone, onOpen, onToggle }) 
               <DoneBox a={x} bCanEdit={vList.CanEdit} onToggle={onToggle} />
               <div className="min-w-0">
                 <button type="button" className={`text-left font-medium hover:underline ${x.Status === 'DONE' ? 'font-normal text-faint line-through' : 'text-ink'}`} onClick={() => onOpen(x)}>
-                  {x.Kind === 'PAY' && <PayTag />}
+                  {x.Kind === 'PAY' && <PayTag a={x} />}
                   {x.Title}
                 </button>
                 <ItemLink vList={vList} a={x} />

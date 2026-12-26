@@ -24,6 +24,7 @@ import { fmtDate } from '../../../shared/dates.js'
 import FormField from '../../../shared/FormField.jsx'
 import ItemForm from './ItemForm.jsx'
 import { TermsForm } from './Terms.jsx'
+import SetoranTab from './SetoranTab.jsx'
 import ItemCards from './ItemCards.jsx'
 import ItemTable from './ItemTable.jsx'
 import ItemTree from './ItemTree.jsx'
@@ -122,10 +123,19 @@ export default function GoalDetailPage() {
     if (sEvent) loadAgenda()
   }, [sEvent, loadAgenda])
   const bPrep = Boolean(sEvent)
-  const sShowTab = bPrep ? sTab : 'budget'
   const nLate = vAgenda?.Items?.filter((a) => a.Late).length || 0
 
   const aFlat = useMemo(() => (vData ? flatten(vData.Items) : []), [vData])
+  // Setoran: rencana dana vs jatuh tempo (goal ber-pos)
+  const bSetor = aFlat.length > 0
+  const [vSetor, setSetor] = useState(() => peek(`/goals/${goalId}/setoran`))
+  const loadSetor = useCallback(() => {
+    fetchFresh(`/goals/${goalId}/setoran`, setSetor, () => setSetor(null))
+  }, [goalId])
+  useEffect(() => {
+    if (bSetor) loadSetor()
+  }, [bSetor, vData, loadSetor])
+  const sShowTab = (sTab === 'prep' && bPrep) || (sTab === 'setoran' && bSetor) ? sTab : 'budget'
   // dibuka dari link Expense: ?focus=item-<id> -> jalurnya dibuka, filter dikosongkan, baris disorot
   const [vParams] = useSearchParams()
   const sFocusP = vParams.get('focus') || ''
@@ -152,7 +162,7 @@ export default function GoalDetailPage() {
   // dari kartu: ?tab=prep -> buka tab Persiapan
   const sTabP = vParams.get('tab')
   useEffect(() => {
-    if (sTabP === 'prep') setTab('prep')
+    if (sTabP === 'prep' || sTabP === 'setoran') setTab(sTabP)
   }, [sTabP, sNonce]) // eslint-disable-line react-hooks/exhaustive-deps
   const aShaped = useMemo(() => (vData ? shapeTree(vData, vData.Items, vF, sSort) : []), [vData, vF, sSort])
   const aAllLeaves = useMemo(() => (vData ? leaves(vData.Items) : []), [vData])
@@ -213,7 +223,7 @@ export default function GoalDetailPage() {
 
       {/* tab menempel di atas saat digulir */}
       <div className="sticky -top-4 z-30 -mx-4 flex flex-wrap items-center gap-1 border-b border-line bg-page/95 px-4 pt-1 backdrop-blur lg:-top-7 lg:-mx-7 lg:px-7">
-        {[['budget', t('tabBudget')], ...(bPrep ? [['prep', t('tabPrep')]] : [])].map(([k, s]) => (
+        {[['budget', t('tabBudget')], ...(bPrep ? [['prep', t('tabPrep')]] : []), ...(bSetor ? [['setoran', t('tabDeposits')]] : [])].map(([k, s]) => (
           <button
             key={k}
             type="button"
@@ -223,17 +233,32 @@ export default function GoalDetailPage() {
           >
             {s}
             {k === 'prep' && nLate > 0 && <span className="ml-1.5 rounded-full bg-danger-soft px-1.5 text-[11px] text-danger" title={t('agLateCount', { n: nLate })}>{nLate}</span>}
+            {k === 'setoran' && vSetor?.Warning && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-danger align-middle" title={t('stTabShort')} />}
           </button>
         ))}
-        {['tabDashboard', 'tabDeposits'].map((k) => (
+        {['tabDashboard'].map((k) => (
           <span key={k} className="hidden px-3 py-2 text-sm text-faint sm:inline" title={t('comingSoon')}>
             {t(k)} <span className="text-[10px]">({t('comingSoon')})</span>
           </span>
         ))}
       </div>
 
-      {sShowTab === 'prep' ? (
-        <PrepTab vGoal={vData} vList={vAgenda} aFlat={aFlat} bPhone={bPhone} onReload={() => (loadAgenda(), load())} />
+      {sShowTab === 'setoran' ? (
+        vSetor ? (
+          <SetoranTab
+            vS={vSetor}
+            bPhone={bPhone}
+            onSaved={loadSetor}
+            onTerms={(iId) => {
+              const v = aFlat.find((n) => n.ItemId === iId)
+              if (v) setSheet({ type: 'terms', node: v })
+            }}
+          />
+        ) : (
+          <p className="text-sm text-muted">{t('loading')}</p>
+        )
+      ) : sShowTab === 'prep' ? (
+        <PrepTab vGoal={vData} vList={vAgenda} vSetor={vSetor} aFlat={aFlat} bPhone={bPhone} onReload={() => (loadAgenda(), load())} />
       ) : (
       <>
       <div className="flex flex-wrap gap-3">

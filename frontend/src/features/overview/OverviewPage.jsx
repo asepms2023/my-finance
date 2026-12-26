@@ -290,6 +290,15 @@ export default function OverviewPage() {
         <Recent aRecent={vData.Recent} />
       </div>
       <ClosingBanner c={vData.Attention.Closing} onChanged={refresh} />
+      {vData.GoalAlerts?.map((g) => (
+        <p key={g.GoalId} className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-sm text-danger">
+          <b>{g.Goal}:</b>{' '}
+          {g.Item
+            ? tr('stWarnItem', { item: g.Item, amount: rp(g.Amount), date: g.Date ? fmtDate(g.Date) : g.Label, period: g.Label, funds: rp(g.Funds), short: rp(g.Short) })
+            : tr('stWarnPlain', { period: g.Label, short: rp(g.Short) })}{' '}
+          <Link to={`/savings/${g.GoalId}?tab=setoran&n=${g.Period}`} className="font-semibold underline">{tr('stOpenTab')}</Link>
+        </p>
+      ))}
       <Attention a={vData.Attention} />
       <MoneyCard m={vData.Money} vEF={vData.Emergency} vEFKita={vData.EmergencyKita} />
       <Suspense fallback={<Section sTitle={tr('analysis')}><p className="text-sm text-muted">{tr('loadingCharts')}</p></Section>}>

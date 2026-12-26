@@ -4,7 +4,7 @@
 # =========================
 from decimal import ROUND_CEILING, Decimal
 
-from core.money import out
+from core.money import dZERO, out
 from core.timeutil import wib_date
 from services.budget import budget_service as bs
 from services.budget.plan_metrics import go_live_code
@@ -56,5 +56,26 @@ def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
                  "SaveOption": vPlan["SaveOption"], "CopiedFrom": vPlan.get("CopiedFrom")},
         "Cap": {k: out(v) if not isinstance(v, int) else v for k, v in vCap.items()},
         "Analyzer": bs.savings_options(pDb, vOwner["IUSERID"], sCode, dMinSave),
+        "SetoranHint": _setoran_hint(pDb, vOwner["IUSERID"], sCode, sCur, vPlan),
         "Categories": bs.category_rows(pDb, vOwner["IUSERID"], sCode, vPlan["Budgets"]),
     }
+
+
+def _setoran_hint(pDb, pUserId: int, sCode: str, sCur: str, vPlan: dict) -> dict | None:
+    """Rencana dana tab Setoran (bagian saya) periode berjalan lebih besar dari target setor rencana Budgets:
+    tampilkan saran + tombol Samakan. Target tidak pernah diubah otomatis (Cap baru berubah setelah diklik).
+    Usulan = bagian saya dari rencana Setoran + kebutuhan goal lain yang tidak punya rencana Setoran."""
+    from services.goal.goal_setoran import my_plan_part  # hindari import melingkar
+    if sCode != sCur:
+        return None
+    vP = my_plan_part(pDb, pUserId, sCur)
+    if vP["Part"] <= 0:
+        return None
+    dOthers = min_save_this_period(pDb, pUserId, sCur, {g["GoalId"] for g in vP["Goals"]}).quantize(Decimal(1))
+    dSuggest = vP["Part"] + dOthers
+    dTarget = vPlan["SaveTarget"] or dZERO
+    if dSuggest <= dTarget:
+        return None
+    return {"Part": out(vP["Part"]), "Others": out(dOthers), "Suggest": out(dSuggest), "Target": out(dTarget),
+            "Goals": vP["Goals"]}
+

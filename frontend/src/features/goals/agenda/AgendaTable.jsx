@@ -36,7 +36,7 @@ export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
                 <span className="flex gap-2">
                   <DoneBox a={a} bCanEdit={vList.CanEdit} onToggle={onToggle} />
                   <button type="button" className={`text-left hover:underline ${a.Status === 'DONE' ? 'text-faint line-through' : 'font-medium text-ink'}`} onClick={() => onOpen(a)}>
-                    {a.Kind === 'PAY' && <PayTag />}
+                    {a.Kind === 'PAY' && <PayTag a={a} />}
                     {a.Title}
                   </button>
                 </span>
