@@ -7,12 +7,10 @@
 # Status: < 75% Healthy (hijau) · ≥ 75% Getting full (oranye) · ≥ 90% Almost full (merah)
 # =========================
 from datetime import date, timedelta
-from html import escape
 
 from core.audit import write_audit
 from core.i18n import tr, vLangCtx
-from core.mailer import MailError, send_mail
-from core.settings import aALLOWED_DB, get_settings
+from core.settings import aALLOWED_DB
 from core.timeutil import now_utc, today_wib
 from services.transaction.txn_common import TxnError
 
@@ -31,7 +29,7 @@ vNAMES = {
     "MYFFAFIN_TXNSCHEDS": "Installment bills", "MYFFAFIN_TXNPAYMENTS": "Installment payments",
     "MYFFAFIN_HISSNAPS": "Period summaries", "MYFFAFIN_TXNRECURS": "Recurring items",
     "MYFFAFIN_TXNSPLITS": "Split bills", "MYFFAFIN_TXNPLANS": "Budgets / plans",
-    "MYFFAFIN_LOGNOTIFS": "Email reminder log", "MYFFAFIN_TXNRECONS": "Balance checks (closing)",
+    "MYFFAFIN_LOGNOTIFS": "Reminder log", "MYFFAFIN_TXNNOTIFS": "Notifications (14 days)", "MYFFAFIN_TXNRECONS": "Balance checks (closing)",
     "MYFFAFIN_TXNOTPS": "Login codes (OTP)", "MYFFAFIN_MSTCATEGRS": "Categories",
     "MYFFAFIN_MSTPERIODS": "Periods", "MYFFAFIN_MSTWALLETS": "Wallets", "MYFFAFIN_MSTGOALS": "Savings goals",
     "MYFFAFIN_MSTINSTALLS": "Installment contracts", "MYFFAFIN_MSTRECURS": "Recurring templates",
@@ -157,7 +155,7 @@ def view(pDb) -> dict:
             "Top": [{"Name": _name_id(x["Name"]), "Bytes": x["Bytes"], "Docs": x["Docs"]} for x in aSizes[:5]],
             "Cleanup": _cleanup_options(pDb, aSizes),
             "AlertSent": vCfg.get("VSTORALERT") or None,
-            "AutoClean": f"Automatic every day: email reminder log older than {nNOTIF_KEEP_DAYS} days and activity log "
+            "AutoClean": f"Automatic every day: notifications older than 14 days, reminder log older than {nNOTIF_KEEP_DAYS} days and activity log "
                          f"older than 2 years. Expired login codes are removed every hour."}
 
 
@@ -175,29 +173,17 @@ def cleanup(pDb, pUser: dict, sKey: str) -> dict:
 # =========================
 # JOB HARIAN
 # =========================
-def _mail_all(pDb, sSubject: str, sText: str, sHtml: str) -> list[str]:
+def _notify_all(pDb, nPct: float, nUsed: int, sLevel: str) -> list[str]:
+    """Notifikasi 'penyimpanan hampir penuh' ke semua user (lonceng + email harian, ikut saklar STORAGE)."""
+    from services.notify.notify_store import emit
     aSent = []
+    sUsed = f"{nUsed / 1048576:.1f} MB / 512 MB"
     for vU in pDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"}):
-        try:
-            send_mail(vU["VEMAILPRI"], sSubject, sText, sHtml)
+        vDoc = emit(pDb, vU["IUSERID"], "STORAGE", "STORAGE_HIGH", {"Pct": f"{nPct:.0f}", "Used": sUsed},
+                    "/settings", [f"STORAGE:{sLevel}:{now_utc().isoformat()}:U{vU['IUSERID']}"])
+        if vDoc:
             aSent.append(vU["VUSERNAME"])
-        except MailError:
-            pass
     return aSent
-
-
-def _alert_email(nPct: float, nUsed: int, aTop: list[dict]) -> tuple[str, str, str]:
-    sUrl = get_settings().FRONTEND_ORIGIN.rstrip("/") + "/settings"
-    sMb = f"{nUsed / 1048576:.1f} MB of 512 MB ({nPct:.1f}%)"
-    sTop = ", ".join(f"{x['Name']} {x['Bytes'] / 1048576:.1f} MB" for x in aTop[:3])
-    sSubject = f"myfinaa · storage almost full ({nPct:.0f}%)"
-    sText = (f"The myfinaa database is almost full: {sMb}.\nLargest: {sTop}.\n\nWhen it reaches 100%, new "
-             f"transactions can no longer be saved. Open Users & Settings → Storage to free up space:\n{sUrl}\n")
-    sHtml = (f"<p>The myfinaa database is almost full: <b>{escape(sMb)}</b>.</p><p>Largest: {escape(sTop)}.</p>"
-             "<p>When it reaches 100%, new transactions can no longer be saved.</p>"
-             f"<p><a href='{sUrl}' style='background:#3B82F6;color:#fff;padding:10px 16px;border-radius:8px;"
-             "text-decoration:none'>Open Storage settings</a></p>")
-    return sSubject, sText, sHtml
 
 
 def daily_check(pDb) -> dict:
@@ -219,7 +205,7 @@ def daily_check(pDb) -> dict:
     if not sLevel:
         sNew = ""
     elif int(sLevel) > int(sSent or 0):
-        aMailed = _mail_all(pDb, *_alert_email(nPct, nUsed, _coll_sizes(pDb)))
+        aMailed = _notify_all(pDb, nPct, nUsed, sLevel)
         if aMailed:
             sNew = sLevel
             write_audit(pDb, None, "STORAGE_ALERT", "STORAGE", None, {"Pct": round(nPct, 1), "To": aMailed})

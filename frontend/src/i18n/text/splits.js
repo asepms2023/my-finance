@@ -36,6 +36,7 @@ export default {
   rejectedRejectreason: [' · rejected: {rejectReason}', ' · ditolak: {rejectReason}'],
   rejectedSkipped: ['Rejected / skipped', 'Ditolak / dilewati'],
   remindPartnerByEmail: ['Remind {partner} by email', 'Ingatkan {partner} lewat email'],
+  reminderAppOnly: ['Reminder sent to {partner}\'s notifications (their reminder emails are turned off)', 'Pengingat dikirim ke notifikasi {partner} (email pengingatnya dimatikan)'],
   reminderEmailedToPartner: ['Reminder emailed to {partner}', 'Pengingat dikirim ke {partner}'],
   sExpenseToYoursAndNo: ['\'s expense to yours, and no money moves.', 'dicatat sebagai pengeluaran Anda, dan enggak ada uang yang berpindah.'],
   settleUp2: ['Settle up', 'Lunasi'],

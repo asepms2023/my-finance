@@ -28,5 +28,9 @@ def reset_partner_password(iUserId: int, vBody: PartnerResetIn, vUser: dict = De
         sTemp = svc.reset_partner_password(get_db(), vUser, iUserId, vBody.myPassword)
     except svc.AuthError as vError:
         return res(0, vError.sMessage, vError.aData, vError.nHttp)
+    vTarget = get_db()["MYFFAFIN_MSTUSERS"].find_one({"IUSERID": iUserId})
+    if vTarget:
+        from routers.auth import sec_notify
+        sec_notify(get_db(), vTarget, "SEC_PWD_PARTNER", {"Who": vUser.get("VDISPNAME") or vUser["VUSERNAME"]})
     return res(1, "Temporary password created. Share it directly with your partner; it is shown only once.",
                {"TemporaryPassword": sTemp, "ValidHours": svc.nTEMP_PASSWORD_HOURS})

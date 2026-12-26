@@ -15,6 +15,18 @@ from services.auth import auth_reset as rst
 from services.auth import auth_device as dev
 from services.auth import auth_service as svc
 
+def sec_notify(pDb, pUser: dict, sCode: str, pParams: dict) -> None:
+    """Notifikasi keamanan: selalu ke lonceng + email langsung (tidak bisa dimatikan). Gagal tidak menghalangi."""
+    try:
+        from core.timeutil import now_wib
+        from services.notify.notify_service import notify_now
+        dNow = now_wib()
+        notify_now(pDb, pUser, "SECURITY", sCode, dict(pParams, Time=dNow.strftime("%d-%m-%Y %H:%M WIB")),
+                   "/settings", f"SEC:{sCode}:{pUser['IUSERID']}:{dNow.isoformat()}")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
@@ -88,6 +100,9 @@ def login(vBody: LoginIn, vRequest: Request):
         if vCur:                               # perangkat ini sebelumnya dipercaya untuk akun lain
             dev._revoke(vDb, {"IDEVID": vCur["IDEVID"]}, "OTHER_ACCOUNT")
         sNewDev = dev.trust_device(vDb, vUser, vRequest.headers.get("user-agent"), sIp)
+    if not (vCur and vCur["IUSERID"] == vUser["IUSERID"]):  # login password dari perangkat yang belum tepercaya
+        sec_notify(vDb, vUser, "SEC_LOGIN", {"Device": dev.device_name(vRequest.headers.get("user-agent")),
+                                            "Ip": dev.mask_ip(sIp) or "-"})
     vResp = res(1, "Signed in", _with_appearance(vUser))
     vResp.set_cookie(value=sToken, **cookie_params())
     if sNewDev:
@@ -221,6 +236,7 @@ def change_password(vBody: ChangePasswordIn, vRequest: Request, vUser: dict = De
         svc.change_password(get_db(), vUser, vRequest.state.sJti, vBody.currentPassword, vBody.newPassword)
     except svc.AuthError as vError:
         return _err(vError)
+    sec_notify(get_db(), vUser, "SEC_PWD_SELF", {})
     return res(1, "Password changed")
 
 
@@ -267,4 +283,8 @@ def reset_password(vBody: ResetIn):
         rst.reset_password_with_token(get_db(), vBody.email, vBody.resetToken, vBody.newPassword)
     except svc.AuthError as vError:
         return _err(vError)
+    sMail = vBody.email.strip().lower()
+    vReset = get_db()[svc.sCOL_USERS].find_one({"BACTIVE": "Y", "$or": [{"VEMAILPRI": sMail}, {"VEMAILSEC": sMail}]})
+    if vReset:
+        sec_notify(get_db(), vReset, "SEC_PWD_RESET", {})
     return res(1, "Password has been reset. Please sign in.")

@@ -279,17 +279,17 @@ def _name(pUser: dict) -> str:
 
 
 def _mail_done(pDb, pUser: dict, sRange: str, nRemoved: int, vStorage: dict, aWarn: list[str]) -> list[str]:
-    from html import escape
-    sEnv = "production" if get_settings().APP_ENV == "production" else "development"
+    """Notifikasi arsip selesai ke berdua: lonceng + email langsung (dua bahasa), ikut saklar 'Penyimpanan'."""
+    from services.notify.notify_service import notify_now
     nPct = vStorage["Total"] * 100 / stg.nLIMIT_BYTES
-    sUse = f"{vStorage['Total'] / 1048576:.1f} MB of 512 MB ({nPct:.1f}%)"
-    sSubject = f"myfinaa · old data archived ({pDb.name})"
-    aText = [f"{_name(pUser)} archived old data on {pDb.name} ({sEnv}).", f"Periods: {sRange}",
-             f"Records removed: {nRemoved:,}".replace(",", "."), f"Storage now: {sUse}", "",
-             "Balances, goals, installments and reports for the periods you kept are unchanged.",
-             "The archived periods are only in the ZIP that was downloaded."]
-    if aWarn:
-        aText += ["", "Please check:"] + [f"- {w}" for w in aWarn]
-    sHtml = "".join(f"<p>{escape(x)}</p>" if x else "" for x in aText)
-    return stg._mail_all(pDb, sSubject, "\n".join(aText), sHtml)
+    vP = {"Who": _name(pUser), "Db": pDb.name, "Range": sRange, "Removed": f"{nRemoved:,}".replace(",", "."),
+          "Used": f"{vStorage['Total'] / 1048576:.1f} MB / 512 MB ({nPct:.1f}%)",
+          "Warn": " | ".join(aWarn) if aWarn else "-"}
+    aSent = []
+    for vU in pDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"}):
+        vDoc = notify_now(pDb, vU, "STORAGE", "ARCHIVE_DONE", vP, "/settings",
+                          f"ARCHIVE:{now_utc().isoformat()}:U{vU['IUSERID']}")
+        if vDoc and vDoc.get("VEMLST") == "SENT":
+            aSent.append(vU["VUSERNAME"])
+    return aSent
 

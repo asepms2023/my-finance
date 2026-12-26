@@ -6,7 +6,11 @@ import { fmtDate } from '../../shared/dates.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { lazy, t } from '../../i18n/index.js'
 
-const vKIND = lazy(() => ({ BILL: t('bill2'), CARD: t('creditCard'), RECUR: t('recurring'), CLOSE: t('periodClosing') }))
+const vKIND = lazy(() => ({
+  BILL: t('bill2'), CARD: t('creditCard'), RECUR: t('recurring'), CLOSE: t('periodClosing'), TERM: t('notifKindTerm'),
+  AGENDA: t('notifKindAgenda'), SETOR: t('notifKindSetor'), CAP: t('notifKindCap'), PARTNER: t('notifKindPartner'),
+  REMIND: t('notifKindRemind'), STORAGE: t('notifKindStorage'), SECURITY: t('notifKindSecurity'),
+}))
 
 export default function ReminderPreview({ nVersion }) {
   const toast = useToast()
@@ -43,8 +47,8 @@ export default function ReminderPreview({ nVersion }) {
           {vData.Items.map((x, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2 px-3 py-2">
               <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vKIND[x.Kind]}</span>
-              <Link to={x.Path} className="flex-1 text-body hover:text-link">
-                {x.Text}
+              <Link to={x.Path || '/overview'} className="min-w-0 flex-1 text-body hover:text-link">
+                <b className="font-semibold">{x.Title}</b> · {x.Text}
               </Link>
               <span className={`text-xs ${x.Sent ? 'text-faint' : 'font-semibold text-link'}`}>{x.Sent ? t('alreadyEmailed') : t('inNextEmail')}</span>
             </li>

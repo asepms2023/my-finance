@@ -127,11 +127,13 @@ def update_global(vDb, vUser: dict, nStartDay: int, nBufferPct: int, bPenalty: b
     write_audit(vDb, vUser["IUSERID"], "SETTINGS_GLOBAL", "CONFIG", 0, vDiff)
 
 
-def update_me(vDb, vUser: dict, nPayDay: int, bNotifEmail: bool) -> None:
+def update_me(vDb, vUser: dict, nPayDay: int, bNotifEmail: bool | None = None) -> None:
     if not 1 <= nPayDay <= 31:
         raise SettingsError(422, "Payday must be 1-31")
     vOld = _user_config(vDb, vUser["IUSERID"])
-    vNew = {"IPAYDAY": nPayDay, "BNOTIFEML": "Y" if bNotifEmail else "N"}
+    vNew = {"IPAYDAY": nPayDay}
+    if bNotifEmail is not None:
+        vNew["BNOTIFEML"] = "Y" if bNotifEmail else "N"
     vDiff = {k: [vOld.get(k), v] for k, v in vNew.items() if vOld.get(k) != v}
     if not vDiff:
         return

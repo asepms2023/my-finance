@@ -1,13 +1,17 @@
 # =========================
-# PENGINGAT EMAIL - mengumpulkan isi email harian per user (PROCMYFFAFINSENDNOTIF, BRD 6.8)
-# Setiap item punya kunci unik (VNOTIFKEY); item yang kuncinya sudah tercatat di MYFFAFIN_LOGNOTIFS tidak dikirim
-# lagi, jadi setiap pengingat hanya terkirim sekali.
-#   - Tagihan cicilan / PayLater belum lunas: sekali per pilihan H-x di Settings (ANOTIFDAYS), dikirim pada hari
-#     pertama tagihan masuk jendela "≤ x hari lagi" (tagihan yang dicatat terlambat tetap diingatkan)
-#   - Tagihan kartu kredit (saldo minus, tanggal jatuh tempo IDUEDAY): aturan H-x yang sama
-#   - Recurring yang sudah jatuh tempo dan belum dikonfirmasi: sekali
-#   - Period Closing (untuk berdua): hari pertama setelah periode berakhir, sehari sebelum ditutup otomatis,
-#     dan pemberitahuan setelah ditutup otomatis
+# PENGINGAT - mengumpulkan pengingat terjadwal per user (dipakai lonceng & email harian, BRD 6.8)
+# Setiap item punya kunci unik; kunci yang sudah tercatat di MYFFAFIN_LOGNOTIFS tidak dibuat lagi, jadi setiap
+# pengingat hanya muncul sekali.
+#   BILL   Tagihan cicilan / PayLater belum lunas: sekali per pilihan H-x di Settings (ANOTIFDAYS)
+#   CARD   Tagihan kartu kredit (saldo minus, tanggal jatuh tempo IDUEDAY): aturan H-x yang sama
+#   RECUR  Recurring yang sudah jatuh tempo dan belum dikonfirmasi: sekali
+#   CLOSE  Period Closing (untuk berdua): periode berakhir, sehari sebelum ditutup otomatis, setelah ditutup otomatis
+#   TERM   Termin bayar item goal belum lunas: sekali saat masuk H-3, sekali saat terlambat
+#   AGENDA Agenda Persiapan belum selesai: sekali saat masuk H-3, sekali saat terlambat (hanya untuk PIC-nya;
+#          tanpa PIC / BOTH = berdua)
+#   SETOR  Dana kurang (tab Setoran): sekali per goal per periode kekurangan
+#   CAP    Expense Cap periode berjalan: sekali saat terpakai 80%, sekali saat terlewati
+# Item: {Keys, Kind, Code, Params, Path, Due}. Teks dibuat di notify_text (dua bahasa).
 # =========================
 import calendar
 from datetime import date, timedelta
@@ -21,14 +25,7 @@ from services.recurring.recurring_template import describe
 from services.wallet.wallet_service import wallet_balances
 
 sCOL_N = "MYFFAFIN_LOGNOTIFS"
-
-
-def rp(pValue) -> str:
-    return "Rp " + f"{out(pValue):,.0f}".replace(",", ".")
-
-
-def fmt(pDate: date) -> str:
-    return pDate.strftime("%d %b %Y")
+nSOON = 3  # termin & agenda goal: diingatkan sekali saat sisa <= 3 hari
 
 
 def sent_keys(pDb, pKeys: list[str]) -> set:
@@ -43,7 +40,7 @@ def _offsets(pDb) -> list[int]:
 
 
 def _due_item(pId: str, pDue: date, pToday: date, pOffsets: list[int]) -> list[str]:
-    """Kunci H-x yang sudah 'jatuh' hari ini (0 ≤ sisa hari ≤ x). Kosong = belum waktunya / sudah lewat."""
+    """Kunci H-x yang sudah 'jatuh' hari ini (0 <= sisa hari <= x). Kosong = belum waktunya / sudah lewat."""
     nLeft = (pDue - pToday).days
     if nLeft < 0:
         return []
@@ -73,10 +70,10 @@ def bills(pDb, pUserId: int, pToday: date, pOffsets: list[int]) -> list[dict]:
             continue
         c = vC.get(s["IINSTLID"], {})
         bConfirm = s.get("VMODE") == "ADJUSTMENT" and s.get("VCONFSTAT") != "CONFIRMED"
-        sAmt = rp(outstanding(s)) if not bConfirm else f"about {rp(to_dec(s.get('MBASEAMT')))} (confirm the amount)"
-        aOut.append({"Keys": aKeys, "Kind": "BILL", "Due": dDue,
-                     "Text": f"{c.get('VPROVIDER', 'Installment')} {s['ISEQNO']}/{c.get('ITENOR', '?')}"
-                             f" · due {fmt(dDue)} · {sAmt}",
+        aOut.append({"Keys": aKeys, "Kind": "BILL", "Due": dDue, "Code": "BILL_EST" if bConfirm else "BILL_DUE",
+                     "Params": {"Name": c.get("VPROVIDER", "Installment"), "Seq": f"{s['ISEQNO']}/{c.get('ITENOR', '?')}",
+                                "DDue": dDue.isoformat(),
+                                "MAmt": str(out(to_dec(s.get("MBASEAMT")) if bConfirm else outstanding(s)))},
                      "Path": f"/installments?period={s['VPERIODCD']}&focus=sched-{s['ISCHEDID']}"})
     return aOut
 
@@ -94,8 +91,9 @@ def cards(pDb, pUserId: int, pToday: date, pOffsets: list[int]) -> list[dict]:
         dDue = _next_due(pToday, int(w["IDUEDAY"]))
         aKeys = _due_item(f"CARD:{w['IWALLETID']}:{dDue.isoformat()}", dDue, pToday, pOffsets)
         if aKeys:
-            aOut.append({"Keys": aKeys, "Kind": "CARD", "Due": dDue,
-                         "Text": f"{w['VWALLETNM']} credit card bill · due {fmt(dDue)} · {rp(-vBal[w['IWALLETID']])}",
+            aOut.append({"Keys": aKeys, "Kind": "CARD", "Due": dDue, "Code": "CARD_DUE",
+                         "Params": {"Name": w["VWALLETNM"], "DDue": dDue.isoformat(),
+                                    "MAmt": str(out(-vBal[w["IWALLETID"]]))},
                          "Path": "/transfers"})
     return aOut
 
@@ -119,8 +117,9 @@ def recurring(pDb, pUserId: int, pToday: date) -> list[dict]:
         if v["VPERIODCD"] not in vOpen or not vR:
             continue
         dDue = wib_date(v["DDUEDATE"])
-        aOut.append({"Keys": [f"RECUR:{v['IRECITID']}"], "Kind": "RECUR", "Due": dDue,
-                     "Text": f"{describe(pDb, vR, vW, vCat)} · {fmt(dDue)} · {rp(v['MPLANAMT'])} · confirm or skip",
+        aOut.append({"Keys": [f"RECUR:{v['IRECITID']}"], "Kind": "RECUR", "Due": dDue, "Code": "RECUR_DUE",
+                     "Params": {"Name": describe(pDb, vR, vW, vCat), "DDue": dDue.isoformat(),
+                                "MAmt": str(out(to_dec(v["MPLANAMT"])))},
                      "Path": f"/transactions?period={v['VPERIODCD']}"})
     return aOut
 
@@ -132,36 +131,118 @@ def closing(pDb, pToday: date) -> list[dict]:
     for v in ca.pending_periods(pDb):
         dEnd = wib_date(v["DEND"])
         dAuto = ca.auto_close_on(v, nGrace)
-        aOut.append({"Keys": [f"CLOSE:{v['VPERIODCD']}:ENDED"], "Kind": "CLOSE", "Due": dEnd,
-                     "Text": f"{v['VLABEL']} has ended. Check your wallet balances and close it "
-                             f"(it closes automatically on {fmt(dAuto)}).",
-                     "Path": f"/closing?period={v['VPERIODCD']}"})
+        sPath = f"/closing?period={v['VPERIODCD']}"
+        aOut.append({"Keys": [f"CLOSE:{v['VPERIODCD']}:ENDED"], "Kind": "CLOSE", "Due": dEnd, "Code": "CLOSE_ENDED",
+                     "Params": {"Label": v["VLABEL"], "DAuto": dAuto.isoformat()}, "Path": sPath})
         if pToday >= dAuto - timedelta(days=1):
-            aOut.append({"Keys": [f"CLOSE:{v['VPERIODCD']}:LAST"], "Kind": "CLOSE", "Due": dAuto,
-                         "Text": f"Last day: {v['VLABEL']} will be closed automatically tomorrow morning.",
-                         "Path": f"/closing?period={v['VPERIODCD']}"})
+            aOut.append({"Keys": [f"CLOSE:{v['VPERIODCD']}:LAST"], "Kind": "CLOSE", "Due": dAuto, "Code": "CLOSE_LAST",
+                         "Params": {"Label": v["VLABEL"]}, "Path": sPath})
     for v in pDb[prd.sCOL_PERIODS].find({"VSTATUS": "CLOSED", "BAUTOCLOSE": "Y", "BAUTOACK": {"$ne": "Y"},
                                          "VPERIODCD": {"$gte": prd.oldest_open_code(pDb)}}):
         aOut.append({"Keys": [f"CLOSE:{v['VPERIODCD']}:AUTO"], "Kind": "CLOSE", "Due": wib_date(v["DEND"]),
-                     "Text": f"{v['VLABEL']} was closed automatically; balances were not checked. "
-                             "Open it to review, or reopen it to correct.",
+                     "Code": "CLOSE_AUTO", "Params": {"Label": v["VLABEL"]},
                      "Path": f"/closing?period={v['VPERIODCD']}"})
     return aOut
 
 
-def digest(pDb, pUser: dict, pToday: date | None = None, pIncludeSent: bool = False) -> list[dict]:
-    """Item yang akan masuk email user hari ini. Item yang sudah pernah dikirim dibuang (kecuali pIncludeSent)."""
+def _goals(pDb, pUserId: int) -> list[dict]:
+    from services.goal.goal_items import item_budget_totals
+    aG = [g for g in pDb["MYFFAFIN_MSTGOALS"].find({"VSTATUS": "ACTIVE"})
+          if g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUserId]
+    vHas = item_budget_totals(pDb, [g["IGOALID"] for g in aG]) if aG else {}
+    return [g for g in aG if g["IGOALID"] in vHas or g.get("VEVENTDT")]
+
+
+def goal_dates(pDb, pUser: dict, pToday: date) -> list[dict]:
+    """Termin bayar & agenda Persiapan: H-3 dan terlambat, masing-masing sekali."""
+    from services.goal import goal_agenda as ga
+    iMe = pUser["IUSERID"]
+    aOut = []
+    for g in _goals(pDb, iMe):
+        try:
+            vA = ga.list_agenda(pDb, pUser, g["IGOALID"])
+        except Exception:  # noqa: BLE001 - satu goal bermasalah tidak boleh menghentikan pengingat lain
+            continue
+        for r in vA["Items"]:
+            if r["Status"] == "DONE" or r.get("Pic") not in (None, "BOTH", f"u{iMe}"):
+                continue
+            nLeft = r["DaysLeft"]
+            if nLeft is None or nLeft > nSOON:
+                continue
+            bLate = nLeft < 0
+            sWhen = "LATE" if bLate else f"H{nSOON}"
+            if r["Kind"] == "PAY":
+                sBase, sKind = f"TERM:{r['Key'][1:]}:{r['Target']}", "TERM"
+                sCode = "TERM_LATE" if bLate else "TERM_TODAY" if nLeft == 0 else "TERM_SOON"
+                vP = {"Goal": g["VGOALNM"], "Name": r["Title"], "DDue": r["Target"], "Days": nLeft,
+                      "MAmt": str(r.get("Remaining") or 0)}
+                sPath = f"/savings/{g['IGOALID']}?tab=budget&focus=item-{r['ItemId']}"
+            else:
+                sBase, sKind = f"AGENDA:{r['AgendaId']}:{r['Target']}", "AGENDA"
+                sCode = "AGENDA_LATE" if bLate else "AGENDA_TODAY" if nLeft == 0 else "AGENDA_SOON"
+                vP = {"Goal": g["VGOALNM"], "Title": r["Title"], "DDue": r["Target"], "Days": nLeft}
+                sPath = f"/savings/{g['IGOALID']}?tab=prep&focus=agenda-{r['Key']}"
+            aOut.append({"Keys": [f"{sBase}:{sWhen}"], "Kind": sKind, "Due": date.fromisoformat(r["Target"]),
+                         "Code": sCode, "Params": vP, "Path": sPath})
+    return aOut
+
+
+def setoran(pDb, pUser: dict) -> list[dict]:
+    from services.overview.overview_service import goal_alerts
+    aOut = []
+    for w in goal_alerts(pDb, pUser):
+        vP = {"Goal": w["Goal"], "Label": w["Label"], "MShort": str(w["Short"])}
+        if w.get("Item"):
+            vP.update({"Item": w["Item"], "MAmt": str(w["Amount"]), "DDue": w.get("Date")})
+        aOut.append({"Keys": [f"SETOR:{w['GoalId']}:{w['Period']}"], "Kind": "SETOR", "Due": None,
+                     "Code": "SETOR_SHORT" if w.get("Item") else "SETOR_SHORT_NOITEM", "Params": vP,
+                     "Path": f"/savings/{w['GoalId']}?tab=setoran"})
+    return aOut
+
+
+def cap(pDb, pUserId: int) -> list[dict]:
+    from services.budget.budget_service import expense_cap
+    vP = prd.current_period(pDb)
+    c = expense_cap(pDb, pUserId, vP["VPERIODCD"])
+    if c["Cap"] <= 0:
+        return []
+    dSpent = c["RoutineExpense"] + c["GoalOver"]
+    dPct = dSpent / c["Cap"] * 100
+    if dPct >= 100 and c["OverBy"] > 0:
+        return [{"Keys": [f"CAP:{vP['VPERIODCD']}:OVER"], "Kind": "CAP", "Due": None, "Code": "CAP_OVER",
+                 "Params": {"Label": vP["VLABEL"], "MOver": str(out(c["OverBy"]))}, "Path": "/budgets"}]
+    if dPct >= 80:
+        return [{"Keys": [f"CAP:{vP['VPERIODCD']}:80"], "Kind": "CAP", "Due": None, "Code": "CAP_80",
+                 "Params": {"Label": vP["VLABEL"], "Pct": int(dPct.to_integral_value(rounding="ROUND_FLOOR")),
+                            "MSpent": str(out(dSpent)), "MCap": str(out(c["Cap"]))}, "Path": "/budgets"}]
+    return []
+
+
+def digest(pDb, pUser: dict, pToday: date | None = None, pKinds: set | None = None) -> list[dict]:
+    """Semua pengingat terjadwal user hari ini (belum disaring dengan catatan terkirim). pKinds: jenis yang perlu
+    dihitung (jenis yang dimatikan di aplikasi & email tidak dihitung sama sekali)."""
     dToday = pToday or today_wib()
     aOff = _offsets(pDb)
     iMe = pUser["IUSERID"]
-    aItems = bills(pDb, iMe, dToday, aOff) + cards(pDb, iMe, dToday, aOff) + recurring(pDb, iMe, dToday)
-    for x in closing(pDb, dToday):
-        aItems.append(dict(x, Keys=[f"{k}:U{iMe}" for k in x["Keys"]]))
-    for x in aItems:
-        if not x["Kind"] == "CLOSE":
-            x["Keys"] = [f"{k}:U{iMe}" for k in x["Keys"]]
-    vSent = sent_keys(pDb, [k for x in aItems for k in x["Keys"]])
-    for x in aItems:
-        x["Sent"] = all(k in vSent for k in x["Keys"])
-    return aItems if pIncludeSent else [x for x in aItems if not x["Sent"]]
 
+    def want(s):
+        return pKinds is None or s in pKinds
+
+    aItems = []
+    if want("BILL"):
+        aItems += bills(pDb, iMe, dToday, aOff)
+    if want("CARD"):
+        aItems += cards(pDb, iMe, dToday, aOff)
+    if want("RECUR"):
+        aItems += recurring(pDb, iMe, dToday)
+    if want("CLOSE"):
+        aItems += closing(pDb, dToday)
+    if want("TERM") or want("AGENDA"):
+        aItems += [x for x in goal_dates(pDb, pUser, dToday) if want(x["Kind"])]
+    if want("SETOR"):
+        aItems += setoran(pDb, pUser)
+    if want("CAP"):
+        aItems += cap(pDb, iMe)
+    for x in aItems:
+        x["Keys"] = [f"{k}:U{iMe}" for k in x["Keys"]]
+    return aItems

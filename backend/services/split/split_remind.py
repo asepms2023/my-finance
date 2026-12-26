@@ -1,18 +1,17 @@
 # =========================
 # SPLIT BILL - status pelunasan per split & pengingat email ke pasangan
 # - Pelunasan dialokasikan ke talangan TERLAMA dulu (FIFO): sisa saldo hutang = talangan terbaru yang belum lunas
-# - Pengingat: email ke pasangan berisi porsi yang belum dikonfirmasi & talangan yang belum dibayar.
+# - Pengingat: notifikasi lonceng + email (dua bahasa) ke pasangan berisi porsi yang belum dikonfirmasi & talangan
+#   yang belum dibayar. Pasangan bisa mematikan emailnya (jenis REMIND); lonceng tetap masuk.
 #   Boleh dikirim kapan saja, maksimal nREMIND_MAX kali dalam nREMIND_HOURS jam terakhir (jendela bergulir).
 # =========================
 from datetime import timedelta
 
 from core.audit import write_audit
-from core.mailer import MailError, send_mail
 from core.money import dZERO, out, to_dec
-from core.settings import get_settings
-from core.timeutil import now_utc, wib_date
-from services.split.split_partner import split_balance, unpaid_by_split
-from services.split.split_service import rp, sCOL_S
+from core.timeutil import now_utc
+from services.split.split_partner import split_balance
+from services.split.split_service import sCOL_S
 from services.transaction.txn_common import TxnError, partner_of
 
 nREMIND_HOURS = 6
@@ -40,8 +39,6 @@ def reminder_info(pDb, pUser: dict) -> dict:
     sReason = None
     if nPending == 0 and dOwed <= 0:
         sReason = "Nothing to remind"
-    elif not vPartner.get("VEMAILPRI"):
-        sReason = "Your partner has no email address"
     elif dNextAt:
         sReason = f"Sent {nREMIND_MAX} times in the last {nREMIND_HOURS} hours; you can send again later"
     return {"CanRemind": sReason is None, "Reason": sReason, "Pending": nPending, "Owed": out(max(dZERO, dOwed)),
@@ -56,32 +53,12 @@ def send_reminder(pDb, pUser: dict) -> dict:
     vPartner = partner_of(pDb, pUser)
     sMe = pUser.get("VDISPNAME") or pUser["VUSERNAME"]
     sThey = vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]
-    vCats = {c["ICATID"]: c["VCATNM"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find()}
-
-    aLines = []
-    for v in pDb[sCOL_S].find({"ICREATORID": pUser["IUSERID"], "VSTATUS": "ACTIVE", "VPAYMODE": "EACH",
-                               "VPRTSTAT": "PENDING"}).sort("DSPLITDT", 1):
-        aLines.append(f"Please confirm: {vCats.get(v['ICATID'])} on {wib_date(v['DSPLITDT']).strftime('%d %b %Y')}"
-                      f" - your share {rp(v['MPRTSHARE'])}")
-    vUnpaid = unpaid_by_split(pDb, pUser["IUSERID"], vPartner["IUSERID"])
-    for v in pDb[sCOL_S].find({"ISPLITID": {"$in": list(vUnpaid)}}).sort("DSPLITDT", 1):
-        aLines.append(f"Not paid back yet: {vCats.get(v['ICATID'])} on {wib_date(v['DSPLITDT']).strftime('%d %b %Y')}"
-                      f" - {rp(vUnpaid[v['ISPLITID']])}")
     dOwed = to_dec(vInfo["Owed"])
-    sUrl = get_settings().FRONTEND_ORIGIN.rstrip("/")
-    sTotal = f"In total you owe {sMe} {rp(dOwed)}." if dOwed > 0 else ""
-    sText = (f"Hi {sThey},\n\n{sMe} sent you a reminder about split bills in myfinaa:\n\n"
-             + "\n".join(f"- {s}" for s in aLines)
-             + f"\n\n{sTotal}\nOpen myfinaa: {sUrl}/transactions?splits=1\n")
-    sHtml = (f"<p>Hi {sThey},</p><p>{sMe} sent you a reminder about split bills in myfinaa:</p><ul>"
-             + "".join(f"<li>{s}</li>" for s in aLines) + "</ul>"
-             + (f"<p><b>{sTotal}</b></p>" if sTotal else "")
-             + f"<p><a href='{sUrl}/transactions?splits=1' style='background:#3B82F6;color:#fff;padding:10px 16px;"
-             "border-radius:8px;text-decoration:none'>Open myfinaa</a></p>")
-    try:
-        send_mail(vPartner["VEMAILPRI"], f"myfinaa - Split bill reminder from {sMe}", sText, sHtml)
-    except MailError as vErr:
-        raise TxnError(503, "Email service is unavailable. Please try again later.") from vErr
+    from services.notify import notify_service as nsv
+    vDoc = nsv.notify_now(pDb, vPartner, "REMIND", "SPLIT_REMIND",
+                          {"Who": sMe, "Pending": vInfo["Pending"], "MOwed": str(dOwed)},
+                          "/transactions?splits=1", f"REMIND:{pUser['IUSERID']}:{now_utc().isoformat()}")
+    bEmail = bool(vDoc and vDoc.get("VEMLST") != "NONE")
     write_audit(pDb, pUser["IUSERID"], "SPLIT_REMINDER", "SPLIT", None,
-                {"To": vPartner["IUSERID"], "Pending": vInfo["Pending"], "Owed": str(dOwed)})
-    return {"SentTo": sThey}
+                {"To": vPartner["IUSERID"], "Pending": vInfo["Pending"], "Owed": str(dOwed), "Email": bEmail})
+    return {"SentTo": sThey, "Email": bEmail}

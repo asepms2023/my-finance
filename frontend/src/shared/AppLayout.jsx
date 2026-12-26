@@ -10,6 +10,7 @@ import { useAuth } from './AuthContext.jsx'
 import { fmtDate } from './dates.js'
 import Icon from './Icon.jsx'
 import LangToggle from './LangToggle.jsx'
+import NotifBell from './NotifBell.jsx'
 import UserMenu from './UserMenu.jsx'
 import { initials } from './initials.js'
 import Logo from './Logo.jsx'
@@ -243,8 +244,12 @@ export default function AppLayout() {
             <span className="md:hidden">
               <PeriodChip vPeriod={vPeriod} bShort />
             </span>
+            <NotifBell />
             <LangToggle bSignedIn />
-            <ThemeToggle />
+            {/* HP: tombol tema disembunyikan agar judul halaman muat (tema tetap bisa diganti di Settings › Tampilan) */}
+            <span className="hidden sm:inline-flex">
+              <ThemeToggle />
+            </span>
             <UserMenu className="hidden lg:block" />
           </div>
         </header>

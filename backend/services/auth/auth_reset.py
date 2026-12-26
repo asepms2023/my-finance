@@ -3,6 +3,7 @@
 # =========================
 import secrets
 from datetime import timedelta
+from html import escape
 
 from pymongo import ReturnDocument
 
@@ -58,20 +59,23 @@ def request_otp(vDb, sEmail: str) -> None:
         "DCREATED": dNow,
     })
 
-    sName = vUser.get("VDISPNAME") or vUser["VUSERNAME"]
-    sText = (
-        f"Hi {sName},\n\nYour myfinaa password reset code is: {sOtp}\n\n"
-        f"The code is valid for {nOTP_VALID_MINUTES} minutes. "
-        "If you did not request this, you can ignore this email.\n"
-    )
-    sHtml = (
-        f"<p>Hi {sName},</p><p>Your myfinaa password reset code is:</p>"
-        f"<p style='font-size:28px;font-weight:bold;letter-spacing:6px;color:#1E3A5F'>{sOtp}</p>"
-        f"<p>The code is valid for {nOTP_VALID_MINUTES} minutes. "
-        "If you did not request this, you can ignore this email.</p>"
-    )
+    from services.notify.notify_service import bilingual
+    sName = escape(vUser.get("VDISPNAME") or vUser["VUSERNAME"])
+
+    def part(sLang):
+        bId = sLang == "ID"
+        sHi = f"{'Halo' if bId else 'Hi'} {sName},"
+        sLead = "Kode reset password myfinaa Anda:" if bId else "Your myfinaa password reset code is:"
+        sNote = (f"Kode berlaku {nOTP_VALID_MINUTES} menit. Jika Anda tidak memintanya, abaikan email ini."
+                 if bId else f"The code is valid for {nOTP_VALID_MINUTES} minutes. "
+                 "If you did not request this, you can ignore this email.")
+        return ([sHi, "", f"{sLead} {sOtp}", "", sNote],
+                f"<p>{sHi}</p><p>{sLead}</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px;"
+                f"color:#1E3A5F;font-style:normal'>{sOtp}</p><p>{sNote}</p>")
+
+    sText, sHtml = bilingual(part)
     try:
-        send_mail(sEmail, "myfinaa - Password reset code", sText, sHtml)
+        send_mail(sEmail, "myfinaa · Kode reset password / Password reset code", sText, sHtml)
     except MailError as vError:
         raise AuthError(503, "Email service is unavailable. Please try again later.") from vError
     write_audit(vDb, vUser["IUSERID"], "OTP_SENT", "USER", vUser["IUSERID"], {"Email": sEmail})

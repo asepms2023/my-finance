@@ -37,7 +37,7 @@ class AppearanceIn(BaseModel):
 
 class MeIn(BaseModel):
     payDay: int
-    notifEmail: bool
+    notifEmail: bool | None = None  # saklar utama email; kini diatur di /api/notify/prefs
 
 
 class GoLiveIn(BaseModel):

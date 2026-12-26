@@ -148,7 +148,23 @@ def create(pDb, pUser: dict, pIn: dict, fnTxn) -> dict:
     write_audit(pDb, pUser["IUSERID"], "SPLIT_CREATED", "SPLIT", vSplit["ISPLITID"],
                 {"Mode": vSplit["VPAYMODE"], "Total": str(to_dec(vSplit["MTOTAL"])),
                  "Mine": str(to_dec(vSplit["MMYSHARE"]))})
+    _notify_partner(pDb, pUser, vSplit)
     return {"SplitId": vSplit["ISPLITID"]}
+
+
+def _notify_partner(pDb, pUser: dict, pSplit: dict) -> None:
+    """Lonceng pasangan (+ email harian bila aktif): ada split bill baru yang melibatkan dia."""
+    if to_dec(pSplit["MPRTSHARE"]) <= 0:
+        return
+    try:
+        from services.notify.notify_store import emit
+        vCat = pDb["MYFFAFIN_MSTCATEGRS"].find_one({"ICATID": pSplit["ICATID"]}) or {}
+        emit(pDb, pSplit["IPARTNERID"], "PARTNER", "SPLIT_AUTO" if pSplit["VPAYMODE"] == "ONEPAYS" else "SPLIT_CONFIRM",
+             {"Who": pUser.get("VDISPNAME") or pUser["VUSERNAME"], "Cat": vCat.get("VCATNM", "-"),
+              "DDate": wib_date(pSplit["DSPLITDT"]).isoformat(), "MAmt": str(to_dec(pSplit["MPRTSHARE"]))},
+             "/transactions?splits=1", [f"SPLIT:{pSplit['ISPLITID']}:U{pSplit['IPARTNERID']}"])
+    except Exception:  # noqa: BLE001 - notifikasi tidak boleh menggagalkan simpan split
+        pass
 
 
 def update(pDb, pUser: dict, pSplitId: int, pIn: dict, fnTxn) -> dict:

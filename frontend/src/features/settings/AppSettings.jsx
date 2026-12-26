@@ -12,6 +12,9 @@ import StorageCard from './StorageCard.jsx'
 import ArchiveCard from './ArchiveCard.jsx'
 import InitialSetup from './InitialSetup.jsx'
 import ReminderPreview from './ReminderPreview.jsx'
+import NotifSettings from './NotifSettings.jsx'
+import { Collapsible } from '../../shared/Collapsible.jsx'
+import { useSearchParams } from 'react-router-dom'
 import { sLOCALE, t } from '../../i18n/index.js'
 
 const aDAY_CHOICES = [7, 5, 3, 2, 1, 0]
@@ -174,13 +177,12 @@ function GlobalForm({ vGlobal, onSaved }) {
 
 function MeForm({ vMe, onSaved }) {
   const [nPayDay, setPayDay] = useState(vMe.PayDay)
-  const [bNotif, setNotif] = useState(vMe.NotifEmail)
   const vSaver = useSaver(onSaved, t('yourPreferencesSaved'))
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        vSaver.save('/settings/me', { payDay: Number(nPayDay), notifEmail: bNotif })
+        vSaver.save('/settings/me', { payDay: Number(nPayDay) })
       }}
       noValidate
       className="space-y-4"
@@ -195,10 +197,6 @@ function MeForm({ vMe, onSaved }) {
         sHint={t('useTheLatestDateYourSalary')}
         required
       />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={bNotif} onChange={(e) => setNotif(e.target.checked)} className="h-4 w-4" />
-        {t('sendMeDueDateReminderEmails')}
-      </label>
       <SaveBar {...vSaver} />
     </form>
   )
@@ -259,6 +257,11 @@ export default function AppSettings({ Section }) {
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [nVersion, setVersion] = useState(0)
+  const [vParams] = useSearchParams()
+  const bNotifOpen = vParams.get('open') === 'notif'
+  useEffect(() => {
+    if (bNotifOpen) setTimeout(() => document.getElementById('notif')?.scrollIntoView({ block: 'start' }), 150)
+  }, [bNotifOpen])
 
   useEffect(() => {
     apiFetch('/settings').then(setData).catch((vErr) => setError(vErr.message))
@@ -289,6 +292,11 @@ export default function AppSettings({ Section }) {
       <Section sTitle={t('myPreferences')}>
         {vData ? <MeForm key={`m${nVersion}`} vMe={vData.Me} onSaved={onSaved} /> : vWait}
       </Section>
+      <div id="notif" className="scroll-mt-4">
+        <Collapsible sTitle={t('notifications')} sKey="settings-notif" bForceOpen={bNotifOpen}>
+          <NotifSettings />
+        </Collapsible>
+      </div>
       <Section sTitle={t('sharedSettingsBothOfYou')}>
         {vData ? <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} /> : vWait}
       </Section>

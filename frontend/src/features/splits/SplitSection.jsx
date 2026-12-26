@@ -51,8 +51,8 @@ function ReminderButton({ vRem, sPartner, onDone }) {
   async function send() {
     setBusy(true)
     try {
-      await apiFetch('/splits/remind', { sMethod: 'POST' })
-      toast.success(t('reminderEmailedToPartner', { partner: sPartner }))
+      const d = await apiFetch('/splits/remind', { sMethod: 'POST' })
+      toast.success(t(d?.Email ? 'reminderEmailedToPartner' : 'reminderAppOnly', { partner: sPartner }))
       onDone()
     } catch (vErr) {
       toast.error(vErr.message)

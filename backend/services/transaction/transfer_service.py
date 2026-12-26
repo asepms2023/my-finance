@@ -106,6 +106,13 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
         write_audit(vDb, vUser["IUSERID"], "TRANSFER_PARTNER", "TRANSFER", iTrfId,
                     {"Amount": str(dAmount), "Fee": str(dFee), "To": vTo["IUSERID"],
                      "Parts": [[w["IWALLETID"], str(d)] for w, d in aSrc]})
+        try:
+            from services.notify.notify_store import emit
+            emit(vDb, vTo["IUSERID"], "PARTNER", "TRF_IN",
+                 {"Who": vUser.get("VDISPNAME") or vUser["VUSERNAME"], "MAmt": str(dAmount), "Wallet": vTo["VWALLETNM"],
+                  "DDate": dDate.isoformat()}, "/transfers", [f"TRF:{iTrfId}:U{vTo['IUSERID']}"])
+        except Exception:  # noqa: BLE001 - notifikasi tidak boleh menggagalkan transfer
+            pass
 
     aWarn = []
     dBal = wallet_balances(vDb, [vFrom])[vFrom["IWALLETID"]]
