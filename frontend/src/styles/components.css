@@ -67,7 +67,13 @@
     @apply bg-panel px-3.5 py-2 text-muted transition hover:bg-sunken;
   }
   .seg > button[aria-pressed='true'] {
-    @apply bg-strong font-semibold text-on-strong hover:bg-strong;
+    @apply bg-accent-soft font-semibold text-link hover:bg-accent-soft;
+  }
+  /* Pilihan yang sedang aktif (tab, filter, jumlah baris, dll.): latar aksen muda + tulisan aksen.
+     Ikut warna aksen & tema (gelap: latar aksen gelap, tulisan aksen terang), seperti Rampio. */
+  .sel {
+    @apply bg-accent-soft font-semibold text-link;
+    border-color: color-mix(in oklab, var(--c-accent) 40%, transparent);
   }
   .icon-btn {
     @apply relative grid h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:bg-sunken hover:text-ink;

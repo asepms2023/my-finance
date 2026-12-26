@@ -197,7 +197,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
             {sOpen === 'ie' &&
               aRANGE.map(([n, s]) => (
-                <button key={n} type="button" onClick={() => setRange(n)} className={`rounded-full px-3 py-1.5 ${nRange === n ? 'bg-strong text-on-strong' : 'border border-line-strong'}`}>
+                <button key={n} type="button" onClick={() => setRange(n)} className={`rounded-full px-3 py-1.5 ${nRange === n ? 'sel' : 'border border-line-strong'}`}>
                   {s}
                 </button>
               ))}
@@ -206,7 +206,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
                 ['same', tr('sameDaysSoFar')],
                 ['full', tr('fullLastPeriod')],
               ].map(([k, s]) => (
-                <button key={k} type="button" onClick={() => setCompare(k)} className={`rounded-full px-3 py-1.5 ${sCompare === k ? 'bg-strong text-on-strong' : 'border border-line-strong'}`}>
+                <button key={k} type="button" onClick={() => setCompare(k)} className={`rounded-full px-3 py-1.5 ${sCompare === k ? 'sel' : 'border border-line-strong'}`}>
                   {s}
                 </button>
               ))}

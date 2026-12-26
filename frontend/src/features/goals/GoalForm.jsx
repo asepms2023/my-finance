@@ -74,7 +74,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
               disabled={k === 'JOINT' && !sPartnerName}
               onClick={() => setF((o) => ({ ...o, scope: k }))}
               className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-                vF.scope === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
+                vF.scope === k ? 'sel' : 'border border-line-strong bg-panel text-muted'
               }`}
             >
               {s}

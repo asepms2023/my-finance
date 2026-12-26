@@ -211,7 +211,7 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
                   key={k}
                   type="button"
                   onClick={() => setState(k)}
-                  className={`rounded-full px-3 py-1 text-xs ${sState === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'}`}
+                  className={`rounded-full px-3 py-1 text-xs ${sState === k ? 'sel' : 'border border-line-strong bg-panel text-muted'}`}
                 >
                   {s}
                 </button>

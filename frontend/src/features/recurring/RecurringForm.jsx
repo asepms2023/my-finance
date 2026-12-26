@@ -92,7 +92,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
             type="button"
             onClick={() => setF((o) => ({ ...o, type: k, categoryId: '', toWalletId: '' }))}
             className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-              vF.type === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
+              vF.type === k ? 'sel' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s}

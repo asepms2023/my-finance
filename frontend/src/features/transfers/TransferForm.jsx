@@ -83,7 +83,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
             disabled={k !== 'SELF' && !vData.PartnerName}
             onClick={() => setForm((v) => ({ ...v, type: k, toWalletId: '' }))}
             className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-              vForm.type === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
+              vForm.type === k ? 'sel' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s}

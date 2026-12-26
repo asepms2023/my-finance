@@ -31,7 +31,7 @@ function SortButtons({ vCol, vSort, onSort }) {
             key={sDir}
             type="button"
             onClick={() => onSort(bOn ? null : { sKey: vCol.sKey, sDir })}
-            className={`block w-full rounded-md px-2 py-1 text-left text-sm ${bOn ? 'bg-strong text-on-strong' : 'hover:bg-sunken'}`}
+            className={`block w-full rounded-md px-2 py-1 text-left text-sm ${bOn ? 'sel' : 'hover:bg-sunken'}`}
           >
             {sDir === 'asc' ? '↑' : '↓'} {sLabel}
           </button>

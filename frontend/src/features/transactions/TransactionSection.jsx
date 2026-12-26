@@ -62,7 +62,7 @@ function ViewToggle({ sView, onChange }) {
           onClick={() => onChange(k)}
           aria-pressed={sView === k}
           className={`rounded-md border px-2.5 py-1 font-semibold ${
-            sView === k ? 'border-strong bg-strong text-on-strong' : 'border-line-strong text-muted hover:bg-sunken'
+            sView === k ? 'sel' : 'border-line-strong text-muted hover:bg-sunken'
           }`}
         >
           {sLabel}

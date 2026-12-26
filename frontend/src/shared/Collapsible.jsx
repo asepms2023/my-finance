@@ -76,7 +76,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
                 type="button"
                 onClick={() => (setSz(n), setPage(0))}
                 aria-pressed={nSz === n}
-                className={`rounded-md px-1.5 py-0.5 ${nSz === n ? 'bg-strong text-on-strong' : 'hover:bg-sunken'}`}
+                className={`rounded-md px-1.5 py-0.5 ${nSz === n ? 'sel' : 'hover:bg-sunken'}`}
               >
                 {n}
               </button>

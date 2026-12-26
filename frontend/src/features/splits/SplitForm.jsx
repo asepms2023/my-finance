@@ -88,7 +88,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
             disabled={Boolean(vItem)}
             onClick={() => setF((o) => ({ ...o, mode: k }))}
             className={`flex-1 rounded-lg px-3 py-2 text-left text-sm disabled:opacity-70 ${
-              vF.mode === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
+              vF.mode === k ? 'sel' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             <span className="block font-semibold">{s}</span>

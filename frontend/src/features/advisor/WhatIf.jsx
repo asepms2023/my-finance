@@ -218,7 +218,7 @@ export default function WhatIf({ vAdvisor }) {
                   key={n}
                   type="button"
                   onClick={() => set('tenor')(String(n))}
-                  className={`rounded-full px-2 py-0.5 text-xs ${String(n) === vF.tenor ? 'bg-strong text-on-strong' : 'border border-line-strong text-muted'}`}
+                  className={`rounded-full px-2 py-0.5 text-xs ${String(n) === vF.tenor ? 'sel' : 'border border-line-strong text-muted'}`}
                 >
                   {n}x
                 </button>

@@ -120,7 +120,7 @@ export default function TransactionsPage() {
             type="button"
             onClick={() => setRecurring(!bRecurring)}
             className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm ${
-              bRecurring ? 'border-strong bg-strong text-on-strong' : 'border-line-strong bg-panel text-muted'
+              bRecurring ? 'sel' : 'border-line-strong bg-panel text-muted'
             }`}
           >
             <Icon sName="refresh" className="h-4 w-4" />

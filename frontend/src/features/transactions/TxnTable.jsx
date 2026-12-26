@@ -82,7 +82,7 @@ function FreezeToggle({ nFreeze, onChange }) {
             aria-pressed={nFreeze === n}
             className={`rounded-md border px-2 py-0.5 ${
               nFreeze === n
-                ? 'border-strong bg-strong text-on-strong'
+                ? 'sel'
                 : 'border-line-strong text-muted hover:bg-sunken'
             }`}
           >

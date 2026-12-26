@@ -48,7 +48,7 @@ export function ConfirmForm({ vBill, onDone, onCancel }) {
             type="button"
             onClick={() => setMode(k)}
             className={`flex-1 rounded-lg px-2 py-2 text-sm font-semibold ${
-              sMode === k ? 'bg-strong text-on-strong' : 'border border-line-strong bg-panel text-muted'
+              sMode === k ? 'sel' : 'border border-line-strong bg-panel text-muted'
             }`}
           >
             {s}
