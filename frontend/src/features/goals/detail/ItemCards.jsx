@@ -243,7 +243,10 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
               </span>
             ))}
           </nav>
-          <div className="rounded-2xl bg-gradient-to-br from-emerald-700 to-emerald-500 p-4 text-white shadow-sm">
+          <div
+            className="rounded-2xl p-4 text-white shadow-sm"
+            style={{ background: 'linear-gradient(135deg, var(--c-accent), color-mix(in oklab, var(--c-accent) 72%, white))' }}
+          >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs opacity-90">
