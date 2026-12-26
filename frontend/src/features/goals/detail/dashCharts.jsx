@@ -36,8 +36,9 @@ export function FlowChart({ aRows, bFull }) {
         <YAxis tickFormatter={short} tick={vAXIS} tickLine={false} axisLine={false} width={52} />
         <Tooltip content={<Tip bShort />} />
         <Legend iconType="square" iconSize={10} formatter={legendText} />
-        <Area type="monotone" dataKey="Fund" name={t('dbFund')} stroke={vCOLOR.series1} strokeWidth={2} strokeDasharray="5 3" fill={vCOLOR.series1} fillOpacity={0.12} dot={{ r: 3 }} />
+        <Area type="monotone" dataKey="Fund" name={t('dbFund')} stroke={vCOLOR.series1} strokeWidth={2} fill={vCOLOR.series1} fillOpacity={0.12} dot={{ r: 3 }} />
         <Line type="monotone" dataKey="Due" name={t('dbDue')} stroke={vCOLOR.series2} strokeWidth={2} dot={{ r: 3 }} />
+        <Line type="monotone" dataKey="Sug" name={t('dbSugLine')} stroke={vCOLOR.compare} strokeWidth={1.5} strokeDasharray="2 4" dot={false} />
         {bFull && aRows.length > 8 && <Brush dataKey="X" height={28} stroke={vCOLOR.series1} travellerWidth={12} />}
       </ComposedChart>
     </ResponsiveContainer>

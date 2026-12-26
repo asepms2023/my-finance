@@ -163,13 +163,13 @@ export default function GoalDashboard({ vData, vAgenda, vSetor, onTab }) {
       ) : (
         <ul className="space-y-1.5 text-sm">
           {aUp.slice(0, nUP).map((x, i) => (
-            <li key={i} className="flex flex-wrap items-baseline gap-x-2">
-              <span className={`rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase ${vKUp[x.sKind][0]}`}>{t(vKUp[x.sKind][1])}</span>
-              <button type="button" className="min-w-0 cursor-pointer text-left text-body hover:text-link hover:underline" onClick={() => goUp(x)}>
+            <li key={i} className="flex items-baseline gap-x-2">
+              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase ${vKUp[x.sKind][0]}`}>{t(vKUp[x.sKind][1])}</span>
+              <button type="button" title={x.sTitle} className="min-w-0 flex-1 cursor-pointer truncate text-left text-body hover:text-link hover:underline" onClick={() => goUp(x)}>
                 {x.sTitle}
                 {x.nAmount ? <b className="ml-1 tabular-nums">{formatRp(x.nAmount)}</b> : null}
               </button>
-              <span className="ml-auto text-xs text-muted">{fmtDate(x.sDate)}</span>
+              <span className="shrink-0 text-xs text-muted tabular-nums">{fmtDate(x.sDate)}</span>
             </li>
           ))}
         </ul>
@@ -322,7 +322,7 @@ export default function GoalDashboard({ vData, vAgenda, vSetor, onTab }) {
           aRows={aFlow}
           Chart={FlowChart}
           sEmpty={t('dbFlowEmpty')}
-          aCols={[['X', t('period')], ['Due', t('dbDue'), true], ['Fund', t('dbFund'), true], ['Short', t('dbShortCol'), true]]}
+          aCols={[['X', t('period')], ['Due', t('dbDue'), true], ['Fund', t('dbFund'), true], ['Short', t('dbShortCol'), true], ['Sug', t('dbSugLine'), true]]}
         />
         <ChartCard
           sTitle={t('dbPayTitle')}

@@ -223,7 +223,7 @@ export default function GoalDetailPage() {
       </div>
 
       {/* tab menempel di atas saat digulir */}
-      <div className="sticky -top-4 z-30 -mx-4 flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-line bg-page/95 px-4 pt-1 backdrop-blur lg:-top-7 lg:-mx-7 lg:px-7">
+      <div className="sticky -top-4 z-30 -mx-4 flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-line bg-page/95 px-4 pt-1 backdrop-blur lg:-top-7 lg:-mx-7 lg:px-7">
         {[['budget', t('tabBudget')], ...(bPrep ? [['prep', t('tabPrep')]] : []), ...(bSetor ? [['dash', t('tabDashboard')], ['setoran', t('tabDeposits')]] : [])].map(([k, s]) => (
           <button
             key={k}

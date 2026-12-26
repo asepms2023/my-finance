@@ -48,16 +48,19 @@ export function posRows(vData) {
     .sort((a, b) => b.nNeed - a.nNeed)
 }
 
-// arus dana: kumulatif jatuh tempo vs kumulatif dana (rencana; kosong = saran)
+// arus dana: kumulatif jatuh tempo vs kumulatif dana yang DIRENCANAKAN (sama dengan tab Setoran: kosong = Rp 0),
+// plus garis pembanding "bila ikut saran" (periode kosong diisi saran)
 export function flowRows(vSetor) {
   if (!vSetor) return []
   let nDue = 0
   let nFund = vSetor.Balance
+  let nSug = vSetor.Balance
+  const add = (i, n) => (i === 0 ? Math.max(0, n - vSetor.DoneThisPeriod) : n)
   return vSetor.Rows.map((r, i) => {
-    const nPlan = r.Plan ?? r.Suggest ?? 0
-    nFund += i === 0 ? Math.max(0, nPlan - vSetor.DoneThisPeriod) : nPlan
+    nFund += add(i, r.Plan ?? 0)
+    nSug += add(i, r.Plan ?? r.Suggest ?? 0)
     nDue += r.Due
-    return { X: r.Label, Due: nDue, Fund: nFund, Short: Math.max(0, nDue - nFund), bPlan: r.Plan != null }
+    return { X: r.Label, Due: nDue, Fund: nFund, Sug: nSug, Short: Math.max(0, nDue - nFund) }
   })
 }
 
