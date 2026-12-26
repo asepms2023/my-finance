@@ -636,6 +636,7 @@ def tree(pDb, pUser: dict, pGoalId: int) -> dict:
         "GoalId": pGoalId, "Name": vGoal["VGOALNM"], "Scope": vGoal["VSCOPE"],
         "CanEdit": vGoal["VSCOPE"] == "JOINT" or vGoal["IOWNERID"] == pUser["IUSERID"],
         "Status": vGoal["VSTATUS"], "EventDate": vGoal.get("VEVENTDT"), "Today": today_wib().isoformat(),
+        "Created": wib_date(vGoal["DCREATED"]).isoformat() if vGoal.get("DCREATED") else None,
         "People": [{"UserId": u, "Name": vNames.get(u), "IsMe": u == pUser["IUSERID"],
                     "DefaultPct": vDefault.get(str(u), 0), "Owe": out(_rp(vOwe.get(str(u), dZERO))),
                     "Paid": out(_rp(vPaidPerson.get(str(u), dZERO))),
