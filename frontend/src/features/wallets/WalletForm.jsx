@@ -42,8 +42,8 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <h4 className="font-semibold text-heading">{iWalletId ? t('editWallet') : t('addWallet')}</h4>
+    <form onSubmit={submit} noValidate className="form-box space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <h4 className="form-title font-semibold text-heading">{iWalletId ? t('editWallet') : t('addWallet')}</h4>
       <FormField sLabel={t('name')} value={vForm.name} maxLength={40} onChange={set('name')} placeholder={t('eGBcaGopayCash')} />
       <label className="block">
         <span className="text-sm font-medium text-body">{t('type')}</span>

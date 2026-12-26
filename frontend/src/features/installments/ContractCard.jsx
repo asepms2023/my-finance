@@ -75,7 +75,11 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
   }
 
   if (sMode === 'edit') {
-    return <ContractForm vOptions={vOptions} vContract={vC} onSaved={changed} onCancel={() => setMode('')} />
+    return (
+      <Sheet sTitle={t('sheetEditContract')} onClose={() => setMode('')} sWidth="sm:max-w-xl" bStatic>
+        <ContractForm vOptions={vOptions} vContract={vC} onSaved={changed} onCancel={() => setMode('')} />
+      </Sheet>
+    )
   }
 
   return (

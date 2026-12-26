@@ -60,13 +60,19 @@ export default function LoginPage() {
         }}
       />
     )
-  return <PasswordLogin sNote={sNote} onOfferPin={(s) => setOffer(s ? { sPassword: s } : null)} />
+  return (
+    <PasswordLogin
+      sNote={sNote}
+      onOfferPin={(s) => setOffer(s ? { sPassword: s } : null)}
+      onUsePin={vPin?.Available ? () => (setNote(''), setMode('pin')) : null}
+    />
+  )
 }
 
 // =========================
 // LOGIN PASSWORD
 // =========================
-function PasswordLogin({ sNote, onOfferPin }) {
+function PasswordLogin({ sNote, onOfferPin, onUsePin }) {
   const { login } = useAuth()
   const [vParams] = useSearchParams()
   const [sIdentity, setIdentity] = useState('')
@@ -122,6 +128,7 @@ function PasswordLogin({ sNote, onOfferPin }) {
           required
         />
 
+        {!onUsePin && (
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
           <input type="checkbox" checked={bTrust} onChange={(e) => setTrust(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--c-accent)]" />
           <span>
@@ -129,12 +136,19 @@ function PasswordLogin({ sNote, onOfferPin }) {
             <span className="block text-xs text-muted">{t('trustThisDeviceHint')}</span>
           </span>
         </label>
+        )}
 
         <Notice>{nLock > 0 ? t('tooManyFailedAttemptsTryAgain', { lock: nLock }) : sError}</Notice>
 
         <PrimaryButton bBusy={bBusy} disabled={nLock > 0}>
           {t('signIn')}
         </PrimaryButton>
+
+        {onUsePin && (
+          <button type="button" onClick={onUsePin} className="btn h-11 w-full">
+            {t('signInWithPin')}
+          </button>
+        )}
 
         <Link to="/forgot-password" className="block text-center text-sm text-link hover:underline">
           {t('forgotPassword')}

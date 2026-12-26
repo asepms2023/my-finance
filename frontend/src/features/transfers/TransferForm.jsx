@@ -70,7 +70,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+    <form onSubmit={submit} noValidate className="form-box space-y-3 rounded-xl border border-line bg-sunken p-4">
       <div className="flex gap-2">
         {[
           ['SELF', t('betweenMyWallets')],

@@ -10,6 +10,7 @@ import { formatRp } from '../../shared/money.js'
 import VoidAction from '../../shared/VoidAction.jsx'
 import SplitForm from '../splits/SplitForm.jsx'
 import TransactionForm from './TransactionForm.jsx'
+import Sheet from '../../shared/Sheet.jsx'
 import { bIn, useTxnFilter, vSOURCE } from './txnFilter.jsx'
 import { vEMPTY_TABLE_FILTER } from './txnColumns.js'
 import TxnTable from './TxnTable.jsx'
@@ -93,12 +94,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
   const renderForm = (v) => (
     <TransactionForm vOptions={vOptions} vItem={v} onSaved={onSaved} onCancel={() => setEditing(null)} />
   )
-  const renderRow = (v) =>
-    vEditing?.TransId === v.TransId ? (
-      <li key={v.TransId} className="py-3">
-        {renderForm(v)}
-      </li>
-    ) : (
+  const renderRow = (v) => (
       <li key={v.TransId} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -205,7 +201,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
       )}
 
       {vEditing === 'split' && (
-        <div className="mt-3">
+        <Sheet sTitle={t('sheetSplit')} onClose={() => setEditing(null)} sWidth="sm:max-w-xl" bStatic>
           <SplitForm
             vOptions={vOptions}
             sPartner={vData.PartnerName}
@@ -213,10 +209,10 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             onSaved={onSaved}
             onCancel={() => setEditing(null)}
           />
-        </div>
+        </Sheet>
       )}
       {vEditing === 'new' && (
-        <div className="mt-3">
+        <Sheet sTitle={t('sheetAddTxn')} onClose={() => setEditing(null)} sWidth="sm:max-w-xl" bStatic>
           <TransactionForm
             vOptions={vOptions}
             sDefaultDate={vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()}
@@ -224,7 +220,12 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             onSavedAnother={onChanged}
             onCancel={() => setEditing(null)}
           />
-        </div>
+        </Sheet>
+      )}
+      {vEditing?.TransId && (
+        <Sheet sTitle={t('sheetEditTxn')} onClose={() => setEditing(null)} sWidth="sm:max-w-xl" bStatic>
+          {renderForm(vEditing)}
+        </Sheet>
       )}
 
       {vData.Items.length > 0 && <ViewToggle sView={sView} onChange={setView} />}
@@ -239,8 +240,6 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
           vFilter={vTableFilter}
           setFilter={setTableFilter}
           sResetKey={`${vData.Period}-${vData.Owner}`}
-          vEditing={vEditing}
-          renderForm={renderForm}
           onEdit={setEditing}
           onVoided={load}
         />

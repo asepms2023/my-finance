@@ -2,6 +2,7 @@
 // MYFFAFIN004 - INSTALLMENTS & BILLS
 // Tab Bills: tagihan per periode (Confirm FLAT/ADJUSTMENT, Pay). Tab Contracts: kontrak cicilan.
 // =========================
+import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -209,7 +210,9 @@ export default function InstallmentsPage() {
             {t('paylaterLoansAndCardInstallmentsNormal')}
           </p>
           {bAdding && (
-            <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />
+            <Sheet sTitle={t('sheetNewContract')} onClose={() => setAdding(false)} sWidth="sm:max-w-xl" bStatic>
+              <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />
+            </Sheet>
           )}
           {vContracts.Contracts.length === 0 && !bAdding && <p className="text-sm text-muted">{t('noInstallments')}</p>}
           {vContracts.Contracts.length > 0 && (

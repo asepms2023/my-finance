@@ -75,8 +75,8 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <p className="text-sm font-semibold text-heading">{vItem ? t('editSplitBill') : t('splitABillWithPartner', { partner: sPartner })}</p>
+    <form onSubmit={submit} noValidate className="form-box space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <p className="form-title text-sm font-semibold text-heading">{vItem ? t('editSplitBill') : t('splitABillWithPartner', { partner: sPartner })}</p>
       <div className="flex gap-2">
         {[
           ['ONEPAYS', t('iPaidTheFullBill'), t('partnerSShareBecomesMoneyPartner2', { partner: sPartner, partner2: sPartner })],

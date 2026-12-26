@@ -60,8 +60,8 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
-      <h4 className="font-semibold text-heading">{vGoal ? t('editGoal') : t('newGoal')}</h4>
+    <form onSubmit={submit} noValidate className="form-box space-y-3 rounded-xl border border-line bg-sunken p-4">
+      <h4 className="form-title font-semibold text-heading">{vGoal ? t('editGoal') : t('newGoal')}</h4>
       {!vGoal && (
         <div className="flex gap-2">
           {[

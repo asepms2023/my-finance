@@ -3,6 +3,7 @@
 // SELF (antar-dompet sendiri, tarik tunai, bayar kartu kredit) & PARTNER (ke dompet pasangan)
 // Transfer tidak diedit: Void lalu buat ulang. Penerima transfer PARTNER juga bisa Void.
 // =========================
+import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -147,7 +148,7 @@ export default function TransfersPage() {
         </p>
 
         {bAdding && (
-          <div className="mt-3">
+          <Sheet sTitle={t('sheetNewTransfer')} onClose={() => setAdding(false)} sWidth="sm:max-w-xl" bStatic>
             <TransferForm
               key={vInit ? `settle-${vInit.amount}` : 'new'}
               vInit={vInit}
@@ -157,7 +158,7 @@ export default function TransfersPage() {
               onSaved={() => (setAdding(false), load())}
               onCancel={() => setAdding(false)}
             />
-          </div>
+          </Sheet>
         )}
 
         {aTyped.length > 0 && (

@@ -134,6 +134,7 @@ vID = {
     "Amount and urgent % must be numbers": "Nominal dan persen mendesak harus berupa angka",
     "Too many failed attempts. Try again in {0} seconds.": "Terlalu banyak percobaan gagal. Coba lagi dalam {0} detik.",
     "Current password is incorrect": "Password saat ini salah",
+    "This goal is cancelled. Reactivate it first.": "Goal ini sudah dibatalkan. Aktifkan lagi dulu.",
     "This device is no longer trusted. Sign in with your password.": "Perangkat ini tidak lagi dipercaya. Masuk dengan password.",
     "Sign in with your password.": "Masuk dengan password.",
     "Wrong PIN 5 times. This device is no longer trusted: sign in with your password.": "PIN salah 5 kali. Perangkat ini tidak lagi dipercaya: masuk dengan password.",

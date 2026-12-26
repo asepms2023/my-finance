@@ -33,7 +33,7 @@ export default function AuthCard({ sSubtitle, children }) {
       <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-sm">
           <div className="mb-3 flex justify-end">
-            <LangToggle />
+            <LangToggle bBoth />
           </div>
           <div className="card p-6 sm:p-7">
             <Logo bTagline className="mb-6" />

@@ -19,10 +19,18 @@ function moveLabel(x) {
   return x.HoldWallet ? `${sHold} → ${x.Wallet}` : t('toWallet', { wallet: x.Wallet })
 }
 
+// [judul, isi, tombol] konfirmasi ubah status goal
+const vCONFIRM = {
+  CANCELLED: ['confirmCancelGoalT', 'confirmCancelGoalB', 'cancelGoal'],
+  DONE: ['confirmDoneGoalT', 'confirmDoneGoalB', 'markDone'],
+  ACTIVE: ['confirmReactGoalT', 'confirmReactGoalB', 'reactivate'],
+}
+
 export default function GoalCard({ vGoal, vData, onChanged }) {
   const toast = useToast()
   const [sMode, setMode] = useState('') // '' | 'deposit' | 'withdraw' | 'edit' | 'history'
   const [aHist, setHist] = useState(null)
+  const [sConfirm, setConfirm] = useState('')
   const g = vGoal
 
   const done = () => {
@@ -43,12 +51,6 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
     } catch (vErr) {
       toast.error(vErr.message)
     }
-  }
-
-  if (sMode === 'edit') {
-    return (
-      <GoalForm vGoal={g} sPartnerName={vData.PartnerName} bSetupDone vEFSuggest={vData.EmergencySuggest} onSaved={done} onCancel={() => setMode('')} />
-    )
   }
 
   return (
@@ -94,15 +96,18 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         <button type="button" onClick={openHistory} className="text-link hover:underline">
           {sMode === 'history' ? t('hideHistory') : t('history')}
         </button>
+        {g.CanEdit && g.Status === 'CANCELLED' && (
+          <button type="button" onClick={() => setConfirm('ACTIVE')} className="text-link hover:underline">{t('reactivate')}</button>
+        )}
         {g.CanEdit && g.Status !== 'CANCELLED' && (
           <>
             <button type="button" onClick={() => setMode('edit')} className="text-link hover:underline">{t('edit')}</button>
             {g.Status === 'ACTIVE' ? (
-              <button type="button" onClick={() => setStatus('DONE')} className="text-muted hover:underline">{t('markDone')}</button>
+              <button type="button" onClick={() => setConfirm('DONE')} className="text-muted hover:underline">{t('markDone')}</button>
             ) : (
               <button type="button" onClick={() => setStatus('ACTIVE')} className="text-muted hover:underline">{t('reactivate')}</button>
             )}
-            <button type="button" onClick={() => setStatus('CANCELLED')} className="text-muted hover:underline">{t('cancelGoal')}</button>
+            <button type="button" onClick={() => setConfirm('CANCELLED')} className="text-muted hover:underline">{t('cancelGoal')}</button>
             <span className="ml-auto flex gap-2">
               <button type="button" onClick={() => setMode('withdraw')} className="btn btn-sm">
                 {t('withdraw')}
@@ -115,6 +120,30 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         )}
       </div>
 
+      {sMode === 'edit' && (
+        <Sheet sTitle={t('sheetEditGoal')} onClose={() => setMode('')} sWidth="sm:max-w-xl" bStatic>
+          <GoalForm vGoal={g} sPartnerName={vData.PartnerName} bSetupDone vEFSuggest={vData.EmergencySuggest} onSaved={done} onCancel={() => setMode('')} />
+        </Sheet>
+      )}
+      {sConfirm && (
+        <Sheet sTitle={t(vCONFIRM[sConfirm][0])} onClose={() => setConfirm('')} sWidth="sm:max-w-sm">
+          <p className="text-sm text-muted">{t(vCONFIRM[sConfirm][1], { name: g.Name })}</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className="btn" onClick={() => setConfirm('')}>{t('cancel')}</button>
+            <button
+              type="button"
+              className={`btn ${sConfirm === 'CANCELLED' ? 'btn-danger' : 'btn-primary'}`}
+              onClick={() => {
+                const s = sConfirm
+                setConfirm('')
+                setStatus(s)
+              }}
+            >
+              {t(vCONFIRM[sConfirm][2])}
+            </button>
+          </div>
+        </Sheet>
+      )}
       {(sMode === 'deposit' || sMode === 'withdraw') && (
         <Sheet sTitle={`${sMode === 'deposit' ? t('deposit') : t('withdraw')} · ${g.Name}`} onClose={() => setMode('')}>
           <GoalMoveForm vGoal={g} sDir={sMode} aWallets={vData.Wallets} aCategories={vData.Categories} vOutlook={vData.Outlook} onDone={done} onCancel={() => setMode('')} />

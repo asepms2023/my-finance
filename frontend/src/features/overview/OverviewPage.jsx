@@ -2,6 +2,7 @@
 // MYFFAFIN001 - OVERVIEW
 // Hari ini (aman belanja + cincin laju, tambah cepat) · Aktivitas terakhir · Perlu diurus · Uang kita · Analisa (grafik, dimuat terpisah)
 // =========================
+import Sheet from '../../shared/Sheet.jsx'
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -145,9 +146,9 @@ function Today({ t, vOptions, onAdded }) {
         </p>
       )}
       {sAdd && (
-        <div className="mt-4">
+        <Sheet sTitle={tr('sheetAddTxn')} onClose={() => setAdd('')} sWidth="sm:max-w-xl" bStatic>
           <TransactionForm key={sAdd} vOptions={vOptions} sDefaultType={sAdd} onSaved={() => (setAdd(''), onAdded())} onSavedAnother={onAdded} onCancel={() => setAdd('')} />
-        </div>
+        </Sheet>
       )}
     </Section>
   )

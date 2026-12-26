@@ -169,6 +169,7 @@ def goal_history(pDb, pUser: dict, pGoalId: int) -> dict:
             "Category": vCats.get(vSpent.get(x.get("ITRANSID"))) if x.get("ITRANSID") else None,
             "Note": x.get("VNOTE"), "Status": x["VSTATUS"], "VoidReason": x.get("VVOIDRSN"),
             "CanVoid": x["VSTATUS"] == "ACTIVE" and x["IUSERID"] == pUser["IUSERID"]
+            and vGoal.get("VSTATUS") != "CANCELLED"
             and not (bHist and vG.get("BSETUPDONE") == "Y"),
         })
     return {"Entries": aOut}

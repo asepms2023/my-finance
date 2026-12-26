@@ -125,6 +125,9 @@ def void_trx(pDb, pUser: dict, pTrxId: int, pReason: str) -> None:
         raise TxnError(403, "You can only void your own deposits / withdrawals")
     if vX["VSTATUS"] != "ACTIVE":
         raise TxnError(409, "Entry is already void")
+    vGoal = pDb[sCOL_G].find_one({"IGOALID": vX["IGOALID"]}, {"VSTATUS": 1})
+    if vGoal and vGoal.get("VSTATUS") == "CANCELLED":
+        raise TxnError(409, "This goal is cancelled. Reactivate it first.")
     sReason = clean_reason(pReason)
     if vX.get("BHISTORIC") == "Y":
         if prd.get_global_config(pDb).get("BSETUPDONE") == "Y":

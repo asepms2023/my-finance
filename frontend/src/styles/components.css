@@ -139,7 +139,15 @@
   @apply min-h-9 px-2.5 py-0 font-bold;
 }
 @media (max-width: 767px) {
-  .seg-lang > button[aria-pressed='true'] {
+  .seg-lang:not(.seg-both) > button[aria-pressed='true'] {
     @apply hidden;
   }
+}
+
+/* Form di dalam pop-up: tanpa kotak & judul ganda (judul sudah di kepala pop-up) */
+[role='dialog'] .form-box {
+  @apply border-0 bg-transparent p-0;
+}
+[role='dialog'] .form-title {
+  @apply hidden;
 }

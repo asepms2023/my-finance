@@ -2,6 +2,7 @@
 // - Kotak masuk: porsi dari pasangan yang menunggu Confirm (pilih dompet) / Reject
 // - Saldo antar pasangan + Settle up
 // - Daftar split periode ini (Edit / Void oleh pembuat, Reject oleh pasangan)
+import Sheet from '../../shared/Sheet.jsx'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -134,7 +135,12 @@ function InboxRow({ v, aWallets, onDone }) {
 
 function SplitRow({ v, vOptions, onDone }) {
   const [bEdit, setEdit] = useState(false)
-  if (bEdit) return <li className="py-3"><SplitForm vOptions={vOptions} sPartner={v.Partner} vItem={v} onSaved={() => (setEdit(false), onDone())} onCancel={() => setEdit(false)} /></li>
+  if (bEdit)
+    return (
+      <Sheet sTitle={t('sheetEditSplit')} onClose={() => setEdit(false)} sWidth="sm:max-w-xl" bStatic>
+        <SplitForm vOptions={vOptions} sPartner={v.Partner} vItem={v} onSaved={() => (setEdit(false), onDone())} onCancel={() => setEdit(false)} />
+      </Sheet>
+    )
   return (
     <li id={`split-${v.SplitId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
       <div className="flex flex-wrap items-baseline gap-2">

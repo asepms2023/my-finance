@@ -1,6 +1,7 @@
 // =========================
 // DAFTAR TEMPLATE TRANSAKSI BERULANG (gaji, listrik, wifi, uang bulanan ke pasangan, ...)
 // =========================
+import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { formatRp } from '../../shared/money.js'
@@ -54,16 +55,20 @@ export default function RecurringPanel({ onChanged }) {
       <p className="text-xs text-muted">
         {tr('everyPeriodEachActiveItemAppears')}
       </p>
-      {vEdit === 'new' && <RecurringForm vOptions={vData.Options} onSaved={saved} onCancel={() => setEdit(null)} />}
+      {vEdit === 'new' && (
+        <Sheet sTitle={tr('sheetNewRecurring')} onClose={() => setEdit(null)} sWidth="sm:max-w-xl" bStatic>
+          <RecurringForm vOptions={vData.Options} onSaved={saved} onCancel={() => setEdit(null)} />
+        </Sheet>
+      )}
       {vData.Templates.length === 0 && vEdit === null && (
         <p className="text-sm text-muted">{tr('noRecurringItemsYetEG')}</p>
       )}
       <ul className="divide-y divide-line">
         {vData.Templates.map((t) =>
           vEdit?.RecurringId === t.RecurringId ? (
-            <li key={t.RecurringId} className="py-3">
+            <Sheet key={t.RecurringId} sTitle={tr('sheetEditRecurring')} onClose={() => setEdit(null)} sWidth="sm:max-w-xl" bStatic>
               <RecurringForm vOptions={vData.Options} vTpl={t} onSaved={saved} onCancel={() => setEdit(null)} />
-            </li>
+            </Sheet>
           ) : (
             <li key={t.RecurringId} id={`recur-${t.RecurringId}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${t.Active ? '' : 'opacity-50'}`}>
               <div className="min-w-0 flex-1">

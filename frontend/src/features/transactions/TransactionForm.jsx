@@ -118,7 +118,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-line bg-sunken p-4">
+    <form onSubmit={submit} noValidate className="form-box space-y-3 rounded-xl border border-line bg-sunken p-4">
       <div className="flex gap-2">
         {['EXPENSE', 'INCOME'].map((s) => (
           <button

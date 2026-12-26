@@ -2,6 +2,7 @@
 // MYFFAFIN006 - WALLETS & ACCOUNTS
 // Dompet milik sendiri: tambah/ubah/arsip. Dompet pasangan: hanya lihat.
 // =========================
+import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -158,7 +159,7 @@ export default function WalletsPage() {
         </label>
 
         {vEditing === 'new' && (
-          <div className="mt-3">
+          <Sheet sTitle={t('sheetNewWallet')} onClose={() => setEditing(null)} sWidth="sm:max-w-xl" bStatic>
             <WalletForm
               vInitial={vEMPTY}
               sGoLive={vData.GoLive}
@@ -166,7 +167,7 @@ export default function WalletsPage() {
               onSaved={onSaved}
               onCancel={() => setEditing(null)}
             />
-          </div>
+          </Sheet>
         )}
 
         {vData.Mine.length === 0 && vEditing !== 'new' && (
@@ -178,7 +179,7 @@ export default function WalletsPage() {
           className="mt-2 divide-y divide-line"
           renderItem={(vW) =>
             vEditing?.WalletId === vW.WalletId ? (
-              <li key={vW.WalletId} className="py-3">
+              <Sheet key={vW.WalletId} sTitle={t('sheetEditWallet')} onClose={() => setEditing(null)} sWidth="sm:max-w-xl" bStatic>
                 <WalletForm
                   iWalletId={vW.WalletId}
                   bHasActivity={vW.HasActivity}
@@ -195,7 +196,7 @@ export default function WalletsPage() {
                   onSaved={onSaved}
                   onCancel={() => setEditing(null)}
                 />
-              </li>
+              </Sheet>
             ) : (
               <WalletRow
                 key={vW.WalletId}

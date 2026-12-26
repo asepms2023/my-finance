@@ -102,7 +102,7 @@ function chipText(vCol, vF) {
   return [vF.sMin && `≥ ${formatRp(vF.sMin)}`, vF.sMax && `≤ ${formatRp(vF.sMax)}`].filter(Boolean).join(' ')
 }
 
-export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing, renderForm, onEdit, onVoided }) {
+export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, onVoided }) {
   const { vCols, vSort } = vFilter
   const [nSaved, setFreezeState] = useState(readFreeze)
   const nFreeze = nSaved === 2 && isSmall() ? 0 : nSaved // layar mengecil (mis. diputar): tidak pakai Date + Category
@@ -191,14 +191,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {aPage.map((v) =>
-              vEditing?.TransId === v.TransId ? (
-                <tr key={v.TransId}>
-                  <td colSpan={8} className="py-3">
-                    {renderForm(v)}
-                  </td>
-                </tr>
-              ) : (
+            {aPage.map((v) => (
                 <tr key={v.TransId} className={v.Status === 'VOID' ? 'opacity-50' : ''}>
                   <td className={`${sTD} whitespace-nowrap tabular-nums ${frz(0)}`}>{fmtDate(v.Date)}</td>
                   <td className={`${sTD} font-medium ${bIn(v) ? 'text-success' : 'text-danger'} ${frz(1)}`}>
@@ -246,8 +239,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                     )}
                   </td>
                 </tr>
-              ),
-            )}
+              ))}
             {aItems.length === 0 && (
               <tr>
                 <td colSpan={8} className="py-4 text-center text-sm text-muted">

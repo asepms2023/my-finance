@@ -2,6 +2,7 @@
 // MYFFAFIN008 - SAVINGS GOALS (personal & joint, Emergency Fund, Formula H)
 // Smart Savings Analyzer (opsi target 50/60/80%) menyusul di modul Budgets & Expense Cap.
 // =========================
+import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -77,7 +78,7 @@ export default function GoalsPage() {
         )}
       </div>
       {bAdding && (
-        <section className="card p-5">
+        <Sheet sTitle={t('sheetNewGoal')} onClose={() => setAdding(false)} sWidth="sm:max-w-xl" bStatic>
           <GoalForm
             sPartnerName={vData.PartnerName}
             bSetupDone={vData.SetupDone}
@@ -87,7 +88,7 @@ export default function GoalsPage() {
             onSaved={() => (setAdding(false), load())}
             onCancel={() => setAdding(false)}
           />
-        </section>
+        </Sheet>
       )}
 
       {aGroups.map(([k, sTitle, sSub, aGoals]) => {
