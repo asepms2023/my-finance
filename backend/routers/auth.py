@@ -74,13 +74,13 @@ def _err(vError: svc.AuthError):
 @router.post("/login")
 def login(vBody: LoginIn, vRequest: Request):
     vDb = get_db()
+    sDevTok = vRequest.cookies.get(dev.sDEVICE_COOKIE)
+    vCur = dev._active_device(vDb, sDevTok)
     try:
-        vUser, sToken = svc.login(vDb, vBody.identity, vBody.password)
+        vUser, sToken = svc.login(vDb, vBody.identity, vBody.password, vCur["IUSERID"] if vCur else None)
     except svc.AuthError as vError:
         return _err(vError)
     sIp = dev.client_ip(vRequest)
-    sDevTok = vRequest.cookies.get(dev.sDEVICE_COOKIE)
-    vCur = dev._active_device(vDb, sDevTok)
     sNewDev = None
     if vCur and vCur["IUSERID"] == vUser["IUSERID"]:
         dev.touch(vDb, sDevTok, sIp)          # sudah tepercaya untuk akun ini

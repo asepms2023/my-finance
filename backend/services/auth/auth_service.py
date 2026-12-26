@@ -88,18 +88,23 @@ def _start_session(vDb, vUser: dict) -> str:
 # =========================
 # LOGIN
 # =========================
-def login(vDb, sIdentity: str, sPassword: str) -> tuple[dict, str]:
+def login(vDb, sIdentity: str, sPassword: str, pTrustedUserId: int | None = None) -> tuple[dict, str]:
+    """pTrustedUserId: pemilik perangkat tepercaya yang dipakai login. Perangkat sendiri tidak ikut terkunci
+    (orang lain yang sengaja salah password berulang kali tidak bisa mengunci pemilik dari HP-nya sendiri)."""
     vUser = find_user_by_identity(vDb, sIdentity)
     if not vUser:
         raise AuthError(401, sGENERIC_LOGIN_ERROR)
+    bTrusted = pTrustedUserId is not None and pTrustedUserId == vUser["IUSERID"]
 
     dNow = now_utc()
     dLock = as_aware(vUser.get("DLOCKUNTIL"))
-    if dLock and dLock > dNow:
+    if dLock and dLock > dNow and not bTrusted:
         nWait = int((dLock - dNow).total_seconds()) + 1
         raise AuthError(423, f"Too many failed attempts. Try again in {nWait} seconds.", {"RetryAfter": nWait})
 
     if not verify_secret(sPassword, vUser.get("VPASSHASH")):
+        if bTrusted:
+            raise AuthError(401, sGENERIC_LOGIN_ERROR)
         vAfter = vDb[sCOL_USERS].find_one_and_update(
             {"IUSERID": vUser["IUSERID"]},
             {"$inc": {"IFAILCNT": 1}},

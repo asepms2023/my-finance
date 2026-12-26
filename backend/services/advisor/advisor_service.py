@@ -80,6 +80,9 @@ class SafeLimitCalc:
             return self.vSave[pCode], "plan"
         if self.sCur in self.vSave:
             return self.vSave[self.sCur], "current plan"
+        # rencana periode berjalan belum disimpan: pakai target yang sama dengan Budgets (lanjutan rencana terakhir)
+        if self.vCap.get("SaveTarget"):
+            return self.vCap["SaveTarget"], "current plan"
         # Belum ada rencana: 60% dari sisa SETELAH cicilan periode itu (cicilan = kewajiban, didahulukan)
         dLeft = max(dZERO, self.dSurplus - self.vDebt.get(pCode, dZERO))
         return (dLeft * dDEFAULT_SAVE).quantize(Decimal("0.01")), "60% of what is left after installments"

@@ -171,7 +171,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
         </div>
       )}
       <FreezeToggle nFreeze={nFreeze} onChange={setFreeze} />
-      <div className="mt-2 max-h-[80vh] overflow-auto lg:max-h-[70vh]">
+      <div className="tbl-scroll mt-2">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="thead-acc">
             <tr>

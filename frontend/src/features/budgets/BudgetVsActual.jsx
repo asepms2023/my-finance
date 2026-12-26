@@ -178,7 +178,7 @@ function Report({ vData }) {
     ? { sTitle: t('averageNPeriods', { n: vData.AvgPeriods.length }), aLines: [t('tipAvgV1', { v1: [...vData.AvgPeriods].reverse().map(shortCode).join(', ') })] }
     : null
   return (
-    <div className="mt-3 max-h-[80vh] overflow-auto rounded-lg border border-line lg:max-h-[70vh]">
+    <div className="tbl-scroll mt-3 rounded-lg border border-line">
       <table className="w-full text-sm">
         <thead className="thead-acc">
           <tr>

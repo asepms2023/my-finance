@@ -34,7 +34,8 @@ vSUMMARY_ROWS = [
 
 class _Book:
     def __init__(self, pBuf):
-        self.wb = xlsxwriter.Workbook(pBuf, {"in_memory": True, "default_date_format": "dd mmm yyyy"})
+        self.wb = xlsxwriter.Workbook(pBuf, {"in_memory": True, "default_date_format": "dd mmm yyyy",
+                                                "strings_to_formulas": False})  # teks "=..." dari catatan tidak dijalankan sebagai rumus
         f = self.wb.add_format
         self.title = f({"bold": True, "font_size": 14, "font_color": sNAVY})
         self.sub = f({"font_color": "#64748b"})

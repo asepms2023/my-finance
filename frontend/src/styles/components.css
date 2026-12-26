@@ -174,20 +174,27 @@
   @apply hidden;
 }
 
-/* Tabel panjang: punya scroll sendiri (HP 80vh, laptop 70vh) dan judul kolom menempel di atas.
+/* Tabel panjang: punya scroll sendiri, judul kolom menempel di atas.
+   Tinggi kotak = tinggi layar dikurangi header, tab menempel & menu bawah HP, supaya scrollbar
+   kiri-kanan (di dasar kotak) selalu terlihat tanpa harus menggulir halaman dulu.
+   isolation: z-index judul/kolom beku tidak menembus header & tab halaman yang menempel.
    Di luar @layer supaya menang atas utilitas z-* kolom beku. Kolom beku di judul (th.sticky) paling atas. */
 .tbl-scroll {
-  max-height: 80vh;
+  max-height: max(320px, calc(100dvh - 220px));
   overflow: auto;
+  isolation: isolate;
+  overscroll-behavior: auto;
 }
 @media (min-width: 1024px) {
   .tbl-scroll {
-    max-height: 70vh;
+    max-height: max(360px, calc(100dvh - 170px));
   }
+}
+.tbl-scroll thead tr:first-child th {
+  top: 0; /* baris judul kedua (mis. Budget vs Actual) memakai top-[..] sendiri */
 }
 .tbl-scroll thead th {
   position: sticky;
-  top: 0;
   z-index: 20;
   background-color: var(--c-accent-soft);
   box-shadow: inset 0 -1px 0 var(--c-line);

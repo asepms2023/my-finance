@@ -36,7 +36,7 @@ export default {
   fromYourPlan: ['from your plan', 'dari rencana Anda'],
   goalDepositsNeeded: ['goal deposits needed', 'setoran target yang dibutuhkan'],
   goals: ['goals', 'target'],
-  goalsNeedThisTargetOnlyV1: ['goals need this (target only {v1})', 'target membutuhkan ini (target saja {v1})'],
+  goalsNeedThisTargetOnlyV1: ['goals need this (target only {v1})', 'kebutuhan goal (target di rencana hanya {v1})'],
   goalsNeedV1: [' · goals need {v1}', ' · target membutuhkan {v1}'],
   goalsStopCountingAfterTheirDeadline: ['. Goals stop counting after their deadline.', '. Target berhenti dihitung setelah tenggatnya.'],
   inFullAvoids: ['in full avoids', 'secara penuh menghindari'],

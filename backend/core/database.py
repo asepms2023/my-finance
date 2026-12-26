@@ -19,6 +19,10 @@ def get_client() -> MongoClient:
             vCfg.MONGODB_URI,
             appname="MYFFAFIN",
             serverSelectionTimeoutMS=5000,
+            # serverless: tiap instance cukup pool kecil, supaya ratusan pengunjung (banyak instance)
+            # tidak menembus batas 500 koneksi Atlas M0; koneksi menganggur ditutup
+            maxPoolSize=10,
+            maxIdleTimeMS=60000,
             tz_aware=True,  # tanggal dari database selalu bertimezone (UTC)
         )
     return _vClient

@@ -34,12 +34,12 @@ def parse_amount(vValue, sField: str = "Amount", bAllowNegative: bool = False) -
         raise MoneyError(f"{sField} is not a valid number") from None
     if not dValue.is_finite():
         raise MoneyError(f"{sField} is not a valid number")
+    if abs(dValue) > dMAX:  # dicek dulu: angka raksasa (mis. 1e30) membuat quantize gagal
+        raise MoneyError(f"{sField} is too large")
     if dValue != dValue.quantize(Decimal("0.01")):
         raise MoneyError(f"{sField} can have at most 2 decimals")
     if not bAllowNegative and dValue < 0:
         raise MoneyError(f"{sField} cannot be negative")
-    if abs(dValue) > dMAX:
-        raise MoneyError(f"{sField} is too large")
     return dValue
 
 

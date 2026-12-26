@@ -429,7 +429,7 @@ def export(pDb, pUser: dict, pGoalId: int) -> tuple[bytes, str]:
 
     walk(v["Items"], [])
     bio = io.BytesIO()
-    wb = xlsxwriter.Workbook(bio, {"in_memory": True})
+    wb = xlsxwriter.Workbook(bio, {"in_memory": True, "strings_to_formulas": False})  # cegah injeksi rumus Excel
     fH = wb.add_format({"bold": True, "bg_color": "#E7F3EE", "font_color": "#065F46", "border": 1, "border_color": "#CBD5E1"})
     fHc = wb.add_format({"bold": True, "bg_color": "#F1F5F9", "font_color": "#64748B", "border": 1, "border_color": "#CBD5E1"})
     fM = wb.add_format({"num_format": "#,##0"})
