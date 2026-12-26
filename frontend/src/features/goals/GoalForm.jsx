@@ -5,7 +5,21 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
-import { t } from '../../i18n/index.js'
+import { sLOCALE, t } from '../../i18n/index.js'
+
+const mon = (sCode) => new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
+
+// Rincian saran dana darurat per orang: belanja rutin rata-rata (per periode) + cicilan rata-rata 3 periode
+function EFParts({ v }) {
+  if (!v || v.AvgRoutine == null) return null
+  return (
+    <span className="mt-1 block">
+      <b className="text-body">{v.Name}</b>: {t('efRoutineAvg')} {formatRp(v.AvgRoutine)} (
+      {v.Periods.map((p) => `${mon(p.Period)} ${formatRp(p.Routine)}${p.Source === 'history' ? ` ${t('efFromSummary')}` : ''}`).join(' · ')}) + {t('efDebtAvg')} {formatRp(v.DebtAvg)} (
+      {v.Debt.map((d) => `${mon(d.Period)} ${formatRp(d.Amount)}`).join(' · ')})
+    </span>
+  )
+}
 
 export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWallets = [], vEFSuggest, onSaved, onCancel }) {
   const toast = useToast()
@@ -122,7 +136,14 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           ) : (
             t('aSuggestedTargetAppearsAfter1')
           )}
-          <span className="block text-muted">{t('onlyForEmergenciesJobLossIllness')}</span>
+          {nSuggest > 0 && (
+            <>
+              <EFParts v={vEFSuggest.PartsMine} />
+              {vF.scope === 'JOINT' && <EFParts v={vEFSuggest.PartsPartner} />}
+              <span className="mt-1 block">{t('efExplain')}</span>
+            </>
+          )}
+          <span className="mt-1 block text-muted">{t('onlyForEmergenciesJobLossIllness')}</span>
         </p>
       )}
       {!vGoal && !bSetupDone && sGoLive && (

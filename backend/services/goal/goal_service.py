@@ -134,6 +134,8 @@ def create_goal(pDb, pUser: dict, pIn: dict) -> dict:
 
 def update_goal(pDb, pUser: dict, pGoalId: int, pIn: dict) -> None:
     vGoal = assert_can_edit(pDb[sCOL_G].find_one({"IGOALID": pGoalId}), pUser)
+    if vGoal["VSTATUS"] == "CANCELLED":
+        raise TxnError(409, "This goal is cancelled. Reactivate it first.")
     vFields = _clean(pDb, pUser, pIn)
     if vFields["VSCOPE"] != vGoal["VSCOPE"]:
         raise TxnError(409, "Scope (personal / joint) cannot be changed. Create a new goal instead.")

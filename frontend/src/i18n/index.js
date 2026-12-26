@@ -1,12 +1,21 @@
 // =========================
 // BAHASA (EN default, ID) - ganti bahasa langsung tanpa memuat ulang halaman
+// - Teks ada di i18n/text/<modul>.js (mis. goals.js untuk Savings Goals, common.js untuk yang dipakai bersama).
 // - t('key', { nama: nilai }) -> teks bahasa aktif; {nama} diganti nilainya. Kunci yang belum diterjemahkan pakai teks Inggris.
 // - setLang('ID') -> semua komponen digambar ulang (App memakai useLang), data & isian form tidak hilang.
 // - lazy(() => ...) untuk daftar/objek teks di tingkat file, agar ikut berganti bahasa.
 // =========================
 import { useSyncExternalStore } from 'react'
-import en from './en.js'
-import id from './id.js'
+// Teks per modul: i18n/text/<modul>.js berisi { kunci: ['English', 'Bahasa Indonesia'] } (satu tempat untuk dua bahasa)
+const vMODS = import.meta.glob('./text/*.js', { eager: true, import: 'default' })
+const en = {}
+const id = {}
+for (const vMod of Object.values(vMODS)) {
+  for (const [k, [sEn, sId]] of Object.entries(vMod)) {
+    en[k] = sEn
+    id[k] = sId ?? sEn
+  }
+}
 
 export const aLANGS = [
   ['EN', 'English'],

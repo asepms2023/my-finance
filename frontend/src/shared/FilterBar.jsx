@@ -1,7 +1,8 @@
 // =========================
 // STANDAR FILTER DAFTAR (dipakai Income & Expense, Transfers, Installments, dll.)
 // Cari + tombol Filter (panel: centang per field beserta jumlahnya, rentang tanggal) + Urutkan + chip filter aktif.
-// Laptop: panel kecil di bawah tombol. HP: panel dari bawah layar (Sheet), pilihan berupa tombol besar.
+// Laptop: satu tombol per field (Kategori ▾, Dompet ▾, Tanggal ▾) sebaris seperti filter lama; centang langsung berlaku.
+// HP: satu tombol Filter -> panel dari bawah layar (Sheet), pilihan berupa tombol besar + Terapkan.
 // aSelects: [{ sKey, sLabel, aValue: [..], onChange(aBaru), aOptions: [[nilai, label, jumlah?], ...] }]
 // aDates:   [{ sKey, sLabel, sValue, onChange, sMin, sMax }]
 // vSort:    { sValue, onChange, aOptions: [[kunci, label], ...] }  (opsional)
@@ -81,6 +82,79 @@ function Panel({ aSelects, aDates, vDraft, setDraft, bPhone }) {
   )
 }
 
+// ===== Laptop: dropdown per field =====
+function useOutside(bOpen, setOpen) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!bOpen) return undefined
+    const fnDown = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
+    const fnKey = (e) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', fnDown)
+    window.addEventListener('keydown', fnKey)
+    return () => (document.removeEventListener('mousedown', fnDown), window.removeEventListener('keydown', fnKey))
+  }, [bOpen, setOpen])
+  return ref
+}
+
+function SelectDrop({ s }) {
+  const [bOpen, setOpen] = useState(false)
+  const ref = useOutside(bOpen, setOpen)
+  const aVal = s.aValue || []
+  const vLab = Object.fromEntries(s.aOptions.map(([v, l]) => [v, l]))
+  const sShow = aVal.length === 0 ? s.sLabel : aVal.length === 1 ? `${s.sLabel}: ${vLab[aVal[0]] ?? aVal[0]}` : `${s.sLabel} (${aVal.length})`
+  const toggle = (v) => s.onChange(aVal.includes(v) ? aVal.filter((x) => x !== v) : [...aVal, v])
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen(!bOpen)} aria-expanded={bOpen} className={`btn btn-sm max-w-56 ${aVal.length ? 'sel' : ''}`}>
+        <span className="truncate">{sShow}</span>
+        <span className="text-[10px] opacity-60">▾</span>
+      </button>
+      {bOpen && (
+        <div className="absolute left-0 z-40 mt-1.5 w-64 rounded-xl border border-line-strong bg-panel p-2 text-left shadow-xl">
+          <div className="max-h-64 space-y-0.5 overflow-y-auto">
+            {s.aOptions.map(([v, sLabel, n]) => (
+              <label key={v} className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-sunken">
+                <input type="checkbox" checked={aVal.includes(v)} onChange={() => toggle(v)} className="h-4 w-4" />
+                <span className="min-w-0 flex-1 truncate">{sLabel}</span>
+                {n != null && <span className="text-xs text-muted tabular-nums">{n}</span>}
+              </label>
+            ))}
+          </div>
+          {aVal.length > 0 && (
+            <button type="button" onClick={() => s.onChange([])} className="mt-1 w-full rounded-lg px-1.5 py-1 text-left text-xs font-semibold text-link hover:bg-sunken">
+              {t('clear')}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DateDrop({ aDates }) {
+  const [bOpen, setOpen] = useState(false)
+  const ref = useOutside(bOpen, setOpen)
+  const nOn = aDates.filter((d) => d.sValue).length
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen(!bOpen)} aria-expanded={bOpen} className={`btn btn-sm ${nOn ? 'sel' : ''}`}>
+        {t('dateRange')}
+        <span className="text-[10px] opacity-60">▾</span>
+      </button>
+      {bOpen && (
+        <div className="absolute left-0 z-40 mt-1.5 space-y-2 rounded-xl border border-line-strong bg-panel p-3 text-left shadow-xl">
+          {aDates.map((d) => (
+            <label key={d.sKey} className="flex items-center justify-between gap-2 text-sm text-muted">
+              <span className="text-xs">{d.sLabel}</span>
+              <input type="date" value={d.sValue || ''} min={d.sMin} max={d.sMax} onChange={(e) => d.onChange(e.target.value)} className={sINPUT} />
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function FilterBar({ sText, onText, aSelects = [], aDates = [], vSort, nShown, nTotal, sPlaceholder = t('search'), children }) {
   const [bOpen, setOpen] = useState(false)
   const [vDraft, setDraft] = useState({})
@@ -103,16 +177,6 @@ export default function FilterBar({ sText, onText, aSelects = [], aDates = [], v
   }
   const clearDraft = () => setDraft(Object.fromEntries([...aSelects.map((s) => [s.sKey, []]), ...aDates.map((d) => [d.sKey, ''])]))
   const clearAll = () => (onText(''), aSelects.forEach((s) => s.onChange([])), aDates.forEach((d) => d.onChange('')))
-
-  // panel laptop: tutup bila klik di luar / Esc
-  useEffect(() => {
-    if (!bOpen || bPhone) return undefined
-    const fnDown = (e) => refBox.current && !refBox.current.contains(e.target) && setOpen(false)
-    const fnKey = (e) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', fnDown)
-    window.addEventListener('keydown', fnKey)
-    return () => (document.removeEventListener('mousedown', fnDown), window.removeEventListener('keydown', fnKey))
-  }, [bOpen, bPhone])
 
   const vFooter = (
     <div className="mt-4 flex justify-end gap-2 border-t border-line pt-3">
@@ -140,20 +204,21 @@ export default function FilterBar({ sText, onText, aSelects = [], aDates = [], v
             className="min-w-0 flex-1 bg-transparent outline-none"
           />
         </label>
-        {bHasPanel && (
+        {bHasPanel && !bPhone && (
+          <div className="flex flex-wrap gap-2">
+            {aSelects.filter((x) => x.aOptions.length > 0).map((x) => (
+              <SelectDrop key={x.sKey} s={x} />
+            ))}
+            {aDates.length > 0 && <DateDrop aDates={aDates} />}
+          </div>
+        )}
+        {bHasPanel && bPhone && (
           <div ref={refBox} className="relative">
             <button type="button" onClick={() => (bOpen ? setOpen(false) : open())} aria-expanded={bOpen} className={`btn btn-sm ${nActive ? 'sel' : ''}`}>
               <Icon sName="filter" className="h-4 w-4" />
               {t('filter')}
               {nActive > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] leading-5 text-on-accent">{nActive}</span>}
             </button>
-            {bOpen && !bPhone && (
-              <div className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-line-strong bg-panel p-4 text-left shadow-xl">
-                <p className="mb-3 text-sm font-semibold text-heading">{t('filter')}</p>
-                <Panel aSelects={aSelects} aDates={aDates} vDraft={vDraft} setDraft={setDraft} />
-                {vFooter}
-              </div>
-            )}
           </div>
         )}
         {vSort && (

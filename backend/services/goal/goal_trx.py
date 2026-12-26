@@ -60,7 +60,22 @@ def _ef_suggest(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
     dMe = rup(monthly(pUser))
     dPartner = rup(monthly(vPartner)) if vPartner else None
     dKita = dMe + dPartner if dMe is not None and dPartner is not None else None
+
+    def parts(u):
+        # Rincian agar angka saran bisa diperiksa: belanja rutin per periode (tanpa one-off) + cicilan 3 periode
+        from services.installment.installment_common import debt_plan, debt_typical
+        vAvg = average_surplus(pDb, u["IUSERID"], sCur)
+        aDebt = [{"Period": c, "Amount": out(debt_plan(pDb, u["IUSERID"], c))}
+                 for c in (sCur, prd.add_months(sCur, 1), prd.add_months(sCur, 2))]
+        return {"Name": u.get("VDISPNAME") or u["VUSERNAME"],
+                "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
+                "Periods": [{"Period": r["Period"], "Routine": out(r["RoutineCore"]), "Source": r["Source"]}
+                            for r in vAvg["Periods"]],
+                "Debt": aDebt, "DebtAvg": out(debt_typical(pDb, u["IUSERID"], sCur))}
+
     return {"Months": nMonths,
+            "PartsMine": parts(pUser),
+            "PartsPartner": parts(vPartner) if vPartner else None,
             "MonthlyMine": out(dMe) if dMe is not None else None,
             "TargetMine": out((nMonths * dMe).quantize(to_dec("1"))) if dMe is not None else None,
             "MonthlyKita": out(dKita) if dKita is not None else None,
