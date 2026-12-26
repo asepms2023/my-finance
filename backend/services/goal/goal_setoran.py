@@ -168,9 +168,9 @@ def view(pDb, pUser: dict, pGoalId: int) -> dict:
                                  "Date": d["Date"], "Source": d["Source"], "Key": d["Key"], "Late": d["Late"]} for d in aIn]})
 
     # saran rata untuk periode kosong
-    dSug = _suggest(aRows, aCodes, vPlan, dBal, dDone)
+    vSug = _suggest(aRows, aCodes, vPlan, dBal, dDone)
     for r in aRows:
-        r["Suggest"] = out(dSug) if r["Plan"] is None and dSug is not None else None
+        r["Suggest"] = out(vSug[r["Period"]]) if r["Plan"] is None and r["Period"] in vSug else None
 
     dLeft = sum((d["Amount"] for d in aDues), dZERO)
     dPlanned = sum((vPlan[k]["Amount"] for k in aCodes if k in vPlan), dZERO)
@@ -200,32 +200,57 @@ def view(pDb, pUser: dict, pGoalId: int) -> dict:
         "Warning": vWarn,
         "NoDate": {"Count": len(aNoDate), "Amount": out(sum((d["Amount"] for d in aNoDate), dZERO)),
                    "Items": [{"Name": d["Path"], "Amount": out(d["Amount"]), "ItemId": d["Item"], "Source": d["Source"]} for d in aNoDate]},
-        "Suggest": out(dSug) if dSug is not None else None,
+        "Suggest": out(max(vSug.values())) if vSug else None,
         "Rows": aRows,
     }
 
 
-def _suggest(aRows, aCodes, vPlan, dBal, dDone) -> Decimal | None:
-    """Angka rata terkecil untuk periode kosong supaya sisa berjalan tidak pernah minus."""
-    aEmpty = [k for k in aCodes if k not in vPlan]
-    if not aEmpty:
-        return None
-    dNeed, dCumDue, dCumFixed, nEmpty = dZERO, dZERO, dZERO, 0
-    for i, (k, r) in enumerate(zip(aCodes, aRows)):
-        dCumDue += to_dec(r["Due"])
+def _suggest(aRows, aCodes, vPlan, dBal, dDone) -> dict:
+    """Saran per periode kosong: jumlah terkecil & serata mungkin supaya sisa berjalan tidak pernah minus.
+    Bertahap: cari titik terberat (kekurangan kumulatif ÷ jumlah periode kosong s.d. titik itu), periode kosong
+    sampai titik itu diberi angka yang sama, lalu ulangi untuk sisanya. Hasilnya menurun / nol setelah tagihan
+    terakhir (tidak menabung berlebihan). Periode berjalan yang kosong: saran ikut menutup yang sudah terealisasi
+    (rencana periode berjalan dikurangi yang sudah dibayar / disetor). Dibulatkan ke atas Rp 1.000."""
+    n = len(aCodes)
+    aDue = [to_dec(r["Due"]) for r in aRows]
+    aFix = []
+    for i, k in enumerate(aCodes):
         if k in vPlan:
             d = vPlan[k]["Amount"]
-            dCumFixed += max(dZERO, d - dDone) if i == 0 else d
+            aFix.append(max(dZERO, d - dDone) if i == 0 else d)
         else:
-            nEmpty += 1
-        dShort = dCumDue - dBal - dCumFixed  # kekurangan yang harus ditutup periode kosong s.d. periode ini
-        if dShort > 0:
-            if nEmpty == 0:
-                continue  # kekurangan sebelum ada periode kosong: harus dengan menaikkan rencana yang sudah diisi
-            dNeed = max(dNeed, dShort / nEmpty)
-    if dNeed <= 0:
-        return dZERO
-    return (dNeed / 1000).to_integral_value(rounding=ROUND_CEILING) * 1000
+            aFix.append(None)
+    vOut, idx, dBase = {}, 0, dBal
+    while idx < n:
+        dCumDue = dCumFix = dZERO
+        nEmpty, dBest, iBest = 0, dZERO, None
+        for m in range(idx, n):
+            dCumDue += aDue[m]
+            if aFix[m] is None:
+                nEmpty += 1
+                if m == 0:
+                    dCumFix -= dDone  # periode berjalan kosong: yang sudah terealisasi mengurangi rencananya nanti
+            else:
+                dCumFix += aFix[m]
+            if nEmpty:
+                dR = (dCumDue - dBase - dCumFix) / nEmpty
+                if dR > dBest:
+                    dBest, iBest = dR, m
+        if iBest is None:  # tidak ada kekurangan lagi: periode kosong sisanya 0
+            for m in range(idx, n):
+                if aFix[m] is None:
+                    vOut[aCodes[m]] = dZERO
+            break
+        dL = (dBest / 1000).to_integral_value(rounding=ROUND_CEILING) * 1000
+        for m in range(idx, iBest + 1):
+            if aFix[m] is None:
+                vOut[aCodes[m]] = dL
+                dBase += max(dZERO, dL - dDone) if m == 0 else dL
+            else:
+                dBase += aFix[m]
+            dBase -= aDue[m]
+        idx = iBest + 1
+    return vOut
 
 
 def set_plan(pDb, pUser: dict, pGoalId: int, pRows: list[dict]) -> None:
