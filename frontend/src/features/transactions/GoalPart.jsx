@@ -1,7 +1,8 @@
 // =========================
 // BAGIAN "UNTUK GOAL" DI FORM TRANSAKSI (expense)
 // - Pilih goal + pos / kelompok / item
-// - Bayar dari: Tabungan goal (dompet yang menyimpan uang goal ini, enggak masuk cap) / Uang bulanan (masuk cap)
+// - Bayar dari: Tabungan goal / Uang bulanan / Campuran (sebagian tabungan + sebagian bulanan -> 2 catatan)
+//   Uang bulanan untuk item goal = setoran goal bulan ini (bukan Expense Cap; kelebihan dari target setor tetap mengurangi Cap)
 // - Uang bulanan + item bersama: tawarkan split bill dengan pasangan (persen bisa diubah)
 // Nilai dikirim ke parent lewat onChange({ on, goalId, itemId, from, holdWalletId, splitOn, myPct })
 // =========================
@@ -11,7 +12,25 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import { formatRp } from '../../shared/money.js'
 import { t } from '../../i18n/index.js'
 
-export const vGOAL_EMPTY = { on: false, goalId: '', itemId: '', from: 'MONTHLY', holdWalletId: '', splitOn: false, myPct: 50, markDone: true }
+export const vGOAL_EMPTY = { on: false, goalId: '', itemId: '', from: 'MONTHLY', holdWalletId: '', splitOn: false, myPct: 50, markDone: true, goalPart: '' }
+
+// Campuran: dua catatan (tabungan goal + uang bulanan); tampilkan pembagian dan alasan bila belum bisa disimpan
+export function mixedOk(nAmount, nGoal) {
+  return nGoal > 0 && nGoal < nAmount
+}
+
+function MixedNote({ nAmount, nGoal, nHold }) {
+  const bOver = nHold != null && nGoal > nHold
+  const sWhy = !(nAmount > 0) ? t('mixedNeedAmount') : !(nGoal > 0) ? t('mixedNeedGoal') : nGoal >= nAmount ? t('mixedTooMuch') : bOver ? t('mixedOverHold', { amount: formatRp(nHold) }) : null
+  return (
+    <div className="text-xs">
+      {sWhy ? <p className="text-warning">{sWhy}</p> : (
+        <p className="text-muted">{t('mixedSplit', { goal: formatRp(nGoal), monthly: formatRp(nAmount - nGoal) })}</p>
+      )}
+      <p className="mt-1 text-muted">{t('payFromMonthlyHint')}</p>
+    </div>
+  )
+}
 
 export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onAmount, onPrefill }) {
   const { vUser } = useAuth()
@@ -46,7 +65,7 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
   // supaya belanja nikah tidak merusak rata-rata belanja bulanan & dana darurat
   useEffect(() => {
     if (bEdit || !vVal.on || !vGoal || !onPrefill) return
-    onPrefill({ categoryId: vGoal.LastCatId, bOneOff: vVal.from === 'MONTHLY' })
+    onPrefill({ categoryId: vGoal.LastCatId, bOneOff: false })  // bayar item goal sudah di luar rata-rata belanja
   }, [vVal.on, vGoal?.GoalId, vVal.from]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // "sudah lunas" otomatis hanya kalau nominal menutup sisa bayar; DP / cicilan dibiarkan belum lunas
@@ -97,6 +116,7 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
                 {[
                   ['GOAL', t('payFromGoal')],
                   ['MONTHLY', t('payFromMonthly')],
+                  ['MIXED', t('payFromMixed')],
                 ].map(([k, s]) => (
                   <button key={k} type="button" className="flex-1" aria-pressed={vVal.from === k} onClick={() => set({ from: k, splitOn: false })}>
                     {s}
@@ -106,7 +126,7 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
             </div>
           )}
 
-          {!bEdit && vVal.from === 'GOAL' && vGoal && (
+          {!bEdit && vVal.from !== 'MONTHLY' && vGoal && (
             aHold.length === 0 ? (
               <p className="rounded-lg bg-warning-soft p-2 text-xs text-warning">{t('goalNoSavingsYou', { goal: vGoal.Name })}</p>
             ) : (
@@ -120,7 +140,22 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
                     </option>
                   ))}
                 </select>
-                {nHold != null && nAmount > 0 && (
+                {vVal.from === 'MIXED' && (
+                  <span className="mt-2 block">
+                    <span className="text-sm font-medium text-body">{t('mixedFromGoal')}</span>
+                    <span className="mt-1 flex items-center gap-2">
+                      <input type="number" min={0} inputMode="numeric" value={vVal.goalPart} placeholder="0"
+                        onChange={(e) => set({ goalPart: e.target.value })} className="input w-40" />
+                      {nHold != null && nAmount > 0 && (
+                        <button type="button" className="text-xs text-link hover:underline"
+                          onClick={() => set({ goalPart: String(Math.max(0, Math.min(Math.floor(nHold), Math.round(nAmount) - 1))) })}>
+                          {t('mixedUseAll')}
+                        </button>
+                      )}
+                    </span>
+                  </span>
+                )}
+                {nHold != null && nAmount > 0 && vVal.from === 'GOAL' && (
                   <span className={`mt-1 block text-xs ${nAmount > nHold ? 'font-semibold text-danger' : 'text-muted'}`}>
                     {nAmount > nHold
                       ? t('goalSavingsShortBy', { goal: vGoal.Name, left: formatRp(nHold), short: formatRp(nAmount - nHold) })
@@ -131,7 +166,10 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
             )
           )}
 
-          {vGoal && (
+          {vGoal && vVal.from === 'MIXED' && !bEdit && (
+            <MixedNote nAmount={nAmount} nGoal={Number(vVal.goalPart || 0)} nHold={nHold} />
+          )}
+          {vGoal && vVal.from !== 'MIXED' && (
             <p className="text-xs text-muted">{vVal.from === 'GOAL' && !bEdit ? t('payFromGoalHint') : t('payFromMonthlyHint')}</p>
           )}
 

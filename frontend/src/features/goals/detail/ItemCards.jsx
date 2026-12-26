@@ -7,12 +7,14 @@
 // - Saat mencari / menyaring: daftar datar semua item yang cocok, lengkap dengan jalurnya
 // =========================
 import { useEffect, useState } from 'react'
+import Masonry from '../../../shared/Masonry.jsx'
 import { formatRp } from '../../../shared/money.js'
+import { fmtDate } from '../../../shared/dates.js'
 import { useSticky } from '../../../shared/sticky.js'
 import { t } from '../../../i18n/index.js'
 import { isFiltering, leaves, whoLabel } from './budgetModel.js'
 import { KidsOverNote, NodeNotes, PayBadge, PerPersonBox, WhoChip } from './ItemTree.jsx'
-import { DetailSections, NextDue, Sec } from './ItemDetail.jsx'
+import { DetailSections, NextDue } from './ItemDetail.jsx'
 
 const nSTEP = 3
 // kepala kartu: gradasi warna aksen (ikut tema)
@@ -40,6 +42,7 @@ function Bar({ v, sCls = 'bg-accent' }) {
 export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = false, onAdd, onEdit, onPay, onTerms, onMatch, onChanged }) {
   const [vSecOpen, setSecOpen] = useSticky(`goal.${vData.GoalId}.cardSec`, {}) // bagian kelompok tertutup (laptop)
   const [iCur, setCur] = useSticky(`goal.${vData.GoalId}.cardsAt`, null)
+  const [vOpenCard, setOpenCard] = useSticky(`goal.${vData.GoalId}.cardOpen`, {}) // item yang detailnya terbuka
   const nStep = bWide ? 6 : nSTEP // laptop: 2–3 kolom, jadi mulai 6 kartu
   const [nShow, setShow] = useState(nStep)
   // dibuka dari link: masuk ke induk item yang dituju, tampilkan semua isinya
@@ -47,6 +50,7 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
     if (aFocusIds.length) {
       setCur(aFocusIds.length > 1 ? aFocusIds[aFocusIds.length - 2] : null)
       setShow(999)
+      setOpenCard((o) => ({ ...o, [aFocusIds[aFocusIds.length - 1]]: true }))
     }
   }, [aFocusIds.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
   const bCanEdit = vData.CanEdit && vData.Status !== 'CANCELLED'
@@ -60,100 +64,95 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
   const aList = bFilter ? leaves(aNodes) : (vCur ? vCur.Children : aNodes).map((v) => ({ v, aAnc: [] }))
   const aPage = aList.slice(0, nShow)
 
+  // Kartu ringkas: garis aksen di atas, nama, Budget/Sisa, status, bar, satu ringkasan, 2 tombol.
+  // "Lihat detail": pos/kelompok berisi -> masuk ke dalamnya; item -> detail terbuka di dalam kartu (diingat s.d. logout).
+  function summary(v, aKids) {
+    if (aKids.length) {
+      const sNames = aKids.slice(0, 3).map((c) => c.Name).join(', ')
+      return t('kidsSummary', { n: aKids.length, names: sNames + (aKids.length > 3 ? '…' : '') })
+    }
+    if (v.NextTerm) return t('nextTermChip', { name: v.NextTerm.Name, amount: formatRp(v.NextTerm.Amount), due: fmtDate(v.NextTerm.Due) })
+    if (v.Actual != null) return `${t('actual')} ${formatRp(v.Actual)}`
+    if (v.Estimate != null) return `${t('estimateShort')} ${formatRp(v.Estimate)}`
+    if (v.Paid > 0) return `${t('paid')} ${formatRp(v.Paid)}`
+    return null
+  }
+
   function card({ v, aAnc }) {
     const bKids = v.Children.length > 0
     const bCancel = v.Status === 'CANCELLED'
     const sKind = [v.Kind === 'POS' ? t('kindPos') : v.Kind === 'GROUP' ? t('kindGroup') : t('kindItem'), v.Jenis].filter(Boolean).join(' · ')
     const aKids = v.Children.filter((c) => c.Status !== 'CANCELLED')
+    const bOpen = !bKids && Boolean(vOpenCard[v.ItemId])
+    const sSum = summary(v, aKids)
+    const bLate = !bKids && v.NextTerm?.Late
+    const toggle = () => (bKids ? go(v.ItemId) : setOpenCard((o) => ({ ...o, [v.ItemId]: !o[v.ItemId] })))
     return (
-      <div key={v.ItemId} id={`item-${v.ItemId}`} className={`flex flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-card ${bCancel ? 'opacity-50' : ''}`}>
-        {/* kepala kartu warna aksen */}
-        <div
-          role={bKids ? 'button' : undefined}
-          tabIndex={bKids ? 0 : undefined}
-          onClick={() => bKids && go(v.ItemId)}
-          onKeyDown={(e) => bKids && e.key === 'Enter' && go(v.ItemId)}
-          className={`px-4 py-3 text-white ${bKids ? 'cursor-pointer' : ''}`}
-          style={{ background: sHEAD_BG }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">{sKind}</span>
-            <span className="rounded-full bg-white/95 [&>span]:block">
+      <div key={v.ItemId} id={`item-${v.ItemId}`} className={`flex flex-col overflow-hidden rounded-2xl border border-line border-t-4 border-t-accent bg-panel shadow-card ${bCancel ? 'opacity-50' : ''}`}>
+        <div className="px-4 pt-3 pb-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold tracking-wide text-muted uppercase">
+                {aAnc.length > 0 ? aAnc.map((x) => x.Name).join(' › ') : sKind}
+              </p>
+              <p className={`mt-0.5 text-[15px] leading-snug font-bold text-heading ${bCancel ? 'line-through' : ''}`}>{v.Name}</p>
+            </div>
+            <span className="shrink-0">
               <PayBadge s={v.PayStatus} bNoProof={v.NoProof} />
             </span>
           </div>
-          {aAnc.length > 0 && <p className="mt-1.5 truncate text-[11px] opacity-80">{aAnc.map((x) => x.Name).join(' › ')}</p>}
-          <div className="mt-1.5 flex items-end justify-between gap-3">
-            <p className={`min-w-0 text-base leading-snug font-bold sm:text-[17px] ${bCancel ? 'line-through' : ''}`}>{v.Name}</p>
-            <div className="shrink-0 text-right">
-              <p className="text-base font-bold tabular-nums sm:text-[17px]">{formatRp(v.Budget)}</p>
-              {v.Paid > 0 && <p className="text-[11px] opacity-85">{t('paid')} {formatRp(v.Paid)}</p>}
-            </div>
-          </div>
-        </div>
-        {!bKids && v.NextTerm && (
-          <div className="px-4 pt-3">
-            <NextDue v={v} bCanEdit={bCanEdit} onPay={onPay} />
-          </div>
-        )}
-        <div className="px-4 py-3">
-          <div className="flex justify-between gap-2 text-xs">
-            {bKids ? (
-              <span className="font-semibold text-ink">{t('kidsDoneOf', { done: v.Done, total: v.Leaves })}</span>
-            ) : (
-              <span className="text-muted">{v.Actual != null ? `${t('actual')} ${formatRp(v.Actual)}` : v.Estimate != null ? `${t('estimateShort')} ${formatRp(v.Estimate)}` : ''}</span>
-            )}
-            <span className="text-muted">
-              {t('remainingToPay')} <b className="text-ink tabular-nums">{formatRp(v.Remaining)}</b>
+          <div className="mt-2 flex items-end justify-between gap-2 text-xs text-muted">
+            <span>
+              {t('itemBudget')} <b className="block text-[15px] text-ink tabular-nums">{formatRp(v.Budget)}</b>
+            </span>
+            <span className="text-right">
+              {t('remainingShort')} <b className="block text-[15px] text-ink tabular-nums">{formatRp(v.Remaining)}</b>
             </span>
           </div>
           <Bar v={v} />
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <WhoChip vData={vData} v={v} />
-            <NodeNotes v={v} bShowEst={false} bLite />
-          </div>
+          {sSum && (
+            <p className={`mt-2 inline-block max-w-full truncate rounded-full px-2.5 py-0.5 text-[11px] ${bLate ? 'bg-danger-soft text-danger' : 'bg-sunken text-body'}`} title={sSum}>
+              {sSum}
+            </p>
+          )}
           <KidsOverNote v={v} bCanEdit={bCanEdit} onMatch={onMatch} />
         </div>
-        {bKids ? (
-          <Sec sKey={`goal.${vData.GoalId}.sec.card.${v.ItemId}.kids`} sTitle={t('secKids', { n: aKids.length })}>
-            <div className="space-y-1 text-xs">
-              {aKids.slice(0, 3).map((c) => (
-                <div key={c.ItemId} className="flex justify-between gap-2">
-                  <span className={c.PayStatus === 'Paid' ? 'text-faint' : 'text-body'}>
-                    <span className={c.PayStatus === 'Paid' ? 'text-success' : 'text-faint'}>{c.PayStatus === 'Paid' ? '✓' : '○'}</span> {c.Name}
-                  </span>
-                  <span className="text-muted tabular-nums">{formatRp(c.Budget)}</span>
-                </div>
-              ))}
-              {aKids.length > 3 && <p className="text-muted">{t('andNMore', { n: aKids.length - 3 })}</p>}
+        {bOpen && (
+          <div className="border-t border-line">
+            <div className="space-y-2 px-4 pt-3 pb-2">
+              {v.NextTerm && <NextDue v={v} bCanEdit={bCanEdit} onPay={onPay} />}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <WhoChip vData={vData} v={v} />
+                <NodeNotes v={v} bShowEst={false} bLite />
+              </div>
             </div>
-          </Sec>
-        ) : (
-          <DetailSections v={v} vData={vData} bCanEdit={bCanEdit} bPhone={!bWide} bWide={bWide} onPay={onPay} onTerms={onTerms} onChanged={onChanged} sPrefix="card" />
+            <DetailSections v={v} vData={vData} bCanEdit={bCanEdit} bPhone={!bWide} bWide={false} onPay={onPay} onTerms={onTerms} onChanged={onChanged} sPrefix="cc" bCompact />
+            {bCanEdit && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs">
+                {!bCancel && v.Kind !== 'GROUP' && !v.Terms?.length && onTerms && (
+                  <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => onTerms(v)}>{t('termsSet')}</button>
+                )}
+                <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => onEdit(v)}>{t('edit')}</button>
+              </div>
+            )}
+          </div>
         )}
-        <div className="mt-auto" />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs">
-          {bKids && (
-            <button type="button" className="cursor-pointer font-semibold text-link" onClick={() => go(v.ItemId)}>
-              {t('openItems', { n: v.Children.length })}
+        <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line px-3 py-2.5">
+          <button type="button" className="btn btn-sm" aria-expanded={bKids ? undefined : bOpen} onClick={toggle}>
+            {bKids ? t('openItems', { n: v.Children.length }) : bOpen ? t('hideDetail') : t('seeDetail')}
+          </button>
+          {bCanEdit && !bCancel ? (
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => onPay(v)}>
+              {t('recordPayment')}
             </button>
-          )}
-          {bCanEdit && !bCancel && (
-            <button type="button" className="cursor-pointer font-semibold text-link" onClick={() => onPay(v)}>
-              + {t('recordPayment')}
-            </button>
-          )}
-          {bCanEdit && !bKids && !bCancel && v.Kind !== 'GROUP' && !v.Terms?.length && onTerms && (
-            <button type="button" className="cursor-pointer text-link" onClick={() => onTerms(v)}>
-              {t('termsSet')}
-            </button>
-          )}
-          {bCanEdit && (
-            <button type="button" className="ml-auto cursor-pointer text-link" onClick={() => onEdit(v)}>
-              {t('edit')}
-            </button>
-          )}
+          ) : bCanEdit && bKids ? null : <span />}
         </div>
+        {bKids && bCanEdit && (
+          <div className="flex gap-4 px-4 pb-2.5 text-xs">
+            <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => onAdd(v)}>+ {v.Kind === 'POS' ? t('addGroupOrItem') : t('addItem')}</button>
+            <button type="button" className="cursor-pointer text-muted hover:underline" onClick={() => onEdit(v)}>{t('edit')}</button>
+          </div>
+        )}
       </div>
     )
   }
@@ -187,7 +186,7 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
           {bOpen && (
             <div className="space-y-2 p-3">
               {vGroup && <KidsOverNote v={vGroup} bCanEdit={bCanEdit} onMatch={onMatch} />}
-              <div className="grid gap-3 lg:grid-cols-2">{aItems.map((v) => card({ v, aAnc: [] }))}</div>
+              <Masonry aItems={aItems.map((v) => card({ v, aAnc: [] }))} aBreak={[[1024, 2]]} />
             </div>
           )}
         </section>
@@ -315,7 +314,11 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
         {bFilter ? t('filteredItems', { n: aList.length }) : vCur ? t('contentsN', { n: aList.length }) : t('posListN', { n: aList.length })}
       </p>
       {aList.length === 0 && <p className="text-sm text-muted">{vData.Items.length ? t('noMatch') : t('noPosYetHint')}</p>}
-      <div className={bWide ? `grid gap-3 ${vCur || bFilter ? 'lg:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'}` : 'space-y-3'}>{aPage.map(card)}</div>
+      {bWide ? (
+        <Masonry aItems={aPage.map(card)} aBreak={vCur || bFilter ? [[1024, 2]] : [[1280, 3], [768, 2]]} />
+      ) : (
+        <div className="space-y-3">{aPage.map(card)}</div>
+      )}
       {aList.length > nStep && (
         <div className="flex gap-3 text-xs">
           {nShow < aList.length && (

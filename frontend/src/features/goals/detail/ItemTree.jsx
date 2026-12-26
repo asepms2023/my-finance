@@ -142,7 +142,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
   function Guides({ aGuide, nLevel, bLast, bOpenKids }) {
     return (
       <>
-        {aGuide.slice(0, Math.max(0, nLevel - 1)).map((b, i) =>
+        {aGuide.slice(1, Math.max(1, nLevel)).map((b, i) =>
           b ? <span key={i} className="absolute top-0 bottom-0 border-l-[1.5px] border-line-strong" style={{ left: xLine(i) }} /> : null,
         )}
         {nLevel > 0 && (
@@ -152,6 +152,18 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
           </>
         )}
         {bOpenKids && <span className="absolute top-[28px] bottom-0 border-l-[1.5px] border-line-strong" style={{ left: xLine(nLevel) }} />}
+      </>
+    )
+  }
+
+  // baris detail (terbuka) di bawah item: garis leluhur + garis saudara diteruskan tanpa sambungan mendatar
+  function DetailGuides({ aGuide, nLevel, bLast }) {
+    return (
+      <>
+        {aGuide.slice(1, Math.max(1, nLevel)).map((b, i) =>
+          b ? <span key={i} className="absolute top-0 bottom-0 border-l-[1.5px] border-line-strong" style={{ left: xLine(i) }} /> : null,
+        )}
+        {nLevel > 0 && !bLast && <span className="absolute top-0 bottom-0 border-l-[1.5px] border-line-strong" style={{ left: xLine(nLevel - 1) }} />}
       </>
     )
   }
@@ -166,7 +178,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
         {bMoreRow && (
           <tr>
             <td colSpan={nCols} className="relative py-1.5 text-xs" style={{ paddingLeft: 12 + nLevel * nIND + 20 }}>
-              {aGuide.map((b, i) => (b ? <span key={i} className="absolute top-0 bottom-0 border-l-[1.5px] border-line-strong" style={{ left: xLine(i) }} /> : null))}
+              {aGuide.slice(1).map((b, i) => (b ? <span key={i} className="absolute top-0 bottom-0 border-l-[1.5px] border-line-strong" style={{ left: xLine(i) }} /> : null))}
               {nLevel > 0 && <span className="absolute top-0 h-[14px] border-l-[1.5px] border-line-strong" style={{ left: xLine(nLevel - 1) }} />}
               {n < aList.length && (
                 <>
@@ -200,7 +212,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
     const sName = nLevel === 0 ? 'text-[15px] font-extrabold' : nLevel === 1 ? 'text-[14px] font-bold' : 'text-[13.5px] font-semibold'
     return (
       <Fragment key={v.ItemId}>
-        <tr id={`item-${v.ItemId}`} className={`border-t border-line align-top ${nLevel === 0 ? 'bg-accent-soft/50' : ''} ${bCancel ? 'opacity-50' : ''}`}>
+        <tr id={`item-${v.ItemId}`} className={`border-t border-line align-top ${nLevel === 0 && bOpen ? 'bg-accent-soft/50' : ''} ${bCancel ? 'opacity-50' : ''}`}>
           <td className="relative py-2.5 pr-2" style={{ paddingLeft: nPad }}>
             <Guides aGuide={aGuide} nLevel={nLevel} bLast={bLast} bOpenKids={bOpen && bKids} />
             <div className="flex items-start gap-1">
@@ -264,7 +276,8 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
         </tr>
         {bOpen && !bKids && (v.PerPerson?.length > 1 || v.Terms?.length > 0 || v.Payments.length > 0 || v.Agendas?.length > 0) && (
           <tr>
-            <td colSpan={99} className="pr-3 pb-3" style={{ paddingLeft: nPad + 20 }}>
+            <td colSpan={99} className="relative pr-3 pb-3" style={{ paddingLeft: nPad + 20 }}>
+              <DetailGuides aGuide={aGuide} nLevel={nLevel} bLast={bLast} />
               <div className="max-w-4xl overflow-hidden rounded-xl border border-line bg-panel">
                 {v.NextTerm && (
                   <div className="p-3">
@@ -285,7 +298,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
 
   const sTH = 'px-2 py-2 text-right font-semibold whitespace-nowrap align-bottom'
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-panel">
+    <div className="tbl-scroll rounded-xl border border-line bg-panel">
       <table className="w-full min-w-[880px] text-sm">
         <thead className="thead-acc text-xs">
           <tr>

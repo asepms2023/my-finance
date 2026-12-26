@@ -45,16 +45,19 @@ def goal_rows(pDb, pUserId: int, pCurCode: str) -> list[dict]:
         vNet[x["IGOALID"]] = vNet.get(x["IGOALID"], dZERO) + dSigned
         if x["VDIRECTION"] == "IN" and x.get("IUSERID") == pUserId:
             vMine[x["IGOALID"]] = vMine.get(x["IGOALID"], dZERO) + to_dec(x["MAMOUNT"])
+    from services.goal.goal_items import effective_target
+    from services.goal.goal_progress import direct_of, item_state, left_now, left_start
+    vSt = item_state(pDb, aGoals, pCurCode)
     aOut = []
     for g in aGoals:
         iId = g["IGOALID"]
-        from services.goal.goal_items import effective_target
         dTarget, dBal = effective_target(pDb, g), vBal.get(iId, dZERO)
-        dRemain = max(dZERO, dTarget - dBal)
+        dRemain = left_now(dTarget, dBal, vSt.get(iId))
         if dRemain <= 0:
             continue
         dShare = share_of(g, pUserId)
-        dStartLeft = max(dZERO, dTarget - (dBal - vNet.get(iId, dZERO)))
+        dStartLeft = left_start(dTarget, dBal, vNet.get(iId, dZERO), vSt.get(iId))
+        vMine[iId] = vMine.get(iId, dZERO) + direct_of(vSt.get(iId), pUserId)
         if g.get("VDEADPRD"):
             nLeft = max(1, prd.code_diff(g["VDEADPRD"], pCurCode) + 1)
         elif g.get("BEMERGENCY") == "Y":

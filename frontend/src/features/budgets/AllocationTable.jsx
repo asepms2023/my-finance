@@ -37,10 +37,12 @@ export default function AllocationTable({ vData }) {
   const nAvail = c.IncomeBasis + c.PartnerBasis
   // target tabungan dibandingkan dengan SETORAN saja; pemakaian tabungan sesuai rencana ditampilkan terpisah
   const nSaveLeft = Math.max(0, c.SaveTarget - c.Deposited)
-  const nSpendDone = c.RoutineExpense
+  // bayar item goal dari uang bulanan = setoran goal; bagian di atas target setor ikut memakai Cap (GoalOver)
+  const nOver = c.GoalOver || 0
+  const nSpendDone = c.RoutineExpense + nOver
   const sDaily = c.OverBy > 0 ? t('overTheCapRp0Day') : t('safeV1DayDaysleftDays', { v1: formatRp(c.DailySafe), daysLeft: c.DaysLeft })
   const nPlanTotal = c.DebtPlan + c.SaveTarget + c.Penalty + c.Cap
-  const nDoneTotal = c.DebtPaid + c.Deposited + nSpendDone
+  const nDoneTotal = c.DebtPaid + c.Deposited + nSpendDone - nOver
   const nLeftTotal = c.DebtLeft + nSaveLeft + c.Remain
   const sPartner = vData.PartnerName || 'partner'
 
@@ -75,9 +77,12 @@ export default function AllocationTable({ vData }) {
         sSub={
           c.SaveTarget === 0
             ? t('noTargetYet')
-            : c.UsedPlanned > 0
-              ? t('depositsThisPeriodUsedAsPlanned', { v1: formatRp(c.UsedPlanned) })
-              : t('depositsThisPeriod')
+            : [
+                c.GoalDirect > 0
+                  ? t('savedAndPaidDirect', { saved: formatRp(c.SavedToGoal), paid: formatRp(c.GoalDirect) })
+                  : t('depositsThisPeriod'),
+                c.UsedPlanned > 0 ? t('usedAsPlannedV1', { v1: formatRp(c.UsedPlanned) }) : null,
+              ].filter(Boolean).join(' · ')
         }
         nPlan={c.SaveTarget}
         nDone={c.Deposited}
@@ -90,7 +95,7 @@ export default function AllocationTable({ vData }) {
       )}
       <Row
         sLabel={t('spendingExpenseCap')}
-        sSub={sDaily}
+        sSub={nOver > 0 ? `${sDaily} · ${t('inclGoalOver', { v1: formatRp(nOver) })}` : sDaily}
         nPlan={c.Cap}
         nDone={nSpendDone}
         nLeft={c.Remain}

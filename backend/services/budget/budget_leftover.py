@@ -25,7 +25,7 @@ def _prev_numbers(pDb, pUserId: int, sPrev: str) -> tuple[Decimal, Decimal]:
     if vSnap and vSnap.get("MEXPCAP") is not None:
         return to_dec(vSnap["MEXPCAP"]), to_dec(vSnap.get("MROUTEXP"))
     c = bs.expense_cap(pDb, pUserId, sPrev)
-    return c["Cap"], c["RoutineExpense"]
+    return c["Cap"], c["RoutineExpense"] + c["GoalOver"]
 
 
 def leftover_info(pDb, pUser: dict, pCode: str) -> dict:

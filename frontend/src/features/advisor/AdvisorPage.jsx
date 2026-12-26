@@ -60,7 +60,7 @@ function TimelineTable({ aRows }) {
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto sm:block">
+      <div className="tbl-scroll hidden sm:block">
         <table className="w-full text-sm">
           <thead className="thead-acc text-xs">
             <tr>

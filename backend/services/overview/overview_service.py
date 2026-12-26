@@ -75,7 +75,7 @@ def _surplus(pDb, aUsers: list[dict], sCur: str) -> dict:
         c = expense_cap(pDb, u["IUSERID"], sCur)
         dInc += c["ActualIncome"]
         dPar += c["ActualPartner"]
-        dSpend += c["RoutineExpense"]
+        dSpend += c["RoutineExpense"] + c["GoalDirect"]  # bayar langsung item goal: uangnya sudah keluar
         dDebt += c["DebtPaid"]
     return {"Amount": out(dInc + dPar - dSpend - dDebt), "Income": out(dInc), "Partner": out(dPar),
             "Spending": out(dSpend), "Installments": out(dDebt)}
@@ -113,9 +113,9 @@ def _today(pDb, pUser: dict, sCur: str) -> dict:
     nDay = (today_wib() - dStart).days + 1
     c = expense_cap(pDb, pUser["IUSERID"], sCur)
     return {"Period": sCur, "Label": vP["VLABEL"], "Day": nDay, "Days": nTotal, "Cap": out(c["Cap"]),
-            "Spent": out(c["RoutineExpense"]), "Remain": out(c["Remain"]), "OverBy": out(c["OverBy"]),
+            "Spent": out(c["RoutineExpense"] + c["GoalOver"]), "ForGoal": out(c["GoalDirect"]), "Remain": out(c["Remain"]), "OverBy": out(c["OverBy"]),
             "DailySafe": out(c["DailySafe"]), "DaysLeft": c["DaysLeft"], "PlanSaved": c["Plan"]["Saved"],
-            "SpentPct": float(min(Decimal(999), c["RoutineExpense"] / c["Cap"] * 100)) if c["Cap"] > 0 else None,
+            "SpentPct": float(min(Decimal(999), (c["RoutineExpense"] + c["GoalOver"]) / c["Cap"] * 100)) if c["Cap"] > 0 else None,
             "TimePct": round(nDay / nTotal * 100, 1), "IncomeShort": income_short(c)}
 
 

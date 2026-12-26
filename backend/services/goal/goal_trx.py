@@ -136,11 +136,19 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
 
     from services.goal.goal_items import item_budget_totals
     vItemTot = item_budget_totals(pDb, [g["IGOALID"] for g in aGoals])
+    from services.goal.goal_progress import direct_of, item_state
+    vSt = item_state(pDb, aGoals, sCur)
     for g in aGoals:
         if g["IGOALID"] in vItemTot:
             g["_TARGET"] = vItemTot[g["IGOALID"]]
+            g["_ST"] = vSt.get(g["IGOALID"])
+    # pembayaran item dari uang bulanan saya periode ini = sudah "disetor" untuk goal itu
+    vDirect = {g["IGOALID"]: direct_of(g.get("_ST"), iMe) for g in aGoals}
+    dSaved += sum(vDirect.values(), dZERO)
+    for g in aGoals:
+        g["_DIRECT"] = vDirect[g["IGOALID"]]
     aViews = [goal_view(g, vBal[g["IGOALID"]], pUser, sCur, vNames, vNet.get(g["IGOALID"], dZERO),
-                        vMine.get(g["IGOALID"], dZERO), holdings(g["IGOALID"])) for g in aGoals]
+                        vMine.get(g["IGOALID"], dZERO) + vDirect[g["IGOALID"]], holdings(g["IGOALID"])) for g in aGoals]
 
     # Ringkasan untuk user ini
     dMinSave = sum((to_dec(v["MyNeedPerMonth"]) for v, g in zip(aViews, aGoals)

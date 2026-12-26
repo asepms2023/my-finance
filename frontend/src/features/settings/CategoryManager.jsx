@@ -97,7 +97,7 @@ function ManageSheet({ vData, setData, onClose }) {
         </form>
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-xl border border-line">
+      <div className="tbl-scroll mt-3 rounded-xl border border-line">
         <table className="w-full text-sm">
           <thead className="thead-acc text-left text-xs">
             <tr>

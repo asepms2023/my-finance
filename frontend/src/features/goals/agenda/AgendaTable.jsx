@@ -9,7 +9,7 @@ import { DoneBox, PayTag, PicChip, StatePill } from './AgendaList.jsx'
 export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
   const sTH = 'px-2 py-2 text-left font-semibold whitespace-nowrap'
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-panel">
+    <div className="tbl-scroll rounded-xl border border-line bg-panel">
       <table className="w-full min-w-[900px] text-sm">
         <thead className="thead-acc text-xs">
           <tr>

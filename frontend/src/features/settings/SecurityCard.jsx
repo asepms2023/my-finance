@@ -111,7 +111,7 @@ export default function SecurityCard() {
         ) : (
           <>
             {/* laptop: tabel */}
-            <div className="mt-3 hidden overflow-hidden rounded-xl border border-line sm:block">
+            <div className="tbl-scroll mt-3 hidden rounded-xl border border-line sm:block">
               <table className="w-full text-sm">
                 <thead className="thead-acc text-left text-xs">
                   <tr>

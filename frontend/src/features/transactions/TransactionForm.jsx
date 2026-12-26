@@ -13,7 +13,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 import { t } from '../../i18n/index.js'
-import GoalPart, { vGOAL_EMPTY } from './GoalPart.jsx'
+import GoalPart, { mixedOk, vGOAL_EMPTY } from './GoalPart.jsx'
 
 function daysAgo(sDate) {
   const nMs = new Date(`${todayWib()}T00:00:00`) - new Date(`${sDate}T00:00:00`)
@@ -65,6 +65,10 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
   )
   const bFromGoal = vForm.type === 'EXPENSE' && vGoal.on && vGoal.from === 'GOAL' && !vItem
   const bSplit = vForm.type === 'EXPENSE' && vGoal.on && vGoal.from === 'MONTHLY' && vGoal.splitOn && !vItem
+  // Campuran: sebagian dari tabungan goal (catatan 1) + sisanya dari uang bulanan (catatan 2)
+  const bMixed = vForm.type === 'EXPENSE' && vGoal.on && vGoal.from === 'MIXED' && !vItem
+  const nGoalPart = bMixed ? Math.round(Number(vGoal.goalPart || 0)) : 0
+  const nMonthPart = Number(vForm.amount || 0) - nGoalPart
   const [bBusy, setBusy] = useState(false)
   const [nRound, setRound] = useState(0) // naik setiap "Save & add another" -> kolom Amount fokus lagi
   const [nCount, setCount] = useState(0)
@@ -82,21 +86,31 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
   const vCover = useWalletCover({
     aWallets: vOptions.Wallets.filter((w) => !w.IsSavings || String(w.WalletId) === String(vForm.walletId)),
     sMainId: vForm.walletId,
-    nTotal: Number(vForm.amount || 0),
+    nTotal: bMixed ? Math.max(0, nMonthPart) : Number(vForm.amount || 0),
     nRelease: vItem && vItem.Type === 'EXPENSE' && String(vItem.WalletId) === vForm.walletId ? Number(vItem.Amount) : 0,
     bEnabled: vForm.type === 'EXPENSE' && !bFromGoal,
     bAllowParts: !vItem,
   })
   const vNote = dateNote(vForm.date, vOptions.CurrentPeriod)
   const bAnother = !vItem && Boolean(onSavedAnother)
-  const bGoalOk = !(vForm.type === 'EXPENSE' && vGoal.on) || Boolean(vGoal.itemId && (!bFromGoal || vGoal.holdWalletId))
+  const bGoalOk = !(vForm.type === 'EXPENSE' && vGoal.on) || Boolean(vGoal.itemId && (!bFromGoal || vGoal.holdWalletId)
+    && (!bMixed || (vGoal.holdWalletId && mixedOk(Number(vForm.amount || 0), nGoalPart))))
   const bReady = Boolean((bFromGoal || vForm.walletId) && vForm.categoryId && Number(vForm.amount) > 0 && bGoalOk)
   const nItemId = vForm.type === 'EXPENSE' && vGoal.on && vGoal.itemId ? Number(vGoal.itemId) : vItem?.GoalItemId ? 0 : null
 
   async function submit(e, bKeepOpen = false) {
     e?.preventDefault()
     setBusy(true)
+    let bGoalSaved = false
     try {
+      if (bMixed) {
+        await apiFetch(`/goals/${vGoal.goalId}/withdraw`, {
+          sMethod: 'POST',
+          vBody: { walletId: Number(vGoal.holdWalletId), mode: 'SPENT', categoryId: Number(vForm.categoryId), amount: String(nGoalPart),
+                   date: vForm.date, note: vForm.note, goalItemId: nItemId },
+        })
+        bGoalSaved = true
+      }
       const vData = bFromGoal
         ? await apiFetch(`/goals/${vGoal.goalId}/withdraw`, {
             sMethod: 'POST',
@@ -117,7 +131,7 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
           date: vForm.date,
           walletId: Number(vForm.walletId) || null,
           categoryId: Number(vForm.categoryId) || null,
-          amount: vForm.amount || '0',
+          amount: bMixed ? String(nMonthPart) : vForm.amount || '0',
           note: vForm.note,
           oneOff: vForm.type === 'EXPENSE' && vForm.oneOff,
           refCategoryId: bRefund && vForm.refCategoryId ? Number(vForm.refCategoryId) : null,
@@ -142,7 +156,14 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
         onSaved()
       }
     } catch (vErr) {
-      toast.error(vErr.message)
+      if (bGoalSaved) {
+        // bagian tabungan sudah tersimpan: sisakan bagian bulanan saja supaya bisa dicoba lagi tanpa dobel
+        toast.error(t('mixedHalfSaved', { goal: formatRp(nGoalPart), msg: vErr.message }))
+        setForm((v) => ({ ...v, amount: String(nMonthPart) }))
+        setGoal((g) => ({ ...g, from: 'MONTHLY', goalPart: '' }))
+      } else {
+        toast.error(vErr.message)
+      }
       setBusy(false)
     }
   }
@@ -234,7 +255,7 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
           />
       )}
 
-      {vForm.type === 'EXPENSE' && !bFromGoal && (
+      {vForm.type === 'EXPENSE' && !bFromGoal && !(vGoal.on && vGoal.itemId) && (
         <label className="flex items-start gap-2 text-sm text-body">
           <input
             type="checkbox"

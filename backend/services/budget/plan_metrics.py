@@ -10,6 +10,8 @@
 # - IncomeRegular  : Σ INCOME berkategori Regular = YES (gaji). Belum ada kategori bertanda → semua income dianggap tetap.
 #                    Dipakai untuk RATA-RATA (Advisor, Savings Analyzer); cap periode berjalan tetap memakai semua income.
 # - OneOff         : bagian Routine Expense yang dicentang One-off. Tetap masuk Actual & cap, tidak ikut rata-rata.
+# - GoalDirect     : belanja rutin yang DITAUTKAN ke item goal (dibayar dari uang bulanan). Bukan Expense Cap:
+#                    dihitung sebagai setoran goal periode ini (masuk Deposited). Periode tertutup tetap dari snapshot.
 # =========================
 from decimal import Decimal
 
@@ -58,7 +60,19 @@ def refund_target(pDb, pTrans: dict):
 # per koleksi lalu dikelompokkan per periode (dulu: 3 query × tiap periode). Di luar GET / periode lebih lama → query biasa.
 # =========================
 nWINDOW = 14
-vTRX_FIELDS = {"VPERIODCD": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "ICATID": 1, "BONEOFF": 1, "ICATREF": 1}
+vTRX_FIELDS = {"VPERIODCD": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "ICATID": 1, "BONEOFF": 1, "ICATREF": 1,
+               "IGITEMID": 1, "ISPLITID": 1}
+
+
+def goal_split_ids(pDb) -> set:
+    """Split bill yang ditautkan ke item goal: bagian tiap orang ikut dihitung sebagai setoran goal."""
+    return cached(("goal-splits",), lambda: {s["ISPLITID"] for s in pDb["MYFFAFIN_TXNSPLITS"].find(
+        {"IGITEMID": {"$ne": None}, "VSTATUS": "ACTIVE"}, {"ISPLITID": 1})})
+
+
+def is_goal_payment(pDb, pTrans: dict) -> bool:
+    """Belanja rutin untuk item goal (bukan dari tabungan goal)."""
+    return bool(pTrans.get("IGITEMID")) or (pTrans.get("ISPLITID") is not None and pTrans["ISPLITID"] in goal_split_ids(pDb))
 
 
 def _window(pDb) -> str:
@@ -102,7 +116,7 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
     # Saved = setoran − penarikan (bersih); Deposited = setoran saja (dibandingkan dengan target tabungan);
     # UsedPlanned = dipakai dari tabungan untuk belanja (mode SPENT), mis. sinking fund service motor
     vM = {k: dZERO for k in ("Income", "PartnerNet", "RoutineExpense", "DebtExpense", "FromSavings", "Saved",
-                             "Deposited", "UsedPlanned", "IncomeRegular", "OneOff")}
+                             "Deposited", "UsedPlanned", "IncomeRegular", "OneOff", "GoalDirect")}
     vReg = regular_ids(pDb)
     vRefund = refund_ids(pDb)
     vM["Refund"] = dZERO
@@ -118,7 +132,9 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
                 vM["IncomeRegular"] += dAmt
         elif v["VTRANSTYPE"] == "EXPENSE":
             sSrc = v.get("VSOURCE")
-            if sSrc in aROUTINE:
+            if sSrc in aROUTINE and is_goal_payment(pDb, v):
+                vM["GoalDirect"] += dAmt  # dibayar langsung untuk item goal: progres goal, bukan Expense Cap
+            elif sSrc in aROUTINE:
                 vM["RoutineExpense"] += dAmt
                 if v.get("BONEOFF") == "Y":
                     vM["OneOff"] += dAmt
@@ -144,15 +160,16 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
             dBack += dAmt
     # Realisasi tabungan = setoran − yang ditarik kembali di periode yang sama (paling kecil 0).
     # Penarikan "Dipakai" (SPENT) tidak mengurangi: itu pemakaian yang direncanakan, ditampilkan terpisah.
-    vM["DepositedGross"] = vM["Deposited"]
-    vM["Deposited"] = max(dZERO, vM["Deposited"] - dBack)
+    vM["DepositedGross"] = vM["Deposited"] + vM["GoalDirect"]
+    vM["SavedToGoal"] = max(dZERO, vM["Deposited"] - dBack)  # disetor ke tabungan (tanpa bayar langsung)
+    vM["Deposited"] = vM["SavedToGoal"] + vM["GoalDirect"]
     return vM
 
 
-def routine_by_category(pDb, pUserId: int, pCode: str, pCore: bool = False) -> dict:
-    """Belanja rutin per kategori. pCore=True: tanpa transaksi one-off (untuk rata-rata & usulan batas)."""
+def _rbc(pDb, pUserId: int, pCode: str) -> dict:
+    """{all, core, goal}: belanja rutin per kategori (semua / tanpa one-off) & yang dibayar untuk item goal."""
     def calc() -> dict:
-        vOut, vCore = {}, {}
+        vOut, vCore, vGoal = {}, {}, {}
         vRefund = refund_ids(pDb)
         for v in _rows(pDb, pUserId, pCode, "trans"):
             if v["VTRANSTYPE"] == "INCOME" and v.get("ICATID") in vRefund:
@@ -163,11 +180,25 @@ def routine_by_category(pDb, pUserId: int, pCode: str, pCore: bool = False) -> d
             if v["VTRANSTYPE"] != "EXPENSE" or v.get("VSOURCE") not in aROUTINE:
                 continue
             dAmt = to_dec(v["MAMOUNT"])
+            if is_goal_payment(pDb, v):
+                vGoal[v.get("ICATID")] = vGoal.get(v.get("ICATID"), dZERO) + dAmt
+                continue
             vOut[v.get("ICATID")] = vOut.get(v.get("ICATID"), dZERO) + dAmt
             if v.get("BONEOFF") != "Y":
                 vCore[v.get("ICATID")] = vCore.get(v.get("ICATID"), dZERO) + dAmt
-        return {"all": vOut, "core": vCore}
-    return dict(cached(("rbc", pUserId, pCode), calc)["core" if pCore else "all"])
+        return {"all": vOut, "core": vCore, "goal": vGoal}
+    return cached(("rbc", pUserId, pCode), calc)
+
+
+def routine_by_category(pDb, pUserId: int, pCode: str, pCore: bool = False) -> dict:
+    """Belanja rutin per kategori. pCore=True: tanpa transaksi one-off (untuk rata-rata & usulan batas).
+    Belanja untuk item goal tidak termasuk (lihat goal_by_category)."""
+    return dict(_rbc(pDb, pUserId, pCode)["core" if pCore else "all"])
+
+
+def goal_by_category(pDb, pUserId: int, pCode: str) -> dict:
+    """Belanja per kategori yang dibayar untuk item goal (tidak masuk Expense Cap, ditampilkan sebagai catatan)."""
+    return dict(_rbc(pDb, pUserId, pCode)["goal"])
 
 
 def _snapshots(pDb, pUserId: int) -> dict:

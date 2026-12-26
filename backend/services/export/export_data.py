@@ -54,6 +54,9 @@ def transactions(pDb, pCode: str, pUsers: list[dict]) -> list[dict]:
     vU = {u["IUSERID"]: _name(u) for u in pUsers}
     vC = {c["ICATID"]: c["VCATNM"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find()}
     vW = {w["IWALLETID"]: w["VWALLETNM"] for w in pDb["MYFFAFIN_MSTWALLETS"].find()}
+    vG = {g["IGOALID"]: g["VGOALNM"] for g in pDb["MYFFAFIN_MSTGOALS"].find({}, {"IGOALID": 1, "VGOALNM": 1})}
+    vSplitGoal = {s["ISPLITID"]: s.get("IGOALID") for s in pDb["MYFFAFIN_TXNSPLITS"].find(
+        {"VPERIODCD": pCode, "IGITEMID": {"$ne": None}}, {"ISPLITID": 1, "IGOALID": 1})}
     aOut = []
     for v in (
         pDb["MYFFAFIN_TXNTRANS"]
@@ -72,6 +75,9 @@ def transactions(pDb, pCode: str, pUsers: list[dict]) -> list[dict]:
                 "In": to_dec(v["MAMOUNT"]) if bIn else None,
                 "Out": None if bIn else to_dec(v["MAMOUNT"]),
                 "OneOff": "Yes" if v.get("BONEOFF") == "Y" else "",
+                # bayar item goal: tidak dihitung ke Expense Cap (progres goal)
+                "ForGoal": vG.get(v.get("IGOALID") if v.get("IGITEMID") else vSplitGoal.get(v.get("ISPLITID")), "")
+                if (v.get("IGITEMID") or v.get("ISPLITID") in vSplitGoal) and v["VTRANSTYPE"] == "EXPENSE" else "",
                 "Note": v.get("VNOTE") or "",
             }
         )

@@ -86,7 +86,7 @@ function Summary({ aRows, bSaved }) {
     ['UsedPlanned', t('usedFromSavingsPlanned')],
   ]
   return (
-    <div className="overflow-x-auto">
+    <div className="tbl-scroll">
       <table className="w-full text-xs sm:text-sm">
         <thead className="thead-acc">
           <tr className="text-left text-xs text-muted">

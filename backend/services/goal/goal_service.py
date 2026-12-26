@@ -194,14 +194,17 @@ def set_status(pDb, pUser: dict, pGoalId: int, pStatus: str) -> None:
 # =========================
 def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: dict,
               pPeriodNet: Decimal = dZERO, pMySaved: Decimal = dZERO, pHoldings: list | None = None) -> dict:
+    from services.goal.goal_progress import collected, left_now, left_start
     dTarget = to_dec(pGoal["_TARGET"]) if pGoal.get("_TARGET") is not None else to_dec(pGoal["MTARGET"])
+    vSt = pGoal.get("_ST")  # goal ber-pos: sisa bayar item & pembayaran (lihat goal_progress)
     nLeft = max(1, prd.code_diff(pGoal["VDEADPRD"], pCurCode) + 1) if pGoal.get("VDEADPRD") else None
-    dNeed = (max(dZERO, dTarget - pBal) / nLeft).quantize(Decimal("0.01")) if nLeft else None
+    dNeed = (left_now(dTarget, pBal, vSt) / nLeft).quantize(Decimal("0.01")) if nLeft else None
+    dColl = collected(pBal, vSt)
     dMyShare = share_of(pGoal, pUser["IUSERID"])
     # Saran setoran periode ini: dihitung dari saldo awal periode agar setoran bulan ini tidak menggeser target
     dMyDue = dSuggest = None
     if nLeft:
-        dNeedStart = max(dZERO, dTarget - (pBal - pPeriodNet)) / nLeft
+        dNeedStart = left_start(dTarget, pBal, pPeriodNet, vSt) / nLeft
         dMyDue = (dNeedStart * dMyShare).quantize(Decimal("0.01"))
         dSuggest = max(dZERO, dMyDue - pMySaved)
     return {
@@ -209,13 +212,16 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
         "Owner": pNames.get(pGoal["IOWNERID"]), "IsMine": pGoal["IOWNERID"] == pUser["IUSERID"],
         "Target": out(dTarget), "Balance": out(pBal), "HasItems": pGoal.get("_TARGET") is not None,
         "TargetStart": out(pGoal["MTARGET"]),
-        "Pct": float(min(Decimal(100), (pBal / dTarget * 100).quantize(Decimal("0.1")))) if dTarget > 0 else 0,
+        "Pct": float(min(Decimal(100), (dColl / dTarget * 100).quantize(Decimal("0.1")))) if dTarget > 0 else 0,
+        "Collected": out(dColl), "PaidItems": out(vSt["Paid"]) if vSt else None,
+        "LeftToCollect": out(left_now(dTarget, pBal, vSt)),
         "Deadline": pGoal.get("VDEADPRD"), "MonthsLeft": nLeft, "EventDate": pGoal.get("VEVENTDT"),
         "NeedPerMonth": out(dNeed) if dNeed is not None else None,
         "MyNeedPerMonth": out((dNeed * dMyShare).quantize(Decimal("0.01"))) if dNeed is not None else None,
         "MySharePct": int(dMyShare * 100) if pGoal["VSCOPE"] == "JOINT" else None,
         "MyDueThisPeriod": out(dMyDue) if dMyDue is not None else None,
-        "MySavedThisPeriod": out(pMySaved),
+        "MySavedThisPeriod": out(pMySaved),  # termasuk bayar item langsung dari uang bulanan
+        "MyPaidDirect": out(pGoal.get("_DIRECT") or dZERO),
         "SuggestedDeposit": out(dSuggest) if dSuggest is not None else None,
         "Shares": [{"Name": pNames.get(s["IUSERID"]), "Pct": int(to_dec(s["NSHAREPCT"]) * 100)}
                    for s in pGoal.get("ASHARES") or []],
@@ -239,11 +245,14 @@ def min_save_this_period(pDb, pUserId: int, pCurCode: str) -> Decimal:
         vBal[x["IGOALID"]] = vBal.get(x["IGOALID"], dZERO) + dSigned
         if x.get("VPERIODCD") == pCurCode and x.get("BHISTORIC") != "Y":
             vNet[x["IGOALID"]] = vNet.get(x["IGOALID"], dZERO) + dSigned
+    from services.goal.goal_progress import item_state, left_start
+    vSt = item_state(pDb, aGoals, pCurCode)
     dSum = dZERO
     for g in aGoals:
         nLeft = max(1, prd.code_diff(g["VDEADPRD"], pCurCode) + 1)
-        dStart = vBal.get(g["IGOALID"], dZERO) - vNet.get(g["IGOALID"], dZERO)
-        dSum += max(dZERO, _target(pDb, g) - dStart) / nLeft * share_of(g, pUserId)
+        dLeft = left_start(_target(pDb, g), vBal.get(g["IGOALID"], dZERO), vNet.get(g["IGOALID"], dZERO),
+                           vSt.get(g["IGOALID"]))
+        dSum += dLeft / nLeft * share_of(g, pUserId)
     return dSum
 
 
@@ -252,11 +261,13 @@ def goal_need_by_period(pDb, pUserId: int, pCurCode: str) -> tuple[Decimal, list
     bagian user) untuk periode berikutnya. Kebutuhan ke depan = sisa target dibagi sisa bulan, berlaku s.d. deadline."""
     aGoals = [g for g in pDb[sCOL_G].find({"VSTATUS": "ACTIVE", "VDEADPRD": {"$ne": None}})
               if g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUserId]
+    from services.goal.goal_progress import item_state, left_now
     vBal = goal_balances(pDb, [g["IGOALID"] for g in aGoals])
+    vSt = item_state(pDb, aGoals, pCurCode)
     aAhead = []
     for g in aGoals:
         nLeft = max(1, prd.code_diff(g["VDEADPRD"], pCurCode) + 1)
-        dNeed = max(dZERO, _target(pDb, g) - vBal[g["IGOALID"]]) / nLeft * share_of(g, pUserId)
+        dNeed = left_now(_target(pDb, g), vBal[g["IGOALID"]], vSt.get(g["IGOALID"])) / nLeft * share_of(g, pUserId)
         if dNeed > 0:
             aAhead.append((g["VDEADPRD"], dNeed))
     return min_save_this_period(pDb, pUserId, pCurCode), aAhead

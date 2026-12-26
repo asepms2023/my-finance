@@ -56,7 +56,7 @@ def _summary(pDb, pUserId: int, pCode: str, vSnap: dict | None) -> dict:
                 "UsedPlanned": to_dec(vSnap.get("MSAVEUSED")), "FromSnapshot": True}
     vCap = bs.expense_cap(pDb, pUserId, pCode)
     vM = period_metrics(pDb, pUserId, pCode)
-    return {"Cap": vCap["Cap"], "Routine": vM["RoutineExpense"], "Income": vM["Income"],
+    return {"Cap": vCap["Cap"], "Routine": vM["RoutineExpense"] + vCap["GoalOver"], "Income": vM["Income"],
             "PartnerNet": vM["PartnerNet"], "Debt": vM["DebtExpense"], "SaveTarget": vCap["SaveTarget"],
             "Deposited": vM["Deposited"], "UsedPlanned": vM["UsedPlanned"], "FromSnapshot": False}
 
@@ -249,10 +249,16 @@ def _goal_projection(pDb, pUid: int, pCur: str, aPeriods: list[dict]) -> dict | 
     vBal = goal_balances(pDb, [g["IGOALID"] for g in aG])
     dBal = sum((to_dec(vBal.get(g["IGOALID"], 0)) * share_of(g, pUid) for g in aG), dZERO)
     from services.goal.goal_items import effective_target
-    dTarget = sum((effective_target(pDb, g) * share_of(g, pUid) for g in aG), dZERO)
+    from services.goal.goal_progress import item_state, left_now
+    vSt = item_state(pDb, aG, pCur)
+
+    def need_bal(g):  # saldo yang harus dicapai: goal ber-pos = sisa bayar item (yang sudah dibayar tidak dihitung lagi)
+        d = to_dec(vBal.get(g["IGOALID"], 0))
+        return d + left_now(effective_target(pDb, g), d, vSt.get(g["IGOALID"]))
+    dTarget = sum((need_bal(g) * share_of(g, pUid) for g in aG), dZERO)
     aEF = [g for g in aG if g.get("BEMERGENCY") == "Y"]
     dEfBal = sum((to_dec(vBal.get(g["IGOALID"], 0)) * share_of(g, pUid) for g in aEF), dZERO)
-    dEfTarget = sum((effective_target(pDb, g) * share_of(g, pUid) for g in aEF), dZERO)
+    dEfTarget = sum((need_bal(g) * share_of(g, pUid) for g in aEF), dZERO)
     dRun, sReach, sEfReach, dLastSave = dBal, None, None, dZERO
     dEfRun = dEfBal
     for p in aPeriods:

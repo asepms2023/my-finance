@@ -22,7 +22,7 @@ from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL_SNAPS = "MYFFAFIN_HISSNAPS"
 aFIELDS = ("MCASH", "MCASHLESS", "MGOALBAL", "MTOTAL", "MDEBTOUT", "MNET", "MINCOME", "MPARTNERNET",
-           "MROUTEXP", "MDEBTEXP", "MSAVEACT", "MSAVETGT", "MEXPCAP", "MSAVEIN", "MSAVEUSED")
+           "MROUTEXP", "MDEBTEXP", "MSAVEACT", "MSAVETGT", "MEXPCAP", "MSAVEIN", "MSAVEUSED", "MGOALDIR")
 
 
 def installments_left_at(pDb, pUserId: int, pCode: str, pEndExcl) -> object:
@@ -63,9 +63,10 @@ def user_values(pDb, pUserId: int, pPeriod: dict) -> dict:
     dTotal = dCash + dCashless
     return {"MCASH": dCash, "MCASHLESS": dCashless, "MGOALBAL": dGoals, "MTOTAL": dTotal, "MDEBTOUT": dDebt,
             "MNET": dTotal - dDebt, "MINCOME": vM["Income"], "MPARTNERNET": vM["PartnerNet"],
-            "MROUTEXP": vM["RoutineExpense"], "MDEBTEXP": vM["DebtExpense"], "MSAVEACT": vM["Saved"],
+            # belanja Cap = rutin + bayar item goal yang melebihi target setor (lihat budget_service.expense_cap)
+            "MROUTEXP": vM["RoutineExpense"] + vCap["GoalOver"], "MDEBTEXP": vM["DebtExpense"], "MSAVEACT": vM["Saved"],
             "MSAVETGT": vCap["SaveTarget"] or dZERO, "MEXPCAP": vCap["Cap"],
-            "MSAVEIN": vM["Deposited"], "MSAVEUSED": vM["UsedPlanned"]}
+            "MSAVEIN": vM["Deposited"], "MSAVEUSED": vM["UsedPlanned"], "MGOALDIR": vM["GoalDirect"]}
 
 
 def build(pDb, pPeriod: dict, pUserIds: list[int]) -> list[dict]:

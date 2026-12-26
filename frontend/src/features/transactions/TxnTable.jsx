@@ -171,7 +171,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
         </div>
       )}
       <FreezeToggle nFreeze={nFreeze} onChange={setFreeze} />
-      <div className="mt-2 max-h-[70vh] overflow-auto">
+      <div className="mt-2 max-h-[80vh] overflow-auto lg:max-h-[70vh]">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="thead-acc">
             <tr>
@@ -223,6 +223,9 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
                   <td className={`${sTD} max-w-[220px] text-xs text-muted`}>
                     {v.OneOff && (
                       <span className="mr-1 rounded bg-sunken px-1 text-[10px] font-semibold text-muted uppercase">{t('oneOff2')}</span>
+                    )}
+                    {v.GoalLink && v.Source !== 'GOALSPEND' && v.Type === 'EXPENSE' && (
+                      <span className="mr-1 rounded bg-accent-soft px-1 text-[10px] font-semibold text-link uppercase" title={t('forGoalTip')}>{t('forGoalBadge')}</span>
                     )}
                     <NoteText sText={v.Note} />
                     {v.Status === 'VOID' && <NoteText sText={v.VoidReason} sLabel={t('voidReason')} />}

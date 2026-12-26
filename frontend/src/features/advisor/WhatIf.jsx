@@ -133,7 +133,8 @@ function Result({ r }) {
           )
         })}
       </ul>
-      <table className="hidden w-full text-sm sm:table">
+      <div className="tbl-scroll hidden sm:block">
+      <table className="w-full text-sm">
         <thead className="thead-acc text-xs">
           <tr>
             <th className="py-1 text-left font-normal">#</th>
@@ -157,6 +158,7 @@ function Result({ r }) {
           ))}
         </tbody>
       </table>
+      </div>
       {footer}
       </Collapsible>
 

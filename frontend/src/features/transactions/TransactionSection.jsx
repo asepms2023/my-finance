@@ -135,6 +135,9 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
             <p className="truncate text-xs text-muted">
               {v.Wallet || t('noWallet2')}
               {v.OneOff && t('oneOff')}
+              {v.GoalLink && v.Source !== 'GOALSPEND' && v.Type === 'EXPENSE' && (
+                <span className="ml-1 rounded bg-accent-soft px-1 text-[10px] font-semibold text-link uppercase" title={t('forGoalTip')}>{t('forGoalBadge')}</span>
+              )}
             </p>
             <p className="text-xs">
               <NoteText sText={v.Note} />

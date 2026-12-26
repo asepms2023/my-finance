@@ -149,6 +149,7 @@ def build(pRep: dict) -> bytes:
             ("Money in", "In", 15, "rp"),
             ("Money out", "Out", 15, "rp"),
             ("One-off", "OneOff", 9, ""),
+            ("For goal", "ForGoal", 18, ""),
             ("Note", "Note", 40, ""),
         ],
         pRep["Transactions"],

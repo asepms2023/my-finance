@@ -17,6 +17,7 @@ from core.timeutil import now_utc, today_wib, wib_date
 from services.budget.plan_metrics import (
     average_surplus,
     go_live_code,
+    goal_by_category,
     period_metrics,
     routine_by_category,
 )
@@ -166,12 +167,15 @@ def _expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
         else:
             vPrev = expense_cap(pDb, pUserId, sPrev, pDepth - 1)
             dUnsaved = max(dZERO, vPrev["SaveTarget"] - vPrev["Deposited"])
-            dPrevOver = max(dZERO, vPrev["RoutineExpense"] - vPrev["Cap"] - dUnsaved)
+            dPrevOver = max(dZERO, vPrev["RoutineExpense"] + vPrev["GoalOver"] - vPrev["Cap"] - dUnsaved)
         dPenalty = dPrevOver
 
     dCarry = vPlan.get("CarryIn") or dZERO
     dCap = max(dZERO, dIncomeBasis + dPartnerBasis - dDebt - dSave - dPenalty + dCarry)
-    dRemain = dCap - vM["RoutineExpense"]
+    # Bayar item goal dari uang bulanan = setoran goal (bukan belanja Cap). Bagian yang melebihi target setor
+    # periode ini tetap uang bulanan yang sudah keluar, jadi mengurangi sisa Cap.
+    dGoalOver = max(dZERO, min(vM["GoalDirect"], vM["Deposited"] - dSave))
+    dRemain = dCap - vM["RoutineExpense"] - dGoalOver
 
     vP = prd.period_by_code(pDb, pCode)
     dToday = today_wib()
@@ -198,6 +202,7 @@ def _expense_cap(pDb, pUserId: int, pCode: str, pDepth: int = 2) -> dict:
         "DailySafe": dDaily, "OverBy": -dRemain if dRemain < 0 else dZERO, "BudgetTotal": dBudgetTotal,
         "BudgetGap": dCap - dBudgetTotal, "FromSavings": vM["FromSavings"], "Saved": vM["Saved"],
         "Deposited": vM["Deposited"], "UsedPlanned": vM["UsedPlanned"],
+        "GoalDirect": vM["GoalDirect"], "SavedToGoal": vM["SavedToGoal"], "GoalOver": dGoalOver,
         "DebtPaid": dDebtPaid, "DebtLeft": dDebtLeft,
         "Plan": vPlan,
     }
@@ -343,15 +348,17 @@ def save_budgets(pDb, pUser: dict, pCode: str, pRows: list[dict]) -> None:
 def category_rows(pDb, pUserId: int, pCode: str, pBudgets: dict) -> list[dict]:
     from services.budget.budget_suggest import suggestions  # hindari import melingkar
     vSpent = routine_by_category(pDb, pUserId, pCode)
+    vForGoal = goal_by_category(pDb, pUserId, pCode)
     vSug = suggestions(pDb, pUserId, pCode, lambda k: plan_values(pDb, pUserId, k)["Budgets"])
     aOut = []
     for c in pDb[sCOL_C].find({"VCATTYPE": "EXPENSE"}).sort("VCATNM", 1):
         dB, dS = pBudgets.get(c["ICATID"]), vSpent.get(c["ICATID"], dZERO)
-        if c.get("BACTIVE") != "Y" and dB is None and dS == 0:
+        if c.get("BACTIVE") != "Y" and dB is None and dS == 0 and not vForGoal.get(c["ICATID"]):
             continue
         g = vSug.get(c["ICATID"], {})
         aOut.append({"CategoryId": c["ICATID"], "Name": c["VCATNM"], "Budget": out(dB) if dB is not None else None,
                      "Spent": out(dS), "Left": out(dB - dS) if dB is not None else None,
+                     "ForGoal": out(vForGoal[c["ICATID"]]) if vForGoal.get(c["ICATID"]) else None,
                      "Over": dB is not None and dS > dB, "Fixed": c.get("BFIXED") == "Y",
                      "Suggest": out(g["Suggest"]) if g.get("Suggest") is not None else None,
                      "SuggestFrom": g.get("From"), "Avg": out(g["Avg"].quantize(Decimal(1)))

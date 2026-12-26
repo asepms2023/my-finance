@@ -73,7 +73,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-3">
           <span className="min-w-0 text-base font-bold sm:text-lg">{g.Name}</span>
           <span className="text-right">
-            <span className="block text-base font-bold tabular-nums sm:text-lg">{formatRp(g.Balance)}</span>
+            <span className="block text-base font-bold tabular-nums sm:text-lg">{formatRp(g.HasItems ? g.Collected : g.Balance)}</span>
             <span className="block text-[11px] opacity-85">{t('savedPctOf', { pct: g.Pct, target: formatRp(g.Target) })}</span>
           </span>
         </div>
@@ -87,6 +87,11 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-sunken">
         <div className="h-full bg-accent" style={{ width: `${g.Pct}%` }} />
       </div>
+      {g.HasItems && g.PaidItems > 0 && (
+        <p className="mt-1 text-xs text-muted">
+          {t('collectedSplit', { v1: formatRp(g.Collected), saved: formatRp(g.Balance), paid: formatRp(g.PaidItems), left: formatRp(g.LeftToCollect) })}
+        </p>
+      )}
       {g.NeedPerMonth !== null && g.Status === 'ACTIVE' && (
         <p className="mt-1 text-xs text-muted">
           {t('save')} {formatRp(g.NeedPerMonth)}{t('monthToReachIt')}

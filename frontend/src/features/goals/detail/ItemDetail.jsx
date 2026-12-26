@@ -159,7 +159,8 @@ export function AgendaChecks({ v, vData, bWide }) {
 }
 
 // Semua bagian detail untuk satu item / pos tanpa rincian
-export function DetailSections({ v, vData, bCanEdit, bPhone, bWide, onPay, onTerms, onChanged, sPrefix }) {
+// bCompact (detail di kartu ringkas): Jadwal bayar terbuka, Pembagian / Pembayaran / Agenda tertutup
+export function DetailSections({ v, vData, bCanEdit, bPhone, bWide, onPay, onTerms, onChanged, sPrefix, bCompact = false }) {
   const k = (s) => `goal.${vData.GoalId}.sec.${sPrefix}.${v.ItemId}.${s}`
   const aPP = (v.PerPerson || []).filter((p) => p.Pct > 0 || p.Paid > 0)
   const nDone = (v.Agendas || []).filter((a) => a.Done).length
@@ -167,7 +168,7 @@ export function DetailSections({ v, vData, bCanEdit, bPhone, bWide, onPay, onTer
   return (
     <>
       {aPP.length > 1 && (
-        <Sec sKey={k('share')} sTitle={t('secShare', { who: aPP.map((p) => p.Pct).join('/') })} sAside={`${t('ppLeft')} ${formatRp(v.Remaining)}`}>
+        <Sec sKey={k('share')} sTitle={t('secShare', { who: aPP.map((p) => p.Pct).join('/') })} sAside={`${t('ppLeft')} ${formatRp(v.Remaining)}`} bDefault={!bCompact}>
           <ShareRows v={v} />
         </Sec>
       )}
@@ -194,7 +195,7 @@ export function DetailSections({ v, vData, bCanEdit, bPhone, bWide, onPay, onTer
           sKey={k('agenda')}
           sTitle={t('secAgenda', { done: nDone, total: v.Agendas.length })}
           sAside={vNext ? `${t('agNextShort')} ${dm(vNext.Target)}` : null}
-          bDefault={!bPhone}
+          bDefault={!bPhone && !bCompact}
         >
           <AgendaChecks v={v} vData={vData} bWide={bWide} />
         </Sec>

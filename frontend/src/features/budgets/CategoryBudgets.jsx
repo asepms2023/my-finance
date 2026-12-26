@@ -49,6 +49,9 @@ function CategoryRow({ r, sValue, bEdit, onChange }) {
         <span className={bOver ? 'text-danger' : 'text-muted'}>
           {formatRp(r.Spent)}
           {nB > 0 && (bOver ? t('overV1', { v1: formatRp(r.Spent - nB) }) : t('v1Left', { v1: formatRp(nB - r.Spent) }))}
+          {r.ForGoal > 0 && (
+            <span className="ml-1 text-link" title={t('forGoalTip')}>· {t('catForGoal', { v1: formatRp(r.ForGoal) })}</span>
+          )}
         </span>
         {bShowSug && (
           <span className="text-muted">
@@ -73,7 +76,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
   const nCap = Number(vData.Cap.Cap)
   const nTotal = Object.values(vVal).reduce((n, s) => n + Number(s || 0), 0)
   const nGap = nCap - nTotal
-  const aShown = aCats.filter((r) => r.Budget != null || r.Spent > 0 || aExtra.includes(r.CategoryId))
+  const aShown = aCats.filter((r) => r.Budget != null || r.Spent > 0 || r.ForGoal > 0 || aExtra.includes(r.CategoryId))
   const aHidden = aCats.filter((r) => !aShown.includes(r))
   const nWithBudget = aCats.filter((r) => r.Budget != null).length
   // kategori yang baru ditambahkan langsung terlihat (halaman yang memuatnya dibuka)

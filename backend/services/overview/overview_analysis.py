@@ -83,7 +83,7 @@ def income_expense(pDb, aUsers: list, sCur: str, nPeriods: int) -> list:
             if sGoLive and sCode >= sGoLive:
                 vM = period_metrics(pDb, u["IUSERID"], sCode)
                 dIn += vM["Income"] + vM["PartnerNet"]
-                dExp += vM["RoutineExpense"] + vM["DebtExpense"] + vM["FromSavings"]
+                dExp += vM["RoutineExpense"] + vM["DebtExpense"] + vM["FromSavings"] + vM.get("GoalDirect", dZERO)
                 bAny = True
             else:
                 vB = _base_values(pDb, u["IUSERID"], sCode, sGoLive)

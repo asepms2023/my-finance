@@ -193,7 +193,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
           </button>
         ))}
       </div>
-      <div className="overflow-x-auto rounded-xl border border-line bg-panel">
+      <div className="tbl-scroll rounded-xl border border-line bg-panel">
         <table className={`w-full text-sm ${bPhone ? 'min-w-[620px]' : 'min-w-[1240px]'}`}>
           <thead className="thead-acc text-xs">
             {bPhone ? (

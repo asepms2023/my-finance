@@ -33,7 +33,7 @@ function DataTable({ sKey, d, sCompare }) {
   }
   const [aHead, aRows] = vTables[sKey]
   return (
-    <div className="overflow-x-auto">
+    <div className="tbl-scroll">
       <table className="w-full text-sm">
         <thead className="thead-acc text-xs">
           <tr>
