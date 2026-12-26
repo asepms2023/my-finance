@@ -144,7 +144,7 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
               <span className={`avatar h-5 w-5 text-[9px] ${i ? 'bg-pink-600' : 'bg-brand-blue'}`}>{initials(p.Name)}</span>
               {p.Name}
             </p>
-            <p className="mt-1 text-lg font-bold tracking-tight text-ink">{rp(p.Total)}</p>
+            <p className="mt-1 text-base font-bold tracking-tight whitespace-nowrap text-ink sm:text-lg">{rp(p.Total)}</p>
             {p.Change && (
               <p className="text-xs">
                 <PrevDelta v={p.Change} sHelp={t('personVsPrevHelp', { label: p.Change.Label, v1: fmtShort(p.Change.Date) })} />
@@ -152,7 +152,7 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
             )}
           </div>
         ))}
-        <div className="tile">
+        <div className="tile col-span-2 lg:col-span-1">
           <p className="text-xs text-muted">
             <InfoTip sTitle={t('netKita')} aLines={[t('netWorthHelp1'), t('netWorthHelp2'), m.DebtKita != null && t('netWorthHelp3', { v1: rp(m.DebtKita) })]}>
               {t('netKita')}
