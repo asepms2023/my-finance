@@ -134,6 +134,25 @@ vID = {
     "Amount and urgent % must be numbers": "Nominal dan persen mendesak harus berupa angka",
     "Too many failed attempts. Try again in {0} seconds.": "Terlalu banyak percobaan gagal. Coba lagi dalam {0} detik.",
     "Current password is incorrect": "Password saat ini salah",
+    "Pos '{0}' already exists here. Add the items into it instead.": "Pos '{0}' sudah ada di sini. Tambahkan item ke dalamnya saja.",
+    "Group '{0}' already exists here. Add the items into it instead.": "Kelompok '{0}' sudah ada di sini. Tambahkan item ke dalamnya saja.",
+    "'{0}' already exists here. Use a different name, or edit the existing one.":
+        "'{0}' sudah ada di sini. Pakai nama lain, atau ubah yang sudah ada.",
+    "Fill in the budget. If you don't know yet, enter an estimate; you can change it later":
+        "Isi anggarannya. Kalau belum tahu, isi perkiraan dulu, nanti bisa diubah.",
+    "This has no items yet, so its budget is filled in directly": "Belum ada isinya, jadi anggarannya diisi langsung.",
+    "The file could not be read. Upload an .xlsx file": "File tidak bisa dibaca. Unggah file .xlsx.",
+    "The file could not be read. Upload an .xlsx file (Excel / Google Sheets download)":
+        "File tidak bisa dibaca. Unggah file .xlsx (dari Excel / unduhan Google Sheets).",
+    "The file is too large (max 3 MB)": "File terlalu besar (maks. 3 MB).",
+    "The file has no data": "File tidak berisi data.",
+    "No rows to import": "Tidak ada baris untuk diimpor.",
+    "Fill in the deal price before marking it done (0 is fine for a gift), or record its payment first":
+        "Isi harga deal dulu sebelum menandai selesai (isi 0 kalau hadiah), atau catat pembayarannya lebih dulu.",
+    "A pos cannot be moved": "Pos enggak bisa dipindah",
+    "Move it into a pos or a group": "Pindahkan ke pos atau kelompok",
+    "Cannot move it inside itself": "Enggak bisa dipindah ke dalam dirinya sendiri",
+    "A group with items cannot go inside another group. Move its items instead.": "Kelompok yang sudah punya item enggak bisa masuk ke kelompok lain. Pindahkan itemnya saja.",
     "This goal is cancelled. Reactivate it first.": "Target ini sudah dibatalkan. Aktifkan lagi dulu.",
     "This device is no longer trusted. Sign in with your password.": "Perangkat ini enggak lagi dipercaya. Masuk dengan password.",
     "Sign in with your password.": "Masuk dengan password.",

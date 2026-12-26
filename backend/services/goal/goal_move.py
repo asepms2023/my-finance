@@ -94,6 +94,10 @@ def move(pDb, pUser: dict, pGoalId: int, pDirection: str, pIn: dict) -> dict:
             vCat = pDb[sCOL_C].find_one({"ICATID": int(pIn.get("categoryId") or 0), "BACTIVE": "Y"})
             if not vCat or vCat["VCATTYPE"] != "EXPENSE":
                 raise TxnError(422, "Choose an expense category")
+            from services.goal.goal_items import check_link
+            vLink = check_link(pDb, pUser, pIn.get("goalItemId"))
+            if vLink and vLink["IGOALID"] != pGoalId:
+                raise TxnError(422, "That pos / item belongs to another goal")
     sPeriod = check_date(pDb, dDate, aW)
 
     dNow = now_utc()
@@ -106,6 +110,7 @@ def move(pDb, pUser: dict, pGoalId: int, pDirection: str, pIn: dict) -> dict:
             "IWALLETID": vHold["IWALLETID"], "ICATID": vCat["ICATID"], "VTRANSTYPE": "EXPENSE",
             "MAMOUNT": to_d128(dAmount), "VNOTE": sNote or f"From savings: {vGoal['VGOALNM']}", "VSOURCE": "GOALSPEND",
             "IGLTRXID": iId, "ISCHEDID": None, "ITRFID": None, "IRECITID": None, "ISPLITID": None,
+            "IGITEMID": (vLink or {}).get("IGITEMID"), "IGOALID": (vLink or {}).get("IGOALID"),
             "VSTATUS": "ACTIVE", "VVOIDRSN": None, "ICREATEDBY": pUser["IUSERID"], "DCREATED": dNow, "DUPDATED": dNow})
     pDb[sCOL_X].insert_one({
         "IGLTRXID": iId, "IGOALID": pGoalId, "IUSERID": pUser["IUSERID"], "IWALLETID": iOther,

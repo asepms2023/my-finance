@@ -141,6 +141,11 @@ def ef_months(pDb) -> int:
 
 
 def ef_basis(pDb, pUserId: int) -> dict | None:
+    from core.reqcache import cached
+    return cached(("ef_basis", pUserId), lambda: _ef_basis(pDb, pUserId))
+
+
+def _ef_basis(pDb, pUserId: int) -> dict | None:
     """Dasar dana darurat (Des 2026): pengeluaran WAJIB per bulan =
     rata-rata belanja kategori Kebutuhan pokok (tanpa one-off) di periode tercatat yang sudah selesai
     (sejak go-live, maks. 3: 1 periode -> rata-rata 1, lalu 2, lalu 3; ringkasan sebelum go-live tidak dipakai
@@ -274,15 +279,8 @@ def label_map(pDb, pCodes: list) -> dict:
     """Label periode untuk banyak kode sekaligus (1 query); periode yang belum dibuat diberi label serupa."""
     vFound = {v["VPERIODCD"]: v["VLABEL"] for v in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$in": pCodes}},
                                                                               {"VPERIODCD": 1, "VLABEL": 1})}
-    aMon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    vOut = {}
-    for sCode in pCodes:
-        if sCode in vFound:
-            vOut[sCode] = vFound[sCode]
-        else:
-            sNext = prd.add_months(sCode, 1)
-            vOut[sCode] = f"{aMon[int(sCode[5:7]) - 1]} {sCode[:4]} – {aMon[int(sNext[5:7]) - 1]} {sNext[:4]}"
-    return vOut
+    # periode yang belum dibuat: label satu bulan yang sama seperti periode biasa ("Jun 2027")
+    return {sCode: vFound.get(sCode) or prd.make_label(sCode) for sCode in pCodes}
 
 
 def _label(pDb, pCode: str) -> str:

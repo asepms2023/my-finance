@@ -31,6 +31,7 @@ class TransIn(BaseModel):
     oneOff: bool = False  # pengeluaran sekali bayar: tidak ikut rata-rata
     refCategoryId: int | None = None  # pengembalian (Reimbursement): kategori belanja yang diganti
     parts: list[PartIn] = Field(default_factory=list, max_length=4)  # bayar sisanya dari dompet lain
+    goalItemId: int | None = None  # tautkan ke pos / item goal (dibayar dari uang bulanan)
 
 
 class TransferIn(BaseModel):

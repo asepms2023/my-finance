@@ -12,13 +12,13 @@ const fmt = (n, o) => formatRp(n == null ? n : Math.round(Number(n)), o)
 import { useToast } from '../../shared/Toast.jsx'
 import EmergencyNote from './EmergencyNote.jsx'
 import { lazy, t as tr } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 const aMON = lazy(() => (['Jan', tr('feb'), tr('mar'), tr('apr'), tr('may'), tr('jun'), tr('jul'), tr('aug'), tr('sep'), tr('oct'), tr('nov'), tr('dec')]))
-// "2027-05" -> "May 2027 – Jun 2027" (sama dengan label periode di backend)
+// "2027-05" -> "May 2027" (label satu bulan, sama dengan label periode di backend)
 function periodLabel(sCode) {
   const [y, m] = sCode.split('-').map(Number)
-  const [y2, m2] = m === 12 ? [y + 1, 1] : [y, m + 1]
-  return `${aMON[m - 1]} ${y} – ${aMON[m2 - 1]} ${y2}`
+  return `${aMON[m - 1]} ${y}`
 }
 
 const sSELECT = 'input mt-1 w-full'
@@ -36,7 +36,7 @@ function monthTag(m) {
 // Hasil dibuat ringkas: kesimpulan selalu terlihat, rincian (bunga, per bulan, cek kas) bisa dibuka-tutup
 function Result({ r }) {
   const i = r.Interest
-  const { aPage, footer } = usePaged(r.Months, 3)
+  const { aPage, footer } = usePaged(r.Months, 3, '', { sKey: 'whatif' })
   const aOver = r.Months.filter((m) => m.Status === 'OVER')
   const bSlight = !r.Safe && aOver.length > 0 && aOver.every(isSlight)
   const nWorstPct = aOver.length ? Math.max(...aOver.map((m) => (-Number(m.Diff) / Number(m.Plan)) * 100)) : 0
@@ -183,8 +183,8 @@ export default function WhatIf({ vAdvisor }) {
     const n = y * 12 + m - 1 + k
     return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`
   })
-  const [vF, setF] = useState({ principal: '', tenor: '3', installment: '', mode: 'FLAT', startPeriod: aStarts[0], firstDueDate: '' })
-  const [vRes, setRes] = useState(null)
+  const [vF, setF] = useSticky('adv.whatif', { principal: '', tenor: '3', installment: '', mode: 'FLAT', startPeriod: aStarts[0], firstDueDate: '' })
+  const [vRes, setRes] = useSticky('adv.whatifRes', null)
   const [bBusy, setBusy] = useState(false)
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
 

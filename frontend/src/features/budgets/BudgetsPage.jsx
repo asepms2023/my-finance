@@ -16,6 +16,7 @@ import PlanForm from './PlanForm.jsx'
 import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 // "2026-11" → "Nov 26" (periode dinamai dari bulan awalnya)
 const aMON = lazy(() => (['Jan', t('feb'), t('mar'), t('apr'), t('may'), t('jun'), t('jul'), t('aug'), t('sep'), t('oct'), t('nov'), t('dec')]))
@@ -25,8 +26,8 @@ function codeLabel(sCode) {
 }
 
 export default function BudgetsPage() {
-  const [sOwner, setOwner] = useState('me')
-  const [sPeriod, setPeriod] = useState('')
+  const [sOwner, setOwner] = useSticky('bud.owner', 'me')
+  const [sPeriod, setPeriod] = useSticky('bud.period', '')
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [nRev, setRev] = useState(0) // naik setiap data dimuat ulang -> kartu Leftover ikut membaca ulang

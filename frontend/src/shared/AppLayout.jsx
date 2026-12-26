@@ -232,10 +232,10 @@ export default function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 lg:px-7">
-          <span className="lg:hidden">
+          <span className="shrink-0 lg:hidden">
             <Logo bMark />
           </span>
-          <h1 className="truncate text-base font-semibold text-heading lg:text-lg">{vActive?.sLabel ?? 'myfinaa'}</h1>
+          <h1 className="line-clamp-2 min-w-0 text-[15px] leading-tight font-semibold text-heading sm:text-base lg:text-lg">{vActive?.sLabel ?? 'myfinaa'}</h1>
           <span className="hidden md:inline-flex">
             <PeriodChip vPeriod={vPeriod} />
           </span>

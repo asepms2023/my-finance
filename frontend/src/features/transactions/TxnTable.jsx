@@ -102,7 +102,7 @@ function chipText(vCol, vF) {
   return [vF.sMin && `≥ ${formatRp(vF.sMin)}`, vF.sMax && `≤ ${formatRp(vF.sMax)}`].filter(Boolean).join(' ')
 }
 
-export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, onVoided }) {
+export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, onVoided, iFocus = 0 }) {
   const { vCols, vSort } = vFilter
   const [nSaved, setFreezeState] = useState(readFreeze)
   const nFreeze = nSaved === 2 && isSmall() ? 0 : nSaved // layar mengecil (mis. diputar): tidak pakai Date + Category
@@ -124,7 +124,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
     : aAll
   const aItems = applySort(applyFilters(aSearched, vCols), vSort)
   const bAnyFilter = aCOLUMNS.some((c) => isColActive(vCols[c.sKey]))
-  const { aPage, footer } = usePaged(aItems, 3, `${sResetKey}-${JSON.stringify(vFilter)}-${sQuery}`)
+  const { aPage, footer } = usePaged(aItems, 3, `${sResetKey}-${JSON.stringify(vCols)}-${sQuery}`, { sKey: 'txntable', nStartAt: Math.max(0, aItems.findIndex((v) => v.TransId === iFocus)) }) // urutkan tidak mengubah jumlah baris yang tampil
   const { nIn, nOut } = sumInOut(aItems)
   if (aAll.length === 0) return null
   const setCol = (sKey, v) => {
@@ -192,7 +192,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
           </thead>
           <tbody className="divide-y divide-line">
             {aPage.map((v) => (
-                <tr key={v.TransId} className={v.Status === 'VOID' ? 'opacity-50' : ''}>
+                <tr key={v.TransId} id={`txn-${v.TransId}`} className={v.Status === 'VOID' ? 'opacity-50' : ''}>
                   <td className={`${sTD} whitespace-nowrap tabular-nums ${frz(0)}`}>{fmtDate(v.Date)}</td>
                   <td className={`${sTD} font-medium ${bIn(v) ? 'text-success' : 'text-danger'} ${frz(1)}`}>
                     {v.Category || '-'}
@@ -212,6 +212,11 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
                       </Link>
                     ) : (
                       <span className="text-muted">{sourceLabel(v.Source)}</span>
+                    )}
+                    {v.GoalLink && (
+                      <Link to={v.GoalLink.Path} title={v.GoalLink.Label} className="block max-w-[200px] truncate text-success hover:underline">
+                        {v.GoalLink.Label} ↗
+                      </Link>
                     )}
                   </td>
                   <td className={`${sTD} whitespace-nowrap`}>{walletLabel(v)}</td>

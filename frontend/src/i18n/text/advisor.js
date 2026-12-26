@@ -75,7 +75,6 @@ export default {
   notPaidYetIncludingOverdue: ['not paid yet, including overdue', 'belum dibayar, termasuk yang lewat jatuh tempo'],
   ofSpendingInstallmentsTarget: ['of spending + installments (target', 'dari belanja + cicilan (target'],
   orWaitUntilYourFirstFull: [', or wait until your first full period is recorded.', ', atau tunggu sampai periode penuh pertama tercatat.'],
-  over: ['Over', 'Lebih'],
   overspendingLastPeriod: [' − overspending last period', ' − kelebihan belanja periode lalu'],
   paidOff: ['✓ Paid off:', '✓ Lunas:'],
   perPeriod: ['Per period:', 'Per periode:'],

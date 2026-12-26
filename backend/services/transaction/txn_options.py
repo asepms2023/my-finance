@@ -10,6 +10,7 @@ from core.money import out
 from core.timeutil import today_wib, wib_date, wib_start
 from services.period import period_service as prd
 from services.wallet.wallet_service import wallet_balances
+from services.transaction.txn_common import partner_of
 
 sCOL = "MYFFAFIN_TXNTRANS"
 sCOL_W = "MYFFAFIN_MSTWALLETS"
@@ -68,6 +69,7 @@ def form_options(pDb, pUser: dict) -> dict:
                     for v in aW],
         "Categories": _sorted_categories(pDb, pUser["IUSERID"]),
         "LastWalletId": _last_wallet(pDb, pUser["IUSERID"], {v["IWALLETID"] for v in aW}),
+        "PartnerName": (lambda p: (p.get("VDISPNAME") or p["VUSERNAME"]) if p else None)(partner_of(pDb, pUser)),
         "CurrentPeriod": {"Code": vCur["VPERIODCD"], "Label": vCur.get("VLABEL"),
                           "Start": wib_date(vCur["DSTART"]).isoformat(), "End": wib_date(vCur["DEND"]).isoformat()},
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,

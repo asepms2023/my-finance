@@ -5,7 +5,7 @@ import Sheet from './Sheet.jsx'
 import { useToast } from './Toast.jsx'
 import { t } from '../i18n/index.js'
 
-export default function VoidAction({ sPath, sLabel = t('void'), sConfirm = t('confirmVoid'), sSuccess = t('voided'), onDone }) {
+export default function VoidAction({ sPath, sLabel = t('void'), sConfirm = t('confirmVoid'), sSuccess = t('voided'), onDone, sDetail, sTitle }) {
   const toast = useToast()
   const [bOpen, setOpen] = useState(false)
   const [sReason, setReason] = useState('')
@@ -32,8 +32,9 @@ export default function VoidAction({ sPath, sLabel = t('void'), sConfirm = t('co
         {sLabel}
       </button>
       {bOpen && (
-        <Sheet sTitle={sLabel} onClose={() => setOpen(false)} sWidth="sm:max-w-md">
+        <Sheet sTitle={sTitle || sLabel} onClose={() => setOpen(false)} sWidth="sm:max-w-md">
           <form onSubmit={submit} className="space-y-3">
+            {sDetail && <p className="rounded-lg bg-sunken px-3 py-2 text-sm text-body">{sDetail}</p>}
             <input
               autoFocus
               value={sReason}

@@ -171,8 +171,9 @@ function Recent({ aRecent }) {
           const bIn = v.Type === 'INCOME'
           return (
             <li key={v.TransId} className="flex items-center gap-3 py-2.5">
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sunken ${bIn ? 'text-success' : 'text-muted'}`}>
-                <Icon sName={bIn ? 'arrow-down' : v.Source === 'INSTALLMENT' || v.Source === 'INSTALLPAY' ? 'card' : 'arrow-up'} className="h-4 w-4" />
+              {/* masuk = panah hijau, keluar (termasuk cicilan) = panah merah */}
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${bIn ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}>
+                <Icon sName={bIn ? 'arrow-down' : 'arrow-up'} className="h-4 w-4" />
               </span>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-sm font-semibold text-ink">{v.Category || '-'}</b>

@@ -48,7 +48,8 @@ def goal_rows(pDb, pUserId: int, pCurCode: str) -> list[dict]:
     aOut = []
     for g in aGoals:
         iId = g["IGOALID"]
-        dTarget, dBal = to_dec(g["MTARGET"]), vBal.get(iId, dZERO)
+        from services.goal.goal_items import effective_target
+        dTarget, dBal = effective_target(pDb, g), vBal.get(iId, dZERO)
         dRemain = max(dZERO, dTarget - dBal)
         if dRemain <= 0:
             continue

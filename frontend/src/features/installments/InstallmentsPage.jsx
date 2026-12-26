@@ -18,6 +18,7 @@ import ContractCard, { vLIAB } from './ContractCard.jsx'
 import ContractForm from './ContractForm.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import { t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
   return (
@@ -30,22 +31,22 @@ function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
 }
 
 export default function InstallmentsPage() {
-  const [sTab, setTab] = useState('bills')
-  const [sOwner, setOwner] = useState('me')
+  const [sTab, setTab] = useSticky('inst.tab', 'bills')
+  const [sOwner, setOwner] = useSticky('inst.owner', 'me')
   const [vParams] = useSearchParams()
-  const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
-  const [bClosed, setClosed] = useState(false)
+  const [sPeriod, setPeriod] = useSticky('inst.period', vParams.get('period') || '', Boolean(vParams.get('period')))
+  const [bClosed, setClosed] = useSticky('inst.closed', false)
   const [vBills, setBills] = useState(null)
   const [vContracts, setContracts] = useState(null)
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
-  const [sText, setText] = useState('')
-  const [aBillStat, setBillStat] = useState([])
-  const [aBillProv, setBillProv] = useState([])
-  const [sBillSort, setBillSort] = useState('due-asc')
-  const [aConType, setConType] = useState([])
-  const [sConSort, setConSort] = useState('due-asc')
+  const [sText, setText] = useSticky('inst.text', '')
+  const [aBillStat, setBillStat] = useSticky('inst.billStat', [])
+  const [aBillProv, setBillProv] = useSticky('inst.billProv', [])
+  const [sBillSort, setBillSort] = useSticky('inst.billSort', 'due-asc')
+  const [aConType, setConType] = useSticky('inst.conType', [])
+  const [sConSort, setConSort] = useSticky('inst.conSort', 'due-asc')
 
   const load = useCallback(() => {
     const sQ = new URLSearchParams({ owner: sOwner })

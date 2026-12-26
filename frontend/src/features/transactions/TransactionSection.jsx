@@ -3,7 +3,7 @@
 // Tampilan Table (TxnTable.jsx): filter ala Excel di judul kolom. Kedua filter terpisah dan tetap tersimpan saat
 // pindah tampilan (selama halaman tidak ditutup).
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Collapsible, usePaged } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
@@ -17,9 +17,10 @@ import TxnTable from './TxnTable.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
-function TxnList({ aItems, sResetKey, renderRow }) {
-  const { aPage, footer } = usePaged(aItems, 3, sResetKey)
+function TxnList({ aItems, sResetKey, renderRow, nStartAt = 0 }) {
+  const { aPage, footer } = usePaged(aItems, 3, sResetKey, { sKey: 'txnlist', nStartAt })
   const aGroups = []
   aPage.forEach((v) => {
     const vLast = aGroups[aGroups.length - 1]
@@ -76,11 +77,15 @@ function ViewToggle({ sView, onChange }) {
 export default function TransactionSection({ vData, vOptions, vEditing, setEditing, onSaved, onChanged }) {
   const bMine = vData.Owner === 'me'
   const load = onChanged
+  // dibuka dari link (mis. pembayaran goal): ?focus=txn-<id> -> kartu terbuka, halaman yang memuat baris itu
+  const [vParams] = useSearchParams()
+  const sFocus = vParams.get('focus') || ''
+  const iFocus = sFocus.startsWith('txn-') ? Number(sFocus.slice(4)) : 0
   const vFilter = useTxnFilter(vData.Items, vData.PeriodInfo)
   const [sView, setViewState] = useState(readView)
   // Filter ala Excel (Table), terpisah dari List; otomatis kosong lagi saat pindah periode/pemilik
   const sListKey = `${vData.Period}-${vData.Owner}`
-  const [vTF, setTF] = useState({ sKey: sListKey, v: vEMPTY_TABLE_FILTER })
+  const [vTF, setTF] = useSticky('txn.tableFilter', { sKey: sListKey, v: vEMPTY_TABLE_FILTER })
   const vTableFilter = vTF.sKey === sListKey ? vTF.v : vEMPTY_TABLE_FILTER
   const setTableFilter = (v) => setTF({ sKey: sListKey, v })
   const setView = (k) => {
@@ -95,7 +100,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
     <TransactionForm vOptions={vOptions} vItem={v} onSaved={onSaved} onCancel={() => setEditing(null)} />
   )
   const renderRow = (v) => (
-      <li key={v.TransId} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
+      <li key={v.TransId} id={`txn-${v.TransId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -116,6 +121,11 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
                     {vSOURCE[v.Source] || v.Source}
                   </span>
                 ))}
+              {v.GoalLink && (
+                <Link to={v.GoalLink.Path} title={v.GoalLink.Label} className="max-w-[260px] truncate rounded-full bg-success-soft px-2 py-0.5 text-xs text-success hover:underline">
+                  {v.GoalLink.Label} ↗
+                </Link>
+              )}
               {v.Status === 'VOID' && (
                 <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger" title={v.VoidReason}>
                   {t('void2')}
@@ -150,7 +160,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
     <Collapsible
       sTitle={bMine ? t('myTransactions') : t('partnernameSTransactionsViewOnly', { partnerName: vData.PartnerName })}
       sSub={t('lengthInThisPeriod', { length: vData.Items.length })}
-      bForceOpen={vEditing !== null}
+      bForceOpen={vEditing !== null || iFocus > 0}
       aside={
         bMine &&
         vData.CanAdd &&
@@ -242,9 +252,15 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
           sResetKey={`${vData.Period}-${vData.Owner}`}
           onEdit={setEditing}
           onVoided={load}
+          iFocus={iFocus}
         />
       ) : (
-        <TxnList aItems={vFilter.aShown} sResetKey={`${vData.Period}-${vData.Owner}`} renderRow={renderRow} />
+        <TxnList
+          aItems={vFilter.aShown}
+          sResetKey={`${vData.Period}-${vData.Owner}`}
+          renderRow={renderRow}
+          nStartAt={Math.max(0, vFilter.aShown.findIndex((v) => v.TransId === iFocus))}
+        />
       )}
     </Collapsible>
   )

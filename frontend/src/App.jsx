@@ -23,6 +23,7 @@ const InstallmentsPage = lazy(() => import('./features/installments/Installments
 const GoalsPage = lazy(() => import('./features/goals/GoalsPage.jsx'))
 const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'))
 const AdvisorPage = lazy(() => import('./features/advisor/AdvisorPage.jsx'))
+const GoalDetailPage = lazy(() => import('./features/goals/detail/GoalDetailPage.jsx'))
 
 export default function App() {
   useLang() // ganti bahasa: seluruh halaman digambar ulang (tanpa memuat ulang)
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<Navigate to="/overview" replace />} />
+          <Route path="/savings/:goalId" element={<Suspense fallback={<p className="text-sm text-muted">{t('loading')}</p>}><GoalDetailPage /></Suspense>} />
           {aMENU.map((vItem) => (
             <Route
               key={vItem.sPath}

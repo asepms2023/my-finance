@@ -1,5 +1,8 @@
 // Satu goal: progres, kebutuhan per bulan (Formula H), setor / tarik, riwayat
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSticky } from '../../shared/sticky.js'
+import { fetchFresh, peek } from '../../shared/swr.js'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { fmtDate } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
@@ -28,21 +31,23 @@ const vCONFIRM = {
 
 export default function GoalCard({ vGoal, vData, onChanged }) {
   const toast = useToast()
-  const [sMode, setMode] = useState('') // '' | 'deposit' | 'withdraw' | 'edit' | 'history'
-  const [aHist, setHist] = useState(null)
-  const [sConfirm, setConfirm] = useState('')
+  const [sMode, setMode] = useState('') // '' | 'deposit' | 'withdraw' | 'edit'
   const g = vGoal
+  const sHistPath = `/goals/${g.GoalId}/history`
+  // riwayat terbuka/tertutup diingat selama aplikasi terbuka; isinya tampil langsung dari data terakhir
+  const [bHist, setHistOpen] = useSticky(`goal.hist.${g.GoalId}`, false)
+  const [aHist, setHist] = useState(() => peek(sHistPath)?.Entries ?? null)
+  useEffect(() => {
+    if (bHist) fetchFresh(sHistPath, (d) => setHist(d.Entries), () => setHist((a) => a ?? []))
+  }, [bHist, sHistPath])
+  const [sConfirm, setConfirm] = useState('')
 
   const done = () => {
     setMode('')
-    setHist(null)
+    if (bHist) fetchFresh(sHistPath, (d) => setHist(d.Entries))
     onChanged()
   }
-  const openHistory = () => {
-    if (sMode === 'history') return setMode('')
-    setMode('history')
-    apiFetch(`/goals/${g.GoalId}/history`).then((d) => setHist(d.Entries)).catch(() => setHist([]))
-  }
+  const openHistory = () => setHistOpen(!bHist)
   async function setStatus(sStatus) {
     try {
       await apiFetch(`/goals/${g.GoalId}/status`, { sMethod: 'POST', vBody: { status: sStatus } })
@@ -66,7 +71,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
             {g.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{g.Status}</span>}
           </div>
           <p className="text-xs text-muted">
-            {t('target')} {formatRp(g.Target)}
+            {g.HasItems ? `${t('totalBudget')} ${formatRp(g.Target)} · ${t('targetStart')} ${formatRp(g.TargetStart)}` : `${t('target')} ${formatRp(g.Target)}`}
             {g.Deadline && t('byDeadlineMonthsleftMonthV3Left', { deadline: g.Deadline, monthsLeft: g.MonthsLeft, v3: pl(g.MonthsLeft) })}
             {g.Scope === 'JOINT' && ` · ${g.Shares.map((s) => `${s.Name} ${s.Pct}%`).join(' / ')}`}
           </p>
@@ -93,8 +98,11 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        <Link to={`/savings/${g.GoalId}`} className="font-semibold text-link hover:underline">
+          {g.HasItems ? t('openBudgetDetail') : t('addCostItems')} →
+        </Link>
         <button type="button" onClick={openHistory} className="text-link hover:underline">
-          {sMode === 'history' ? t('hideHistory') : t('history')}
+          {bHist ? t('hideHistory') : t('history')}
         </button>
         {g.CanEdit && g.Status === 'CANCELLED' && (
           <button type="button" onClick={() => setConfirm('ACTIVE')} className="text-link hover:underline">{t('reactivate')}</button>
@@ -149,7 +157,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
           <GoalMoveForm vGoal={g} sDir={sMode} aWallets={vData.Wallets} aCategories={vData.Categories} vOutlook={vData.Outlook} onDone={done} onCancel={() => setMode('')} />
         </Sheet>
       )}
-      {sMode === 'history' && (
+      {bHist && (
         <ul className="mt-2 space-y-1 border-l-2 border-line pl-3 text-xs text-muted">
           {!aHist && <li>{t('loading')}</li>}
           {aHist?.length === 0 && <li>{t('noDepositsYet')}</li>}

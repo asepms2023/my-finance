@@ -31,6 +31,12 @@ def share_of(pGoal: dict, pUserId: int) -> Decimal:
     return next((to_dec(s["NSHAREPCT"]) for s in pGoal.get("ASHARES") or [] if s["IUSERID"] == pUserId), dZERO)
 
 
+def _target(pDb, pGoal: dict) -> Decimal:
+    """Target hitung tabungan: total anggaran pos (goal ber-pos) atau target awal."""
+    from services.goal.goal_items import effective_target
+    return effective_target(pDb, pGoal)
+
+
 def can_edit(pGoal: dict, pUserId: int) -> bool:
     return pGoal["VSCOPE"] == "JOINT" or pGoal["IOWNERID"] == pUserId
 
@@ -162,7 +168,7 @@ def set_status(pDb, pUser: dict, pGoalId: int, pStatus: str) -> None:
 # =========================
 def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: dict,
               pPeriodNet: Decimal = dZERO, pMySaved: Decimal = dZERO, pHoldings: list | None = None) -> dict:
-    dTarget = to_dec(pGoal["MTARGET"])
+    dTarget = to_dec(pGoal["_TARGET"]) if pGoal.get("_TARGET") is not None else to_dec(pGoal["MTARGET"])
     nLeft = max(1, prd.code_diff(pGoal["VDEADPRD"], pCurCode) + 1) if pGoal.get("VDEADPRD") else None
     dNeed = (max(dZERO, dTarget - pBal) / nLeft).quantize(Decimal("0.01")) if nLeft else None
     dMyShare = share_of(pGoal, pUser["IUSERID"])
@@ -175,7 +181,8 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
     return {
         "GoalId": pGoal["IGOALID"], "Name": pGoal["VGOALNM"], "Scope": pGoal["VSCOPE"],
         "Owner": pNames.get(pGoal["IOWNERID"]), "IsMine": pGoal["IOWNERID"] == pUser["IUSERID"],
-        "Target": out(dTarget), "Balance": out(pBal),
+        "Target": out(dTarget), "Balance": out(pBal), "HasItems": pGoal.get("_TARGET") is not None,
+        "TargetStart": out(pGoal["MTARGET"]),
         "Pct": float(min(Decimal(100), (pBal / dTarget * 100).quantize(Decimal("0.1")))) if dTarget > 0 else 0,
         "Deadline": pGoal.get("VDEADPRD"), "MonthsLeft": nLeft,
         "NeedPerMonth": out(dNeed) if dNeed is not None else None,
@@ -210,7 +217,7 @@ def min_save_this_period(pDb, pUserId: int, pCurCode: str) -> Decimal:
     for g in aGoals:
         nLeft = max(1, prd.code_diff(g["VDEADPRD"], pCurCode) + 1)
         dStart = vBal.get(g["IGOALID"], dZERO) - vNet.get(g["IGOALID"], dZERO)
-        dSum += max(dZERO, to_dec(g["MTARGET"]) - dStart) / nLeft * share_of(g, pUserId)
+        dSum += max(dZERO, _target(pDb, g) - dStart) / nLeft * share_of(g, pUserId)
     return dSum
 
 
@@ -223,7 +230,7 @@ def goal_need_by_period(pDb, pUserId: int, pCurCode: str) -> tuple[Decimal, list
     aAhead = []
     for g in aGoals:
         nLeft = max(1, prd.code_diff(g["VDEADPRD"], pCurCode) + 1)
-        dNeed = max(dZERO, to_dec(g["MTARGET"]) - vBal[g["IGOALID"]]) / nLeft * share_of(g, pUserId)
+        dNeed = max(dZERO, _target(pDb, g) - vBal[g["IGOALID"]]) / nLeft * share_of(g, pUserId)
         if dNeed > 0:
             aAhead.append((g["VDEADPRD"], dNeed))
     return min_save_this_period(pDb, pUserId, pCurCode), aAhead

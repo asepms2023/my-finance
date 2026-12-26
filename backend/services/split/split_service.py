@@ -63,7 +63,16 @@ def _clean(pDb, pUser: dict, pIn: dict) -> dict:
     return {"DSPLITDT": wib_start(dDate), "VPERIODCD": sPeriod, "ICREATORID": pUser["IUSERID"],
             "IPARTNERID": vPartner["IUSERID"], "ICATID": vCat["ICATID"], "MTOTAL": to_d128(dTotal),
             "MMYSHARE": to_d128(dMine), "MPRTSHARE": to_d128(dPartner), "VPAYMODE": sMode,
-            "IWALLETID": vW["IWALLETID"], "VNOTE": clean_note(pIn.get("note"))}
+            "IWALLETID": vW["IWALLETID"], "VNOTE": clean_note(pIn.get("note")), **_goal_link(pDb, pUser, pIn)}
+
+
+def _goal_link(pDb, pUser: dict, pIn: dict) -> dict:
+    if pIn.get("goalItemId") is None:
+        return {}  # tidak dikirim: tautan lama (bila ada) tetap
+    if not pIn.get("goalItemId"):
+        return {"IGITEMID": None, "IGOALID": None}
+    from services.goal.goal_items import check_link
+    return check_link(pDb, pUser, pIn.get("goalItemId"))
 
 
 def _txn(pDb, pSplit: dict, pUserId: int, pType: str, pWalletId, pAmount: Decimal, pNote: str | None) -> dict:

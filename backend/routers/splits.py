@@ -25,6 +25,7 @@ class SplitIn(BaseModel):
     walletId: int | None = None
     mode: str = Field(default="", max_length=10)
     note: str | None = Field(default=None, max_length=300)
+    goalItemId: int | None = None  # pos / item goal yang dibayar (nilai total split)
 
 
 class ConfirmIn(BaseModel):

@@ -13,6 +13,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import WalletForm from './WalletForm.jsx'
 import { vEMPTY, vTYPE } from './walletTypes.js'
 import { t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 function SummaryCard({ sTitle, vSummary }) {
   return (
@@ -96,7 +97,7 @@ export default function WalletsPage() {
   const toast = useToast()
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
-  const [bArchived, setArchived] = useState(false)
+  const [bArchived, setArchived] = useSticky('wallets.archived', false)
   const [vEditing, setEditing] = useState(null) // null | 'new' | wallet
 
   const load = useCallback(() => {

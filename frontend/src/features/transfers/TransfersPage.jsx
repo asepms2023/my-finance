@@ -19,6 +19,7 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import SplitBalanceBanner from '../splits/SplitBalanceBanner.jsx'
 import TransferForm from './TransferForm.jsx'
 import { t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 const vTYPE = {
   SELF: 'bg-sunken text-muted',
@@ -28,12 +29,12 @@ const vTYPE = {
 
 export default function TransfersPage() {
   const [vParams] = useSearchParams()
-  const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
-  const [bVoid, setVoid] = useState(false)
-  const [aType, setType] = useState([]) // SELF | PARTNER | SETTLE
-  const [sSort, setSort] = useState('date-desc')
-  const [sText, setText] = useState('')
-  const [aWallet, setWallet] = useState([])
+  const [sPeriod, setPeriod] = useSticky('trf.period', vParams.get('period') || '', Boolean(vParams.get('period')))
+  const [bVoid, setVoid] = useSticky('trf.void', false)
+  const [aType, setType] = useSticky('trf.type', []) // SELF | PARTNER | SETTLE
+  const [sSort, setSort] = useSticky('trf.sort', 'date-desc')
+  const [sText, setText] = useSticky('trf.text', '')
+  const [aWallet, setWallet] = useSticky('trf.wallet', [])
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)

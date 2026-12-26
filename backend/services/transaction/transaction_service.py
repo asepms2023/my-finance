@@ -74,7 +74,18 @@ def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict, dict]:
         # One-off: tetap dihitung di Actual & cap periode ini, tapi tidak ikut rata-rata / usulan batas
         "BONEOFF": "Y" if sType == "EXPENSE" and vIn.get("oneOff") else None,
         "ICATREF": iRef,
+        **_goal_link(vDb, vUser, vIn, sType),
     }, vW, vCat
+
+
+def _goal_link(vDb, vUser: dict, vIn: dict, sType: str) -> dict:
+    """Tautan ke pos / item goal (hanya expense). Kosong = tidak ditautkan."""
+    if vIn.get("goalItemId") is None:
+        return {}  # tidak dikirim: tautan lama (bila ada) tetap
+    if sType != "EXPENSE" or not vIn.get("goalItemId"):
+        return {"IGITEMID": None, "IGOALID": None}
+    from services.goal.goal_items import check_link
+    return check_link(vDb, vUser, vIn.get("goalItemId"))
 
 
 def _warnings(vDb, vW: dict) -> list[str]:
@@ -243,6 +254,25 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
             return {"Path": f"/transactions?recurring=1&focus=recur-{vRecOf[v['IRECITID']]}", "Label": "Open recurring"}
         return None
 
+    # Transaksi yang tertaut ke pos / item goal: tautan balik ke detail goal (item tersorot)
+    aGids = list({v["IGOALID"] for v in aDocs if v.get("IGITEMID") and v.get("IGOALID")})
+    vGoalNm, vGItems = {}, {}
+    if aGids:
+        vGoalNm = {g["IGOALID"]: g["VGOALNM"] for g in vDb["MYFFAFIN_MSTGOALS"].find({"IGOALID": {"$in": aGids}}, {"IGOALID": 1, "VGOALNM": 1})}
+        vGItems = {n["IITEMID"]: n for n in vDb["MYFFAFIN_MSTGOALITEMS"].find(
+            {"IGOALID": {"$in": aGids}}, {"IITEMID": 1, "IPARENTID": 1, "VITEMNM": 1})}
+
+    def goal_link(v: dict) -> dict | None:
+        iItem = v.get("IGITEMID")
+        if not iItem or iItem not in vGItems:
+            return None
+        aPath, n = [], vGItems[iItem]
+        while n:
+            aPath.insert(0, n["VITEMNM"])
+            n = vGItems.get(n.get("IPARENTID"))
+        return {"Path": f"/savings/{v['IGOALID']}?focus=item-{iItem}",
+                "Label": " › ".join([vGoalNm.get(v["IGOALID"], "Goal")] + aPath)}
+
     aItems = []
     for v in aDocs:
         aItems.append({
@@ -257,10 +287,11 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                          if v["VTRANSTYPE"] == "ADVANCE"
                          else (vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None)),
             "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
-            "OneOff": v.get("BONEOFF") == "Y", "RefCategoryId": v.get("ICATREF"),
+            "OneOff": v.get("BONEOFF") == "Y", "RefCategoryId": v.get("ICATREF"), "GoalItemId": v.get("IGITEMID"), "GoalId": v.get("IGOALID"),
             "VoidReason": v.get("VVOIDRSN"),
             "CanEdit": bMine and v.get("VSOURCE") == "MANUAL" and v["VSTATUS"] == "ACTIVE",
             "Link": link(v),
+            "GoalLink": goal_link(v),
         })
 
     # Transfer dengan pasangan: tampil di daftar, tidak dihitung sebagai income/expense

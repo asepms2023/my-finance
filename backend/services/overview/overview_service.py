@@ -170,7 +170,7 @@ def _couple_ef(pDb, pUser: dict, vPartner: dict, sCur: str) -> dict:
     nMonths = ef_months(pDb)
     dMonthly = dZERO  # pengeluaran wajib berdua per bulan (belanja rutin + cicilan)
     for u in (pUser, vPartner):
-        dOne = ef_monthly(pDb, u["IUSERID"], average_surplus(pDb, u["IUSERID"], sCur)["AvgRoutine"])
+        dOne = ef_monthly(pDb, u["IUSERID"])
         if dOne is None:
             return {"Status": "NO_DATA", "TargetMonths": nMonths}
         dMonthly += dOne

@@ -1,7 +1,6 @@
 // Teks modul budgets: kunci: ['English', 'Bahasa Indonesia']. {nama} = nilai yang diisi saat tampil (jangan diterjemahkan).
 // Nama modul & navigasi sengaja tetap bahasa Inggris. Teks yang dipakai lebih dari satu modul ada di common.js.
 export default {
-  actual: ['Actual', 'Realisasi'],
   actualIncomeV1IsHigherThan: ['Actual income {v1} is higher than planned, so actual is used', 'Pemasukan asli {v1} lebih besar dari rencana, jadi angka asli yang dipakai'],
   addACategory: ['+ Add a category…', '+ Tambah kategori…'],
   addToThisPeriodSSpending: ['Add to this period\'s spending', 'Tambahkan ke belanja periode ini'],
@@ -29,7 +28,6 @@ export default {
   avgNoteV1: ['Average = last {n} finished periods ({v1})', 'Rata-rata = {n} periode selesai terakhir ({v1})'],
   belowWhatYourGoalsNeed: ['Below what your goals need', 'Di bawah kebutuhan target Anda'],
   billsDueThisPeriod: ['bills due this period', 'tagihan jatuh tempo periode ini'],
-  budget: ['Budget', 'Anggaran'],
   budgetAverageOfTheLast3: ['Budget = average of the last 3 periods. Actual = transfers recorded (+ received / − sent).', 'Anggaran = rata-rata 3 periode terakhir. Realisasi = transfer yang tercatat (+ diterima / − dikirim).'],
   budgetBillsOfThisPeriodPaid: ['Budget = bills of this period (paid here + still unpaid). Actual = paid in this period.', 'Anggaran = tagihan periode ini (dibayar di sini + belum dibayar). Realisasi = dibayar di periode ini.'],
   budgetExpectedIncomeFlatCarriedOver: ['Budget = expected income (flat, carried over). Actual = all income recorded.', 'Anggaran = pemasukan yang diharapkan (tetap, dibawa terus). Realisasi = semua pemasukan yang tercatat.'],
@@ -84,7 +82,6 @@ export default {
   installmentBillsThisPeriod: ['Installment bills this period', 'Tagihan cicilan periode ini'],
   installmentsV1: ['− installments {v1}', '− cicilan {v1}'],
   isNotMovedAndStaysIn: ['is not moved and stays in your wallets.', 'enggak dipindahkan dan tetap di dompet Anda.'],
-  item: ['Item', 'Item'],
   lastPeriodSpentMoreThanIts: ['Last period spent more than its limit; the shortfall is taken from this period until it is made up', 'Periode lalu belanja melebihi batasnya; kekurangannya diambil dari periode ini sampai tertutup'],
   left: ['Left', 'Sisa'],
   leftForEverydaySpending: ['left for everyday spending', 'tersisa untuk belanja sehari-hari'],

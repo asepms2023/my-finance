@@ -1,12 +1,13 @@
 // =========================
 // KARTU BUKA-TUTUP & DAFTAR 3 BARIS (dipakai semua modul)
-// - Collapsible: judul + tanda ›/⌄; selalu tertutup saat halaman dibuka. Tombol di kanan judul (sAside)
-//   tidak ikut membuka/menutup.
+// - Collapsible: judul + tanda ›/⌄; mulai tertutup, lalu buka/tutupnya diingat selama aplikasi terbuka
+//   (pindah halaman lalu kembali = tetap seperti terakhir). Tombol di kanan judul (sAside) tidak ikut membuka/menutup.
 // - usePaged: tampilkan 3 baris. Kiri bawah "Show more (n)" / "Show less", kanan bawah ‹ 1–3 of n ›
 //   (pager hanya saat Show less).
 // =========================
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
+import { readSticky, useAutoKey, useSticky, writeSticky } from './sticky.js'
 import { t } from '../i18n/index.js'
 
 export function Chevron({ bOpen }) {
@@ -14,8 +15,9 @@ export function Chevron({ bOpen }) {
 }
 
 // bForceOpen: dibuka otomatis (mis. setelah klik "+ Add" di kanan judul)
-export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false, className = '', bPlain = false }) {
-  const [bOpen, setOpen] = useState(false)
+export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false, className = '', bPlain = false, sKey }) {
+  const sAuto = useAutoKey(typeof sTitle === 'string' ? sTitle : 'card')
+  const [bOpen, setOpen] = useSticky(`open:${sKey || sAuto}`, false)
   useEffect(() => {
     if (bForceOpen) setOpen(true)
   }, [bForceOpen])
@@ -47,18 +49,37 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
 // Standar semua daftar & tabel: mulai 3 baris; pilihan 3 / 5 / 10 / 50 / 100 (selalu mulai 3 saat dibuka)
 export const aSIZES = [3, 5, 10, 50, 100]
 
-export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false, nStartAt = 0 } = {}) {
+// Jumlah baris, "Show more", dan halaman diingat selama aplikasi terbuka (kunci: halaman + posisi + sResetKey);
+// direset saat sResetKey berubah (pindah periode / filter) atau jumlah data berubah setelah dimuat.
+export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false, nStartAt = 0, sKey } = {}) {
   const aAll = aItems || []
-  const [nSz, setSz] = useState(nSize)
+  const sAuto = useAutoKey(`paged|${sKey || ''}`)
+  const sStore = `paged:${sAuto}`
+  const bLinked = bStartAll || nStartAt > 0 // dibuka dari link: jangan pakai yang diingat
+  const vSaved = bLinked ? null : readSticky(sStore, null)
+  const bUse = vSaved && vSaved.k === sResetKey
+  const [nSz, setSzRaw] = useSticky(`${sStore}:sz`, bUse ? vSaved.sz : nSize, true)
   const nStartPage = Math.max(0, Math.floor(nStartAt / nSz))
-  const [nMore, setMore] = useState(bStartAll ? aAll.length : 0) // "Tampilkan lebih banyak": tambah baris di halaman ini
-  const [nPage, setPage] = useState(nStartPage)
+  const [nMore, setMoreRaw] = useSticky(`${sStore}:more`, bUse ? vSaved.more : bStartAll ? aAll.length : 0, true) // "Tampilkan lebih banyak"
+  const [nPage, setPageRaw] = useSticky(`${sStore}:pg`, bUse ? vSaved.page : nStartPage, true)
+  const vNow = useRef({ k: sResetKey, sz: nSz, more: nMore, page: nPage })
+  const save = (v) => {
+    vNow.current = { ...vNow.current, ...v, k: sResetKey }
+    writeSticky(sStore, vNow.current)
+  }
+  const setSz = (n) => (setSzRaw(n), save({ sz: n }))
+  const setMore = (n) => (setMoreRaw(n), save({ more: n }))
+  const setPage = (n) => (setPageRaw(n), save({ page: n }))
   const nTotal = aAll.length
   const nPages = Math.max(1, Math.ceil(nTotal / nSz))
+  const refPrev = useRef({ k: sResetKey, n: nTotal })
   useEffect(() => {
+    const p = refPrev.current
+    refPrev.current = { k: sResetKey, n: nTotal }
+    if (p.k === sResetKey && (p.n === nTotal || p.n === 0)) return // data baru dimuat: tetap seperti terakhir
     setPage(nStartPage)
     setMore(bStartAll ? nTotal : 0)
-  }, [sResetKey, nTotal, nStartPage, bStartAll])
+  }, [sResetKey, nTotal, nStartPage, bStartAll]) // eslint-disable-line react-hooks/exhaustive-deps
   const nCur = Math.min(nPage, nPages - 1)
   const nFromIdx = nCur * nSz
   const nToIdx = Math.min(nTotal, nFromIdx + nSz + nMore)
@@ -119,8 +140,9 @@ export function PagedList({
   className = 'divide-y divide-line',
   bStartAll = false,
   nStartAt = 0,
+  sKey,
 }) {
-  const { aPage, footer } = usePaged(aItems, nSize, sResetKey, { bStartAll, nStartAt })
+  const { aPage, footer } = usePaged(aItems, nSize, sResetKey, { bStartAll, nStartAt, sKey: sKey || sEmpty || '' })
   const Tag = sTag
   if (!aItems?.length) return sEmpty ? <p className="text-sm text-muted">{sEmpty}</p> : null
   return (

@@ -12,6 +12,7 @@ import BillRow from './BillRow.jsx'
 import ContractForm from './ContractForm.jsx'
 import { lazy, t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
+import { useSticky } from '../../shared/sticky.js'
 
 export const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
@@ -57,7 +58,7 @@ function CloseEarlyForm({ vC, onDone, onCancel }) {
 }
 
 export default function ContractCard({ vC, vOptions, onChanged }) {
-  const [bOpen, setOpen] = useState(false)
+  const [bOpen, setOpen] = useSticky(`inst.contract.${vC.InstallmentId}`, false)
   const [vDetail, setDetail] = useState(null)
   const [sMode, setMode] = useState('') // '' | 'edit' | 'close'
   const vI = vC.Interest || {}

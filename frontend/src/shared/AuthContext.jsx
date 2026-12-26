@@ -8,6 +8,8 @@ import { useNavigate } from 'react-router-dom'
 import { apiFetch, setApiHooks } from './api.service.js'
 import { applyAppearance } from './theme.js'
 import { sLANG, setLang, t, useLang } from '../i18n/index.js'
+import { clearSticky } from './sticky.js'
+import { clearMem } from './swr.js'
 
 const nIDLE_LOGOUT_MS = 30 * 60 * 1000
 const nIDLE_WARN_MS = 28 * 60 * 1000
@@ -35,6 +37,8 @@ export function AuthProvider({ children }) {
 
   const clearSession = useCallback(
     (sReason) => {
+      clearSticky() // status tampilan yang diingat ikut dihapus saat keluar
+      clearMem()
       setUser(null)
       setWarnSeconds(0)
       vNavigate(sReason ? `/login?reason=${sReason}` : '/login', { replace: true })

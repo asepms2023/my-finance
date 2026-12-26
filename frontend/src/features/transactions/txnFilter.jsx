@@ -3,11 +3,12 @@
 // Filter: cari (kategori, dompet, catatan, sumber, nominal) + Kategori / Dompet / Sumber + rentang tanggal (From–To).
 // Tanggal dibatasi ke periode yang sedang dibuka; satu hari saja = isi From dan To dengan tanggal yang sama.
 // =========================
-import { useState } from 'react'
+import { } from 'react'
 import FilterBar from '../../shared/FilterBar.jsx'
 import { countOptions, inSel, sortWith, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
 import { lazy, t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 export const vSOURCE = lazy(() => ({
   INSTALLMENT: t('installment'),
@@ -32,14 +33,14 @@ export function sumInOut(aItems) {
 }
 
 export function useTxnFilter(aItems, vPeriod) {
-  const [sText, setText] = useState('')
-  const [aCat, setCat] = useState([])
-  const [aWallet, setWallet] = useState([])
-  const [aSource, setSource] = useState([])
-  const [sSort, setSort] = useState('date-desc')
+  const [sText, setText] = useSticky('txn.text', '')
+  const [aCat, setCat] = useSticky('txn.cat', [])
+  const [aWallet, setWallet] = useSticky('txn.wallet', [])
+  const [aSource, setSource] = useSticky('txn.source', [])
+  const [sSort, setSort] = useSticky('txn.sort', 'date-desc')
   // Rentang tanggal milik periode tertentu: kosong lagi saat pindah periode
   const sPer = `${vPeriod?.Start}-${vPeriod?.End}`
-  const [vRange, setRange] = useState({ sPer, sFrom: '', sTo: '' })
+  const [vRange, setRange] = useSticky('txn.range', { sPer, sFrom: '', sTo: '' })
   const sFrom = vRange.sPer === sPer ? vRange.sFrom : ''
   const sTo = vRange.sPer === sPer ? vRange.sTo : ''
   // pembaruan fungsional: "Clear filters" mengosongkan From lalu To berurutan tanpa saling menimpa

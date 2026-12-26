@@ -5,7 +5,6 @@
 import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { formatRp } from '../../shared/money.js'
@@ -13,6 +12,8 @@ import useFocusTarget from '../../shared/useFocusTarget.js'
 import GoalCard from './GoalCard.jsx'
 import GoalForm from './GoalForm.jsx'
 import { t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
+import { fetchFresh, peek } from '../../shared/swr.js'
 
 function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (
@@ -25,13 +26,13 @@ function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
 }
 
 export default function GoalsPage() {
-  const [vData, setData] = useState(null)
+  const [bClosed, setClosed] = useSticky('goals.closed', false)
+  const [vData, setData] = useState(() => peek(`/goals?includeClosed=${bClosed}`)) // tampil langsung dari data terakhir
   const [sError, setError] = useState('')
-  const [bClosed, setClosed] = useState(false)
   const [bAdding, setAdding] = useState(false)
 
   const load = useCallback(() => {
-    apiFetch(`/goals?includeClosed=${bClosed}`).then(setData).catch((e) => setError(e.message))
+    fetchFresh(`/goals?includeClosed=${bClosed}`, setData, (e) => setError(e.message))
   }, [bClosed])
   useEffect(load, [load])
   useFocusTarget(Boolean(vData))

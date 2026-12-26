@@ -28,7 +28,7 @@ function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
 
 // Forward timeline: 3 periode per halaman, Show more = semua
 function TimelineTable({ aRows }) {
-  const { aPage, footer } = usePaged(aRows, 3)
+  const { aPage, footer } = usePaged(aRows, 3, '', { sKey: 'timeline' })
   return (
     <>
       {/* HP: satu kartu per periode (6 kolom tidak muat di layar sempit) */}

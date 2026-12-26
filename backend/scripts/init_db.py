@@ -48,6 +48,9 @@ aSCHEMA = [
     ("MSTPERIODS", "VPERIODCD", "MFAPERIO_PK", False, [
         _ix("IX_MSTPERIODS_FAFIN_1", ["DSTART", "DEND"]),
     ]),
+    ("MSTGOALITEMS", "IITEMID", "MFAGITEM_PK", True, [   # pos / kelompok / item goal
+        _ix("IX_MSTGOALITEMS_FAFIN_1", ["IGOALID", "IPARENTID"]),
+    ]),
     ("TXNDEVICES", "IDEVID", "XFADEVIC_PK", True, [   # perangkat tepercaya untuk login PIN
         _ix("XFADEVIC_UK_1", ["VTOKHASH"], unique=True),
         _ix("IX_TXNDEVICES_FAFIN_1", ["IUSERID", "VSTATUS"]),

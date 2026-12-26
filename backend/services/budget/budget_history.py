@@ -248,10 +248,11 @@ def _goal_projection(pDb, pUid: int, pCur: str, aPeriods: list[dict]) -> dict | 
         return None
     vBal = goal_balances(pDb, [g["IGOALID"] for g in aG])
     dBal = sum((to_dec(vBal.get(g["IGOALID"], 0)) * share_of(g, pUid) for g in aG), dZERO)
-    dTarget = sum((to_dec(g["MTARGET"]) * share_of(g, pUid) for g in aG), dZERO)
+    from services.goal.goal_items import effective_target
+    dTarget = sum((effective_target(pDb, g) * share_of(g, pUid) for g in aG), dZERO)
     aEF = [g for g in aG if g.get("BEMERGENCY") == "Y"]
     dEfBal = sum((to_dec(vBal.get(g["IGOALID"], 0)) * share_of(g, pUid) for g in aEF), dZERO)
-    dEfTarget = sum((to_dec(g["MTARGET"]) * share_of(g, pUid) for g in aEF), dZERO)
+    dEfTarget = sum((effective_target(pDb, g) * share_of(g, pUid) for g in aEF), dZERO)
     dRun, sReach, sEfReach, dLastSave = dBal, None, None, dZERO
     dEfRun = dEfBal
     for p in aPeriods:

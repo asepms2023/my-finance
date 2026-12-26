@@ -2,12 +2,15 @@
 # ENDPOINT SAVINGS GOALS (/api/goals)
 # =========================
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from core.auth_deps import get_current_user
 from core.database import get_db
 from core.response import res
 from services.goal import goal_alloc as ga
+from services.goal import goal_import as gx
+from services.goal import goal_items as gi
 from services.goal import goal_move as gm
 from services.goal import goal_service as gs
 from services.goal import goal_trx as gt
@@ -39,6 +42,7 @@ class MoveIn(BaseModel):
     toWalletId: int | None = None
     mode: str | None = Field(default=None, max_length=10)
     categoryId: int | None = None
+    goalItemId: int | None = None  # tarik "dibelanjakan" untuk pos / item goal
     amount: tAmount = None
     date: str = Field(default="", max_length=10)
     note: str | None = Field(default=None, max_length=300)
@@ -59,6 +63,31 @@ class DepositManyIn(BaseModel):
     fromWalletId: int | None = None
     toWalletId: int | None = None
     note: str | None = Field(default=None, max_length=300)
+
+
+class ItemIn(BaseModel):
+    kind: str = Field(default="ITEM", max_length=6)
+    parentId: int | None = None
+    name: str = Field(default="", max_length=80)
+    jenis: str | None = Field(default=None, max_length=40)
+    budget: tAmount = None
+    estimate: tAmount = None
+    deal: tAmount = None
+    links: list[str] = Field(default_factory=list, max_length=5)
+    note: str | None = Field(default=None, max_length=300)
+    status: str | None = Field(default=None, max_length=10)
+    split: dict[str, int] | None = None
+    moveTo: int | None = None  # ubah: pindah ke pos / kelompok lain
+
+
+class LinkIn(BaseModel):
+    transIds: list[int] = Field(default_factory=list, max_length=200)
+    splitIds: list[int] = Field(default_factory=list, max_length=200)
+
+
+class UnlinkIn(BaseModel):
+    transId: int | None = None
+    splitId: int | None = None
 
 
 class ReasonIn(BaseModel):
@@ -103,6 +132,94 @@ def update(iGoalId: int, vBody: GoalIn, vUser: dict = Depends(get_current_user))
 @router.post("/{iGoalId}/status")
 def status(iGoalId: int, vBody: StatusIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: gs.set_status(get_db(), vUser, iGoalId, vBody.status), "Goal status updated")
+
+
+@router.get("/item-options")
+def item_options(vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.options(get_db(), vUser), "OK")
+
+
+class ImportFileIn(BaseModel):
+    file: str = Field(default="", max_length=4_500_000)  # .xlsx base64
+
+
+class ImportRowsIn(BaseModel):
+    rows: list[dict] = Field(default_factory=list, max_length=1000)
+    defaultPos: str | None = Field(default=None, max_length=80)
+
+
+@router.post("/{iGoalId}/import/inspect")
+def import_inspect(iGoalId: int, vBody: ImportFileIn, vUser: dict = Depends(get_current_user)):
+    """Baca file Excel: sheet, tebakan baris judul, isi tabel (belum menyimpan apa pun)."""
+    def go():
+        gi._goal(get_db(), vUser, iGoalId)  # noqa: SLF001 (cek akses dulu)
+        return gx.inspect(vBody.file)
+    return _run(go, "OK")
+
+
+@router.post("/{iGoalId}/import/preview")
+def import_preview(iGoalId: int, vBody: ImportRowsIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gx.preview(get_db(), vUser, iGoalId, vBody.rows, vBody.defaultPos), "OK")
+
+
+@router.post("/{iGoalId}/import/apply")
+def import_apply(iGoalId: int, vBody: ImportRowsIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gx.apply(get_db(), vUser, iGoalId, vBody.rows, vBody.defaultPos), "Saved")
+
+
+@router.get("/{iGoalId}/export")
+def export_items(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    try:
+        bData, sName = gx.export(get_db(), vUser, iGoalId)
+    except TxnError as vError:
+        return res(0, vError.sMessage, None, vError.nHttp)
+    return Response(content=bData, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{sName}"', "Cache-Control": "no-store"})
+
+
+@router.get("/{iGoalId}/items")
+def items(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.tree(get_db(), vUser, iGoalId), "OK")
+
+
+@router.post("/{iGoalId}/items")
+def add_item(iGoalId: int, vBody: ItemIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.create(get_db(), vUser, iGoalId, vBody.model_dump()), "Added")
+
+
+@router.put("/items/{iItemId}")
+def edit_item(iItemId: int, vBody: ItemIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.update(get_db(), vUser, iItemId, vBody.model_dump()), "Saved")
+
+
+@router.post("/items/{iItemId}/status")
+def item_status(iItemId: int, vBody: StatusIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.set_status(get_db(), vUser, iItemId, vBody.status), "Saved")
+
+
+@router.post("/items/{iItemId}/clear-envelope")
+def clear_envelope(iItemId: int, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.clear_envelope(get_db(), vUser, iItemId), "Saved")
+
+
+@router.delete("/items/{iItemId}")
+def delete_item(iItemId: int, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.delete(get_db(), vUser, iItemId), "Deleted")
+
+
+@router.post("/items/{iItemId}/link")
+def link_item(iItemId: int, vBody: LinkIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.link(get_db(), vUser, iItemId, vBody.transIds, vBody.splitIds), "Linked")
+
+
+@router.post("/items/unlink")
+def unlink_item(vBody: UnlinkIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.unlink(get_db(), vUser, vBody.transId, vBody.splitId), "Unlinked")
+
+
+@router.get("/{iGoalId}/link-candidates")
+def link_candidates(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.candidates(get_db(), vUser, iGoalId), "OK")
 
 
 @router.get("/{iGoalId}/history")

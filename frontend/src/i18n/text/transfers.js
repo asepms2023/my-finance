@@ -19,7 +19,6 @@ export default {
   paysBackSplitBills: ['Pays back split bills', 'Membayar kembali patungan'],
   receivedFrom: ['Received from', 'Diterima dari'],
   receivedSent: ['(received − sent)', '(diterima − dikirim)'],
-  searchWalletNoteAmount: ['Search wallet, note, amount…', 'Cari dompet, catatan, nominal…'],
   sentTo: ['Sent to', 'Dikirim ke'],
   sheetNewTransfer: ['New transfer', 'Transfer baru'],
   transferSaved: ['Transfer saved', 'Transfer disimpan'],

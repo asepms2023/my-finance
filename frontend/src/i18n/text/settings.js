@@ -61,7 +61,6 @@ export default {
   displayName: ['Display name', 'Nama tampilan'],
   downloadExcel: ['Download Excel', 'Unduh Excel'],
   downloadZip: ['Download ZIP', 'Unduh ZIP'],
-  downloadedName: ['Downloaded {name}', '{name} sudah diunduh'],
   dueDateEmailRemindersDaysBefore: ['Due-date email reminders (days before)', 'Pengingat email jatuh tempo (hari sebelumnya)'],
   dueDay2: ['Due day', 'Tanggal jatuh tempo'],
   eachBillIsEmailedOncePer: ['Each bill is emailed once per chosen day (choose only H-3 = one email per bill). All reminders of a day come in one email at 07:00.', 'Setiap tagihan dikirim lewat email sekali per hari yang dipilih (pilih H-3 saja = satu email per tagihan). Semua pengingat di hari yang sama dikirim dalam satu email pukul 07:00.'],

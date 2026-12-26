@@ -14,6 +14,7 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import SplitBalanceBanner from './SplitBalanceBanner.jsx'
 import SplitForm from './SplitForm.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 const vSTATE_CLS = {
   WAITING: 'bg-warning-soft text-warning',
@@ -176,7 +177,7 @@ export default function SplitSection({ sPeriod, vOptions, nVersion, onChanged })
   const [vParams] = useSearchParams()
   const [vData, setData] = useState(null)
   const [nLocal, setLocal] = useState(0)
-  const [sState, setState] = useState('ALL')
+  const [sState, setState] = useSticky('split.state', 'ALL')
   // Periode mengikuti filter periode di halaman Income & Expense
   useEffect(() => {
     if (!sPeriod) return

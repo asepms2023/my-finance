@@ -1,0 +1,349 @@
+// =========================
+// DETAIL GOAL BER-POS: ringkasan (target awal · total anggaran · aktual · dibayar · sisa) + tab Anggaran
+// Tab Anggaran: cari / filter / urutkan + tampilan Pohon (laptop) / Kartu (HP) / Tabel (keduanya).
+// Pilihan tampilan diingat per perangkat. Tab Dashboard, Setoran, Persiapan menyusul.
+// =========================
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useFocusTarget from '../../../shared/useFocusTarget.js'
+import { apiDownload, apiFetch } from '../../../shared/api.service.js'
+import { Notice } from '../../../shared/AuthCard.jsx'
+import FilterBar from '../../../shared/FilterBar.jsx'
+import InfoTip from '../../../shared/InfoTip.jsx'
+import Segmented from '../../../shared/Segmented.jsx'
+import { useToast } from '../../../shared/Toast.jsx'
+import { useSticky } from '../../../shared/sticky.js'
+import { fetchFresh, peek } from '../../../shared/swr.js'
+import Sheet from '../../../shared/Sheet.jsx'
+import { formatRp } from '../../../shared/money.js'
+import { t } from '../../../i18n/index.js'
+import TransactionForm from '../../transactions/TransactionForm.jsx'
+import ItemForm from './ItemForm.jsx'
+import ItemCards from './ItemCards.jsx'
+import ItemTable from './ItemTable.jsx'
+import ItemTree from './ItemTree.jsx'
+import ImportSheet from './ImportSheet.jsx'
+import LinkSheet from './LinkSheet.jsx'
+import { aSORTS, effJenis, isFiltering, leaves, shapeTree, statusOptions } from './budgetModel.js'
+
+const vF0 = { sText: '', aStatus: [], aWho: [], aPos: [], aJenis: [] }
+const sMQ = '(max-width: 639px)'
+function useIsPhone() {
+  const [b, setB] = useState(() => window.matchMedia(sMQ).matches)
+  useEffect(() => {
+    const vMq = window.matchMedia(sMQ)
+    const fn = (e) => setB(e.matches)
+    vMq.addEventListener('change', fn)
+    return () => vMq.removeEventListener('change', fn)
+  }, [])
+  return b
+}
+const readView = (k, s) => {
+  try {
+    return localStorage.getItem(k) || s
+  } catch {
+    return s
+  }
+}
+const saveView = (k, s) => {
+  try {
+    localStorage.setItem(k, s)
+  } catch {
+    /* penyimpanan browser tidak tersedia */
+  }
+}
+
+function flatten(aNodes, sPrefix = '') {
+  return aNodes.flatMap((n) => {
+    const sPath = sPrefix ? `${sPrefix} › ${n.Name}` : n.Name
+    return [{ ItemId: n.ItemId, Path: sPath, Kind: n.Kind, Node: n }, ...flatten(n.Children, sPath)]
+  })
+}
+
+function Chip({ bGood, children }) {
+  return (
+    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${bGood ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}>
+      {children}
+    </span>
+  )
+}
+
+function Card({ sTitle, sValue, children, sTip }) {
+  return (
+    <div className="card min-w-0 flex-1 basis-40 px-4 py-3">
+      <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+        {sTip ? <InfoTip sTitle={sTitle} aLines={[sTip]}>{sTitle}</InfoTip> : sTitle}
+      </p>
+      <p className="mt-1 text-base font-bold text-heading tabular-nums sm:text-lg">{sValue}</p>
+      <div className="text-xs text-muted">{children}</div>
+    </div>
+  )
+}
+
+export default function GoalDetailPage() {
+  const { goalId } = useParams()
+  const [vData, setData] = useState(() => peek(`/goals/${goalId}/items`)) // tampil langsung dari data terakhir
+  const [sErr, setErr] = useState('')
+  const [aOpen, setOpenArr] = useSticky(`goal.${goalId}.open`, [])
+  const vOpen = useMemo(() => new Set(aOpen), [aOpen])
+  const setOpen = (x) => setOpenArr((o) => [...(typeof x === 'function' ? x(new Set(o)) : x)])
+  const [vSheet, setSheet] = useState(null) // {type:'add'|'edit'|'pay'|'link', node}
+  const [vOptions, setOptions] = useState(null)
+  const [vF, setF] = useSticky(`goal.${goalId}.filter`, vF0)
+  const [sSort, setSort] = useSticky(`goal.${goalId}.sort`, 'order')
+  const bPhone = useIsPhone()
+  const sViewKey = bPhone ? 'myf.goalView.phone' : 'myf.goalView.desk'
+  const [vViews, setViews] = useState(() => ({
+    'myf.goalView.phone': readView('myf.goalView.phone', 'cards'),
+    'myf.goalView.desk': readView('myf.goalView.desk', 'tree'),
+  }))
+  const sView = vViews[sViewKey]
+  const setView = (s) => (saveView(sViewKey, s), setViews((o) => ({ ...o, [sViewKey]: s })))
+  const toast = useToast()
+
+  const load = useCallback(() => {
+    fetchFresh(`/goals/${goalId}/items`, setData, (e) => setErr(e.message))
+  }, [goalId])
+  useEffect(load, [load])
+
+  const aFlat = useMemo(() => (vData ? flatten(vData.Items) : []), [vData])
+  // dibuka dari link Expense: ?focus=item-<id> -> jalurnya dibuka, filter dikosongkan, baris disorot
+  const [vParams] = useSearchParams()
+  const sFocusP = vParams.get('focus') || ''
+  const iFocus = sFocusP.startsWith('item-') ? Number(sFocusP.slice(5)) : 0
+  const aFocusIds = useMemo(() => {
+    const find = (a, anc) => {
+      for (const n of a) {
+        if (n.ItemId === iFocus) return [...anc, n.ItemId]
+        const r = find(n.Children, [...anc, n.ItemId])
+        if (r) return r
+      }
+      return null
+    }
+    return vData && iFocus ? find(vData.Items, []) || [] : []
+  }, [vData, iFocus])
+  useEffect(() => {
+    if (!aFocusIds.length) return
+    setF(vF0)
+    setOpenArr((o) => [...new Set([...o, ...aFocusIds.slice(0, -1)])])
+  }, [aFocusIds.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  useFocusTarget(Boolean(vData) && aFocusIds.length > 0)
+  const aShaped = useMemo(() => (vData ? shapeTree(vData, vData.Items, vF, sSort) : []), [vData, vF, sSort])
+  const aAllLeaves = useMemo(() => (vData ? leaves(vData.Items) : []), [vData])
+  const bFilter = isFiltering(vF)
+  const toggle = (id) => setOpen((o) => {
+    const n = new Set(o)
+    if (n.has(id)) n.delete(id)
+    else n.add(id)
+    return n
+  })
+  const done = () => {
+    setSheet(null)
+    load()
+  }
+  async function exportXlsx() {
+    try {
+      const sName = await apiDownload(`/goals/${goalId}/export`, 'anggaran.xlsx')
+      toast.success(t('downloadedName', { name: sName }))
+    } catch (e) {
+      toast.error(e.message)
+    }
+  }
+  async function matchKids(v) {
+    try {
+      await apiFetch(`/goals/items/${v.ItemId}/clear-envelope`, { sMethod: 'POST' })
+      toast.success(t('saved'))
+      load()
+    } catch (e) {
+      toast.error(e.message)
+    }
+  }
+  async function openPay(v) {
+    if (!vOptions) setOptions(await apiFetch('/transactions/options').catch(() => null))
+    setSheet({ type: 'pay', node: v })
+  }
+
+  if (sErr) return <div className="page"><Notice>{sErr}</Notice></div>
+  if (!vData) return <div className="page"><p className="text-sm text-muted">{t('loading')}</p></div>
+  const S = vData.Summary
+
+  return (
+    <div className="page space-y-4">
+      <div>
+        <Link to="/savings" className="text-xs text-link hover:underline">← Savings Goals</Link>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-bold text-heading">{vData.Name}</h1>
+          {vData.Scope === 'JOINT' && (
+            <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-link">
+              {t('joint')} · {vData.People.map((p) => `${p.Name} ${p.DefaultPct}%`).join(' / ')}
+            </span>
+          )}
+          {vData.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vData.Status}</span>}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Card sTitle={t('targetStart')} sValue={formatRp(S.TargetStart)} sTip={t('targetStartTip')}>{t('targetStartSub')}</Card>
+        <Card sTitle={t('totalBudget')} sValue={formatRp(S.Budget)} sTip={t('totalBudgetTip')}>
+          <Chip bGood={S.BudgetVsStart <= 0}>
+            {S.BudgetVsStart <= 0 ? '−' : '+'}{formatRp(Math.abs(S.BudgetVsStart))} {t('vsTargetStart')}
+          </Chip>
+        </Card>
+        <Card sTitle={t('totalActual')} sValue={formatRp(S.Actual)} sTip={t('totalActualTip')}>
+          {S.Actual > 0 ? (
+            <Chip bGood={S.Diff >= 0}>
+              {S.Diff >= 0 ? '+' : '−'}{formatRp(Math.abs(S.Diff))} {S.Diff >= 0 ? t('saved2') : t('over')}
+            </Chip>
+          ) : (
+            t('nothingBoughtYet')
+          )}
+        </Card>
+        <Card sTitle={t('paid')} sValue={formatRp(S.Paid)} sTip={t('paidTip')}>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${S.Budget > 0 ? Math.min(100, (S.Paid / S.Budget) * 100) : 0}%` }} />
+          </div>
+          <p className="mt-1">{t('paidSplitSub', { goal: formatRp(S.PaidFromGoal), monthly: formatRp(S.PaidMonthly) })}</p>
+        </Card>
+        <Card sTitle={t('remainingToPay')} sValue={formatRp(S.Remaining)}>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${S.Leaves ? (S.Done / S.Leaves) * 100 : 0}%` }} />
+          </div>
+          <p className="mt-1">{t('itemsDoneOf', { done: S.Done, total: S.Leaves })}</p>
+        </Card>
+      </div>
+
+      {vData.People.length > 1 && (
+        <div className="card grid gap-x-6 gap-y-3 px-4 py-3 text-sm md:grid-cols-[auto_1fr_1fr] md:items-center">
+          <span className="font-semibold text-heading">
+            <InfoTip sTitle={t('owePerPerson')} aLines={[t('owePerPersonTip')]}>{t('owePerPerson')}</InfoTip>
+          </span>
+          {vData.People.map((p, i) => (
+            <div key={p.UserId} className="min-w-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: i ? '#2dd4bf' : '#60a5fa' }} />
+                  {p.Name} <b className="tabular-nums">{formatRp(p.Owe)}</b>
+                </span>
+                <span className="text-xs text-muted">
+                  {t('ppPaid')} {formatRp(p.Paid ?? 0)} · {t('ppLeft')} <b className="text-body tabular-nums">{formatRp(p.Left ?? p.Owe)}</b>
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken">
+                <div className="h-full rounded-full" style={{ width: `${p.Owe > 0 ? Math.min(100, ((p.Paid ?? 0) / p.Owe) * 100) : 0}%`, background: i ? '#2dd4bf' : '#60a5fa' }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-line">
+        <span className="border-b-2 border-accent px-3 py-2 text-sm font-semibold text-link">{t('tabBudget')}</span>
+        {['tabDashboard', 'tabDeposits', 'tabPrep'].map((k) => (
+          <span key={k} className="px-3 py-2 text-sm text-faint" title={t('comingSoon')}>
+            {t(k)} <span className="text-[10px]">({t('comingSoon')})</span>
+          </span>
+        ))}
+      </div>
+
+      <FilterBar
+        sText={vF.sText}
+        onText={(s) => setF((o) => ({ ...o, sText: s }))}
+        sPlaceholder={t('searchPosItem')}
+        aSelects={[
+          { sKey: 'status', sLabel: t('status'), aValue: vF.aStatus, onChange: (a) => setF((o) => ({ ...o, aStatus: a })), aOptions: statusOptions().filter(([k]) => aAllLeaves.some((x) => x.v.PayStatus === k)) },
+          ...(vData.Scope === 'JOINT' && vData.People.length > 1
+            ? [{ sKey: 'who', sLabel: t('colWho'), aValue: vF.aWho, onChange: (a) => setF((o) => ({ ...o, aWho: a })), aOptions: [...vData.People.map((p) => [`u${p.UserId}`, t('whoOnly', { name: p.Name })]), ['both', t('whoBoth')]] }]
+            : []),
+          { sKey: 'pos', sLabel: t('kindPos'), aValue: vF.aPos, onChange: (a) => setF((o) => ({ ...o, aPos: a })), aOptions: vData.Items.map((p) => [String(p.ItemId), p.Name]) },
+          { sKey: 'jenis', sLabel: t('colJenis'), aValue: vF.aJenis, onChange: (a) => setF((o) => ({ ...o, aJenis: a })), aOptions: [...new Set(aAllLeaves.map((x) => effJenis(x.v, x.aAnc)).filter(Boolean))].sort().map((s) => [s, s]) },
+        ]}
+        vSort={{ sValue: sSort, onChange: setSort, aOptions: aSORTS.map(([k, s]) => [k, t(s)]) }}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          sLabel={t('viewAs')}
+          sValue={sView}
+          onChange={setView}
+          aOptions={bPhone ? [['cards', t('viewCards')], ['table', t('viewTable')]] : [['tree', t('viewTree')], ['cards', t('viewCards')], ['table', t('viewTable')]]}
+        />
+        {sView === 'tree' && !bPhone && !bFilter && (
+          <>
+            <button type="button" className="btn btn-sm" onClick={() => setOpen(new Set(aFlat.map((n) => n.ItemId)))}>⊞ {t('expandAll')}</button>
+            <button type="button" className="btn btn-sm" onClick={() => setOpen(new Set())}>⊟ {t('collapseAll')}</button>
+          </>
+        )}
+        {vData.CanEdit && vData.Status !== 'CANCELLED' && (
+          <>
+            <button type="button" className="btn btn-sm" disabled={!aFlat.length} onClick={() => setSheet({ type: 'link', node: null })}>{t('linkOld')}</button>
+          </>
+        )}
+        <span className="ml-auto flex flex-wrap gap-2">
+          <button type="button" className="btn btn-sm" disabled={!aFlat.length} onClick={exportXlsx}>⇩ {t('exportExcel')}</button>
+          {vData.CanEdit && vData.Status !== 'CANCELLED' && (
+            <>
+              <button type="button" className="btn btn-sm" onClick={() => setSheet({ type: 'import' })}>⇧ {t('importExcel')}</button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setSheet({ type: 'add', vNew: { kind: 'POS', parentId: null } })}>
+                + {t('addPos')}
+              </button>
+            </>
+          )}
+        </span>
+      </div>
+
+      {(() => {
+        const vH = {
+          onAdd: (v) => setSheet(v.Kind === 'GROUP' ? { type: 'add', vNew: { kind: 'ITEM', parentId: v.ItemId } } : { type: 'addChild', node: v }),
+          onEdit: (v) => setSheet({ type: 'edit', node: v }),
+          onPay: openPay,
+          onLink: (v) => setSheet({ type: 'link', node: v }),
+          onMatch: matchKids,
+          onChanged: load,
+        }
+        if (sView === 'table') return <ItemTable vData={vData} aShaped={aShaped} vF={vF} bPhone={bPhone} iFocus={iFocus} {...vH} />
+        if (bPhone || sView === 'cards') return <ItemCards key={vData.GoalId} bWide={!bPhone} aFocusIds={aFocusIds} vData={vData} aNodes={aShaped} vF={vF} {...vH} />
+        return <ItemTree vData={vData} aNodes={aShaped} aFocusIds={aFocusIds} vOpen={vOpen} bForceOpen={bFilter} toggle={toggle} {...vH} />
+      })()}
+      <p className="text-xs text-muted">{t('budgetColumnsHint')}</p>
+
+      {vSheet?.type === 'add' && <ItemForm vData={vData} vNew={vSheet.vNew} aFlat={aFlat} onClose={() => setSheet(null)} onSaved={done} />}
+      {vSheet?.type === 'edit' && <ItemForm vData={vData} vNode={vSheet.node} aFlat={aFlat} onClose={() => setSheet(null)} onSaved={done} />}
+      {vSheet?.type === 'addChild' && (
+        <ChildKindSheet
+          vNode={vSheet.node}
+          onPick={(sKind) => setSheet({ type: 'add', vNew: { kind: sKind, parentId: vSheet.node.ItemId } })}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {vSheet?.type === 'import' && <ImportSheet vData={vData} onClose={() => setSheet(null)} onDone={done} />}
+      {vSheet?.type === 'link' && (
+        <LinkSheet vData={vData} aFlat={aFlat} iTarget={vSheet.node?.ItemId} onClose={() => setSheet(null)} onSaved={done} />
+      )}
+      {vSheet?.type === 'pay' && vOptions && (
+        <Sheet sTitle={`${t('recordPayment')} · ${vSheet.node.Name}`} onClose={() => setSheet(null)} sWidth="sm:max-w-xl" bStatic>
+          <TransactionForm
+            vOptions={vOptions}
+            vPreset={{ goalId: vData.GoalId, itemId: vSheet.node.ItemId, markDone: vSheet.node.Kind === 'ITEM', amount: Math.round(Math.max(0, vSheet.node.PerPerson?.find((p) => p.UserId === vData.People.find((x) => x.IsMe)?.UserId)?.Remaining ?? vSheet.node.Remaining)) || '', note: vSheet.node.Name }}
+            onSaved={done}
+            onCancel={() => setSheet(null)}
+          />
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+function ChildKindSheet({ vNode, onPick, onClose }) {
+  return (
+    <Sheet sTitle={`${t('addInto')} ${vNode.Name}`} onClose={onClose} sWidth="sm:max-w-sm">
+      <div className="space-y-2">
+        <button type="button" className="btn w-full justify-start" onClick={() => onPick('ITEM')}>
+          {t('kindItem')} <span className="ml-2 text-xs text-muted">{t('kindItemHint')}</span>
+        </button>
+        <button type="button" className="btn w-full justify-start" onClick={() => onPick('GROUP')}>
+          {t('kindGroup')} <span className="ml-2 text-xs text-muted">{t('kindGroupHint')}</span>
+        </button>
+      </div>
+    </Sheet>
+  )
+}

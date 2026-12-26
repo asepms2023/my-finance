@@ -17,6 +17,7 @@ import TransactionSection from './TransactionSection.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
@@ -45,10 +46,10 @@ function Breakdown({ aRows }) {
 
 export default function TransactionsPage() {
   const [vParams] = useSearchParams()
-  const [sOwner, setOwner] = useState('me')
-  const [sPeriod, setPeriod] = useState(vParams.get('period') || '') // dari link Period Closing
+  const [sOwner, setOwner] = useSticky('txn.owner', vParams.get('owner') || 'me', Boolean(vParams.get('owner'))) // dari link goal
+  const [sPeriod, setPeriod] = useSticky('txn.period', vParams.get('period') || '', Boolean(vParams.get('period'))) // dari link Period Closing
   const [sType, setType] = useState(vParams.get('type') || '')
-  const [bVoid, setVoid] = useState(false)
+  const [bVoid, setVoid] = useSticky('txn.void', false)
   const [vData, setData] = useState(null)
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
@@ -74,7 +75,7 @@ export default function TransactionsPage() {
   }, [sOwner, sPeriod, sType, bVoid])
 
   useEffect(load, [load])
-  useFocusTarget(Boolean(vData) && (bRecurring || vParams.get('splits') === '1'))
+  useFocusTarget(Boolean(vData) && (bRecurring || vParams.get('splits') === '1' || (vParams.get('focus') || '').startsWith('txn-')))
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData || !vOptions) return <p className="text-sm text-muted">{t('loading')}</p>

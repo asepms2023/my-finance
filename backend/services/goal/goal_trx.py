@@ -53,12 +53,11 @@ def _essential_names(pDb) -> list:
 def _ef_suggest(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
     """Saran target goal Dana Darurat: N bulan × (rata-rata belanja rutin + cicilan) - milik saya & berdua."""
     from services.advisor.advisor_service import ef_monthly, ef_months  # hindari import melingkar
-    from services.budget.plan_metrics import average_surplus
 
     nMonths = ef_months(pDb)
 
     def monthly(u):
-        return ef_monthly(pDb, u["IUSERID"], average_surplus(pDb, u["IUSERID"], sCur)["AvgRoutine"])
+        return ef_monthly(pDb, u["IUSERID"])  # dasar: kebutuhan pokok + cicilan (ef_basis), tanpa rata-rata surplus
 
     def rup(d):
         return d.quantize(to_dec("1")) if d is not None else None
@@ -135,6 +134,11 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
                              "Mine": vWAll[iW]["IUSERID"] == iMe, "Amount": out(dAmt)})
         return aOut
 
+    from services.goal.goal_items import item_budget_totals
+    vItemTot = item_budget_totals(pDb, [g["IGOALID"] for g in aGoals])
+    for g in aGoals:
+        if g["IGOALID"] in vItemTot:
+            g["_TARGET"] = vItemTot[g["IGOALID"]]
     aViews = [goal_view(g, vBal[g["IGOALID"]], pUser, sCur, vNames, vNet.get(g["IGOALID"], dZERO),
                         vMine.get(g["IGOALID"], dZERO), holdings(g["IGOALID"])) for g in aGoals]
 

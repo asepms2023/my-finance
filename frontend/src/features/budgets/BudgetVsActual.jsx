@@ -12,6 +12,7 @@ import { Collapsible } from '../../shared/Collapsible.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
 import { lazy, sLOCALE, t } from '../../i18n/index.js'
+import { useSticky } from '../../shared/sticky.js'
 
 const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
@@ -335,7 +336,7 @@ function GoalLine({ g }) {
 }
 
 function Body({ sOwner }) {
-  const [vRange, setRange] = useState({ sFrom: '', sTo: '' })
+  const [vRange, setRange] = useSticky('bud.bvaRange', { sFrom: '', sTo: '' })
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   useEffect(() => {

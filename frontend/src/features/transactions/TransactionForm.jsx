@@ -13,6 +13,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 import { t } from '../../i18n/index.js'
+import GoalPart, { vGOAL_EMPTY } from './GoalPart.jsx'
 
 function daysAgo(sDate) {
   const nMs = new Date(`${todayWib()}T00:00:00`) - new Date(`${sDate}T00:00:00`)
@@ -29,7 +30,8 @@ function dateNote(sDate, vCur) {
   return { sCls: 'text-link', sText: `${fmtDate(sDate, true)} · ${n === 1 ? t('yesterday') : t('nDaysAgo', { n: n })}` }
 }
 
-export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onSavedAnother, onCancel }) {
+// vPreset (dari goal): { goalId, itemId, amount, note } -> bagian 'Untuk goal' langsung terisi
+export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate, sDefaultType = 'EXPENSE', onSaved, onSavedAnother, onCancel }) {
   const toast = useToast()
   const [vForm, setForm] = useState(() =>
     vItem
@@ -48,12 +50,21 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           date: sDefaultDate || todayWib(),
           walletId: '',
           categoryId: '',
-          amount: '',
-          note: '',
+          amount: vPreset?.amount ? String(vPreset.amount) : '',
+          note: vPreset?.note || '',
           oneOff: false,
           refCategoryId: '',
         },
   )
+  const [vGoal, setGoal] = useState(() =>
+    vItem?.GoalItemId
+      ? { ...vGOAL_EMPTY, on: true, itemId: String(vItem.GoalItemId), goalId: String(vItem.GoalId || '') }
+      : vPreset
+        ? { ...vGOAL_EMPTY, on: true, goalId: String(vPreset.goalId), itemId: String(vPreset.itemId || ''), markDone: Boolean(vPreset.markDone) }
+        : vGOAL_EMPTY,
+  )
+  const bFromGoal = vForm.type === 'EXPENSE' && vGoal.on && vGoal.from === 'GOAL' && !vItem
+  const bSplit = vForm.type === 'EXPENSE' && vGoal.on && vGoal.from === 'MONTHLY' && vGoal.splitOn && !vItem
   const [bBusy, setBusy] = useState(false)
   const [nRound, setRound] = useState(0) // naik setiap "Save & add another" -> kolom Amount fokus lagi
   const [nCount, setCount] = useState(0)
@@ -73,20 +84,35 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
     sMainId: vForm.walletId,
     nTotal: Number(vForm.amount || 0),
     nRelease: vItem && vItem.Type === 'EXPENSE' && String(vItem.WalletId) === vForm.walletId ? Number(vItem.Amount) : 0,
-    bEnabled: vForm.type === 'EXPENSE',
+    bEnabled: vForm.type === 'EXPENSE' && !bFromGoal,
     bAllowParts: !vItem,
   })
   const vNote = dateNote(vForm.date, vOptions.CurrentPeriod)
   const bAnother = !vItem && Boolean(onSavedAnother)
-  const bReady = Boolean(vForm.walletId && vForm.categoryId && Number(vForm.amount) > 0)
+  const bGoalOk = !(vForm.type === 'EXPENSE' && vGoal.on) || Boolean(vGoal.itemId && (!bFromGoal || vGoal.holdWalletId))
+  const bReady = Boolean((bFromGoal || vForm.walletId) && vForm.categoryId && Number(vForm.amount) > 0 && bGoalOk)
+  const nItemId = vForm.type === 'EXPENSE' && vGoal.on && vGoal.itemId ? Number(vGoal.itemId) : vItem?.GoalItemId ? 0 : null
 
   async function submit(e, bKeepOpen = false) {
     e?.preventDefault()
     setBusy(true)
     try {
-      const vData = await apiFetch(vItem ? `/transactions/${vItem.TransId}` : '/transactions', {
+      const vData = bFromGoal
+        ? await apiFetch(`/goals/${vGoal.goalId}/withdraw`, {
+            sMethod: 'POST',
+            vBody: { walletId: Number(vGoal.holdWalletId), mode: 'SPENT', categoryId: Number(vForm.categoryId), amount: vForm.amount,
+                     date: vForm.date, note: vForm.note, goalItemId: nItemId },
+          })
+        : bSplit
+          ? await apiFetch('/splits', {
+              sMethod: 'POST',
+              vBody: { date: vForm.date, total: vForm.amount, myShare: String(Math.round((Number(vForm.amount) * vGoal.myPct) / 100)),
+                       categoryId: Number(vForm.categoryId), walletId: Number(vForm.walletId), mode: 'ONEPAYS', note: vForm.note, goalItemId: nItemId },
+            })
+          : await apiFetch(vItem ? `/transactions/${vItem.TransId}` : '/transactions', {
         sMethod: vItem ? 'PUT' : 'POST',
         vBody: {
+          goalItemId: nItemId,
           type: vForm.type,
           date: vForm.date,
           walletId: Number(vForm.walletId) || null,
@@ -98,12 +124,16 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           parts: vForm.type === 'EXPENSE' ? vCover.aPayload : [],
         },
       })
+      if (!vItem && vForm.type === 'EXPENSE' && vGoal.on && vGoal.itemId && vGoal.markDone) {
+        await apiFetch(`/goals/items/${vGoal.itemId}/status`, { sMethod: 'POST', vBody: { status: 'DONE' } }).catch(() => {})
+      }
       toast.success(vItem ? t('transactionUpdated') : t('savedV1', { v1: fmtDate(vForm.date) }))
       vData.Warnings?.forEach((s) => toast.info(s))
       if (bKeepOpen) {
         // tanggal & jenis tetap; dompet ikut dikosongkan agar dipilih ulang
         setForm((v) => ({ ...v, walletId: '', categoryId: '', amount: '', note: '', oneOff: false }))
         vCover.reset()
+        setGoal((g) => ({ ...g, splitOn: false }))
         setRound((n) => n + 1)
         setCount((n) => n + 1)
         setBusy(false)
@@ -148,7 +178,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
 
       <div className="grid gap-3 sm:grid-cols-2">
         <CategorySelect aCategories={aCats} sValue={vForm.categoryId} onChange={set('categoryId')} />
-        <label className="block">
+        {!bFromGoal && <label className="block">
           <span className="text-sm font-medium text-body">{t('wallet')}</span>
           <select
             value={vForm.walletId}
@@ -164,10 +194,10 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
               </option>
             ))}
           </select>
-        </label>
+        </label>}
       </div>
 
-      {vCover.node}
+      {!bFromGoal && vCover.node}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -193,6 +223,18 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       )}
 
       {vForm.type === 'EXPENSE' && (
+        <GoalPart vVal={vGoal} onChange={setGoal} bEdit={Boolean(vItem)} nAmount={Number(vForm.amount || 0)} sPartner={vOptions.PartnerName} onAmount={set('amount')}
+            onPrefill={({ categoryId, bOneOff }) =>
+              setForm((f) => ({
+                ...f,
+                categoryId: f.categoryId || (categoryId && aCats.some((c) => c.CategoryId === categoryId) ? String(categoryId) : ''),
+                oneOff: f.type === 'EXPENSE' && bOneOff ? true : f.oneOff,
+              }))
+            }
+          />
+      )}
+
+      {vForm.type === 'EXPENSE' && !bFromGoal && (
         <label className="flex items-start gap-2 text-sm text-body">
           <input
             type="checkbox"
@@ -210,7 +252,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
       )}
 
       <div className="flex flex-wrap gap-2">
-        {vCover.bOk && (
+        {(vCover.bOk || bFromGoal) && (
           <button
             type="submit"
             disabled={bBusy || !bReady}
@@ -219,7 +261,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
             {bBusy ? t('saving') : t('save')}
           </button>
         )}
-        {vCover.bOk && bAnother && (
+        {(vCover.bOk || bFromGoal) && bAnother && (
           <button
             type="button"
             disabled={bBusy || !bReady}

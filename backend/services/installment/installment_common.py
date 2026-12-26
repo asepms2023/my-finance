@@ -82,13 +82,22 @@ def debt_typical(pDb, pUserId: int, pPeriod: str) -> Decimal:
 
 
 def debt_plan(pDb, pUserId: int, pPeriod: str) -> Decimal:
+    from core.reqcache import cached
+    return cached(("debt_plan", pUserId, pPeriod), lambda: _debt_plan(pDb, pUserId, pPeriod))
+
+
+def _debt_plan(pDb, pUserId: int, pPeriod: str) -> Decimal:
     """Formula D (revisi): rencana kewajiban per periode.
     - Tagihan berjatuh tempo di periode ini: nominal (Confirm, atau estimasi + buffer ADJUSTMENT)
       dikurangi bagian yang sudah dibayar lebih awal
     - Ditambah pembayaran lebih awal yang dilakukan di periode ini (untuk tagihan periode mana pun)"""
+    from core.reqcache import cached
     dBuf = to_dec(prd.get_global_config(pDb).get("NBUFFERPCT"))
     dTotal = dZERO
-    for v in pDb[sCOL_S].find({"IUSERID": pUserId, "VPERIODCD": pPeriod, "VSTATUS": "ACTIVE"}):
+    # satu query per orang per request (bukan per periode): jadwal aktif & bayar-lebih-awal, disaring di sini
+    aS = cached(("debt_scheds", pUserId), lambda: list(pDb[sCOL_S].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE"})))
+    aP = cached(("debt_early", pUserId), lambda: list(pDb[sCOL_P].find({"IUSERID": pUserId, "VSTATUS": "VALID", "BEARLY": "Y"})))
+    for v in (x for x in aS if x.get("VPERIODCD") == pPeriod):
         if v.get("VCONFSTAT") == "CONFIRMED":
             dEst = to_dec(v["MCONFAMT"])
         elif v.get("VMODE") == "ADJUSTMENT":
@@ -96,7 +105,7 @@ def debt_plan(pDb, pUserId: int, pPeriod: str) -> Decimal:
         else:
             dEst = to_dec(v["MBASEAMT"])
         dTotal += max(dZERO, dEst - to_dec(v.get("MEARLYPAID")))
-    for p in pDb[sCOL_P].find({"IUSERID": pUserId, "VPERIODCD": pPeriod, "VSTATUS": "VALID", "BEARLY": "Y"}):
+    for p in (x for x in aP if x.get("VPERIODCD") == pPeriod):
         dTotal += to_dec(p["MPAYAMT"])
     return dTotal.quantize(Decimal("0.01"))
 
