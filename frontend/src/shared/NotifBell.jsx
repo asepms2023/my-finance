@@ -4,12 +4,16 @@
 //   aplikasi kembali dilihat. Isi daftar dimuat saat lonceng dibuka; teks ikut bahasa tampilan.
 // - Laptop: panel di bawah lonceng. HP: lembar dari bawah.
 // - Ketuk notifikasi: ditandai dibaca lalu membuka halaman terkait. Notifikasi disimpan 14 hari.
+// - Filter Semua / Belum dibaca / Sudah dibaca; 3 baris per halaman, Show more/less ±3, ‹ › (standar daftar).
+// - Ikon ⚙ membuka Settings › Notifikasi.
 // =========================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
 import Icon from './Icon.jsx'
 import Sheet from './Sheet.jsx'
+import { usePaged } from './Collapsible.jsx'
+import { useSticky } from './sticky.js'
 import { sLOCALE, t } from '../i18n/index.js'
 
 const nCOUNT_GAP = 60000
@@ -32,49 +36,73 @@ function withNonce(sPath) {
 }
 
 function NotifList({ vData, onOpen, onAll, bBusy }) {
+  const [sFilter, setFilter] = useSticky('notif:filter', 'ALL')
+  const aAll = vData?.Items ?? []
+  const nUnread = aAll.filter((x) => !x.Read).length
+  const aShow = sFilter === 'UNREAD' ? aAll.filter((x) => !x.Read) : sFilter === 'READ' ? aAll.filter((x) => x.Read) : aAll
+  const { aPage, footer } = usePaged(aShow, 3, sFilter, { sKey: 'notif-bell', bSizes: false })
   if (!vData) return <p className="p-4 text-sm text-muted">{t('loading')}</p>
+  const aF = [
+    ['ALL', t('notifAll'), aAll.length],
+    ['UNREAD', t('notifUnread'), nUnread],
+    ['READ', t('notifRead'), aAll.length - nUnread],
+  ]
   return (
-    <div className="flex max-h-[70vh] flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 text-xs">
-        <span className="flex-1 text-muted">
-          {vData.Unread ? t('notifUnreadN', { n: vData.Unread }) : t('notifAllRead')}
-        </span>
-        {vData.Unread > 0 && (
-          <button type="button" onClick={onAll} disabled={bBusy} className="font-semibold text-link hover:underline">
+    <div className="flex max-h-[75vh] flex-col">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2.5 text-xs">
+        {aF.map(([k, sLabel, n]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setFilter(k)}
+            aria-pressed={sFilter === k}
+            className={`rounded-full border px-2.5 py-1 ${sFilter === k ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-muted hover:bg-sunken'}`}
+          >
+            {sLabel} <b className="font-semibold">{n}</b>
+          </button>
+        ))}
+        {nUnread > 0 && (
+          <button type="button" onClick={onAll} disabled={bBusy} className="ml-auto font-semibold text-link hover:underline">
             {t('notifMarkAll')}
           </button>
         )}
       </div>
-      {vData.Items.length === 0 ? (
-        <p className="p-4 text-sm text-muted">{t('notifEmpty', { n: vData.KeepDays })}</p>
+      {aShow.length === 0 ? (
+        <p className="p-4 text-sm text-muted">{aAll.length ? t('notifNoneInFilter') : t('notifEmpty', { n: vData.KeepDays })}</p>
       ) : (
-        <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-          {vData.Items.map((x) => (
-            <li key={x.Id}>
-              <button
-                type="button"
-                onClick={() => onOpen(x)}
-                className={`block w-full border-l-[3px] px-4 py-2.5 text-left text-sm hover:bg-sunken ${vSEV[x.Sev] ?? vSEV.info} ${
-                  x.Read ? 'opacity-70' : 'bg-accent-soft/40'
-                }`}
-              >
-                <span className="flex items-start gap-2">
-                  <span className={`min-w-0 flex-1 ${x.Read ? 'font-medium text-body' : 'font-semibold text-heading'}`}>{x.Title}</span>
-                  {!x.Read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-danger" aria-label={t('notifUnread')} />}
-                </span>
-                <span className="mt-0.5 block text-body">{x.Text}</span>
-                <span className="mt-1 block text-[11px] text-faint">{when(x.Created)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <ul className="divide-y divide-line">
+            {aPage.map((x) => (
+              <li key={x.Id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(x)}
+                  className={`block w-full border-l-[3px] px-4 py-2.5 text-left text-sm hover:bg-sunken ${vSEV[x.Sev] ?? vSEV.info} ${
+                    x.Read ? 'opacity-70' : 'bg-accent-soft/40'
+                  }`}
+                >
+                  <span className="flex items-start gap-2">
+                    <span className={`min-w-0 flex-1 ${x.Read ? 'font-medium text-body' : 'font-semibold text-heading'}`}>{x.Title}</span>
+                    {!x.Read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-danger" aria-label={t('notifUnread')} />}
+                  </span>
+                  <span className="mt-0.5 block text-body">{x.Text}</span>
+                  <span className="mt-1 block text-[11px] text-faint">{when(x.Created)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {footer && <div className="px-4 pb-2">{footer}</div>}
+        </div>
       )}
-      <div className="border-t border-line px-4 py-2.5 text-xs">
-        <Link to="/settings?open=notif" onClick={() => onOpen(null)} className="text-link hover:underline">
-          {t('notifSettingsLink')}
-        </Link>
-      </div>
     </div>
+  )
+}
+
+function SettingsLink({ onGo }) {
+  return (
+    <Link to="/settings?open=notif" onClick={onGo} className="icon-btn" title={t('notifSettings')} aria-label={t('notifSettings')}>
+      <Icon sName="settings" />
+    </Link>
   )
 }
 
@@ -182,12 +210,18 @@ export default function NotifBell() {
       </button>
       {bOpen && bDesk && (
         <div className="absolute top-full right-0 z-40 mt-2 w-[380px] overflow-hidden rounded-2xl border border-line bg-panel shadow-xl">
-          <p className="border-b border-line px-4 py-3 text-sm font-bold text-heading">{t('notifications')}</p>
+          <div className="flex items-center gap-2 border-b border-line py-1.5 pr-2 pl-4">
+            <p className="flex-1 text-sm font-bold text-heading">{t('notifications')}</p>
+            <SettingsLink onGo={() => setOpen(false)} />
+          </div>
           {vList}
         </div>
       )}
       {bOpen && !bDesk && (
         <Sheet sTitle={t('notifications')} onClose={() => setOpen(false)}>
+          <div className="-mt-12 mb-3 mr-11 flex justify-end">
+            <SettingsLink onGo={() => setOpen(false)} />
+          </div>
           <div className="-mx-5 -mb-2">{vList}</div>
         </Sheet>
       )}

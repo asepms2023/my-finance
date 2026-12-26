@@ -1,6 +1,6 @@
 # =========================
 # ENDPOINT NOTIFIKASI (/api/notify) - untuk user yang login
-#   GET  /inbox   : isi lonceng (40 terbaru, 14 hari) + jumlah belum dibaca; teks ikut bahasa tampilan
+#   GET  /inbox   : isi lonceng (maks 200, 14 hari) + jumlah belum dibaca; teks ikut bahasa tampilan
 #   GET  /count   : jumlah belum dibaca (untuk tanda di lonceng)
 #   POST /read    : tandai dibaca ({ids: [..]} atau {all: true})
 #   GET  /prefs   : saklar per jenis (aplikasi & email) + saklar utama email
@@ -28,9 +28,14 @@ class ReadIn(BaseModel):
     all: bool = False
 
 
+class SlotIn(BaseModel):
+    app: bool = False
+    email: bool = False
+
+
 class KindIn(BaseModel):
-    app: bool
-    email: bool
+    on: bool = True
+    slots: dict[str, SlotIn] = Field(default_factory=dict, max_length=10)
 
 
 class PrefsIn(BaseModel):
@@ -71,7 +76,8 @@ def get_prefs(vUser: dict = Depends(get_current_user)):
 @router.put("/prefs")
 def put_prefs(vBody: PrefsIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: nk.save(get_db(), vUser, vBody.email,
-                                {k: {"app": v.app, "email": v.email} for k, v in vBody.kinds.items()}),
+                                {k: {"on": v.on, "slots": {s: {"app": c.app, "email": c.email} for s, c in v.slots.items()}}
+                                 for k, v in vBody.kinds.items()}),
                 "Notification settings saved")
 
 

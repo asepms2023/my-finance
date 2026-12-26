@@ -136,7 +136,7 @@ def send_now(pDb, pUser: dict, pDoc: dict | None) -> bool:
 
 def notify_now(pDb, pUser: dict, sKind: str, sCode: str, pParams: dict, sPath: str | None, sKey: str) -> dict | None:
     """Notifikasi kejadian (bukan terjadwal) + email langsung bila emailnya aktif."""
-    vDoc = ns.emit(pDb, pUser["IUSERID"], sKind, sCode, pParams, sPath, [sKey])
+    vDoc = ns.emit(pDb, pUser["IUSERID"], sKind, sCode, pParams, sPath, [("NOW", sKey)])
     send_now(pDb, pUser, vDoc)
     return vDoc
 
@@ -145,7 +145,7 @@ def _pending(pDb, pUser: dict) -> list[dict]:
     vPref = nk.prefs(pDb, pUser["IUSERID"])
     aDocs = list(pDb[ns.sCOL].find({"IUSERID": pUser["IUSERID"], "VEMLST": "PENDING",
                                     "DCREATED": {"$gte": now_utc() - timedelta(days=ns.nKEEP_DAYS)}}).sort("DCREATED", 1))
-    aOff = [d for d in aDocs if not (vPref.get(d["VKIND"]) or {}).get("Email")]
+    aOff = [d for d in aDocs if not nk.channels(vPref, d["VKIND"], d.get("ASLOTS") or ["NOW"])[1]]
     if aOff:  # email jenis ini dimatikan setelah notifikasi dibuat
         pDb[ns.sCOL].update_many({"INOTIFID": {"$in": [d["INOTIFID"] for d in aOff]}}, {"$set": {"VEMLST": "NONE"}})
     return [d for d in aDocs if d not in aOff]

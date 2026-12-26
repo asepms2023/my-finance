@@ -51,7 +51,8 @@ export const aSIZES = [3, 5, 10, 50, 100]
 
 // Jumlah baris, "Show more", dan halaman diingat selama aplikasi terbuka (kunci: halaman + posisi + sResetKey);
 // direset saat sResetKey berubah (pindah periode / filter) atau jumlah data berubah setelah dimuat.
-export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false, nStartAt = 0, sKey } = {}) {
+// bSizes=false: tanpa pilihan 3/5/10/50/100 (mis. panel sempit); Show more/less tetap menambah/mengurangi nSize baris
+export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false, nStartAt = 0, sKey, bSizes = true } = {}) {
   const aAll = aItems || []
   const sAuto = useAutoKey(`paged|${sKey || ''}`)
   const sStore = `paged:${sAuto}`
@@ -99,7 +100,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
             {t('showLess')}
           </button>
         )}
-        <div className="flex items-center gap-1 text-muted" role="group" aria-label={t('rowsPerPage')}>
+        {bSizes && <div className="flex items-center gap-1 text-muted" role="group" aria-label={t('rowsPerPage')}>
           <span>{t('rows2')}</span>
           {aSIZES.map((n) => (
             <button
@@ -112,7 +113,7 @@ export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false,
               {n}
             </button>
           ))}
-        </div>
+        </div>}
         <div className="ml-auto flex items-center gap-1 text-muted">
           <button type="button" onClick={() => go(nCur - 1)} disabled={nCur === 0} aria-label={t('previous')} className="btn btn-sm">
             ‹

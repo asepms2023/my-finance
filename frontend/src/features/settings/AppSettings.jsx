@@ -17,7 +17,6 @@ import { Collapsible } from '../../shared/Collapsible.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { sLOCALE, t } from '../../i18n/index.js'
 
-const aDAY_CHOICES = [7, 5, 3, 2, 1, 0]
 
 function SaveBar({ bBusy }) {
   return (
@@ -54,13 +53,12 @@ function GlobalForm({ vGlobal, onSaved }) {
   const [nStartDay, setStartDay] = useState(vGlobal.StartDay)
   const [nBuffer, setBuffer] = useState(vGlobal.BufferPct)
   const [bPenalty, setPenalty] = useState(vGlobal.Penalty)
-  const [aDays, setDays] = useState(vGlobal.NotifDays)
+  const aDays = vGlobal.NotifDays // pengingat jatuh tempo kini diatur per orang di Notifikasi; nilai lama tetap dikirim
   const [nAutoClose, setAutoClose] = useState(vGlobal.AutoCloseDays || 3)
   const [nEF, setEF] = useState(vGlobal.EFMonths || 6)
   const [bUseHist, setUseHist] = useState(vGlobal.UseHistory !== false)
   const vSaver = useSaver(onSaved, t('sharedSettingsSaved'))
 
-  const toggleDay = (n) => setDays((a) => (a.includes(n) ? a.filter((x) => x !== n) : [...a, n]))
 
   return (
     <form
@@ -120,26 +118,6 @@ function GlobalForm({ vGlobal, onSaved }) {
         <input type="checkbox" checked={bPenalty} onChange={(e) => setPenalty(e.target.checked)} className="h-4 w-4" />
         {t('carryLastPeriodSOverspendingInto')}
       </label>
-      <div>
-        <span className="text-sm font-medium text-body">{t('dueDateEmailRemindersDaysBefore')}</span>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {aDAY_CHOICES.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => toggleDay(n)}
-              className={`rounded-full border px-3 py-1 text-sm ${
-                aDays.includes(n) ? 'border-accent bg-accent text-white' : 'border-line-strong text-muted'
-              }`}
-            >
-              {n === 0 ? t('dueDay2') : `H-${n}`}
-            </button>
-          ))}
-        </div>
-        <p className="mt-1 text-xs text-muted">
-          {t('eachBillIsEmailedOncePer')}
-        </p>
-      </div>
       <div>
         <span className="text-sm font-medium text-body">{t('closeThePeriodAutomatically')}</span>
         <div className="mt-2 flex flex-wrap gap-2">

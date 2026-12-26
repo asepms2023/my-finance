@@ -23,7 +23,7 @@ from services.notify import notify_text as nt
 sCOL = "MYFFAFIN_TXNNOTIFS"
 nKEEP_DAYS = 14
 nSCAN_MINUTES = 60
-nLIST = 40
+nLIST = 200
 _vReady = {"Idx": False}
 
 
@@ -39,23 +39,28 @@ def ensure_indexes(pDb) -> None:
     _vReady["Idx"] = True
 
 
-def emit(pDb, iUserId: int, sKind: str, sCode: str, pParams: dict, sPath: str | None, pKeys: list[str],
+def emit(pDb, iUserId: int, sKind: str, sCode: str, pParams: dict, sPath: str | None, pSlots: list,
          pPrefs: dict | None = None) -> dict | None:
-    """Buat notifikasi bila kuncinya belum pernah dibuat. -> dokumen baru, atau None (sudah ada / jenis dimatikan)."""
+    """Buat notifikasi untuk slot yang kuncinya belum pernah dibuat. pSlots: [(slot, kunci)] (atau [kunci] = slot
+    NOW). Lonceng / email mengikuti pemetaan slot yang belum terkirim. -> dokumen baru, atau None."""
     ensure_indexes(pDb)
-    vPref = (pPrefs or nk.prefs(pDb, iUserId)).get(sKind) or {"App": True, "Email": False}
-    if nc.sent_keys(pDb, pKeys) >= set(pKeys):
+    aPairs = [("NOW", x) if isinstance(x, str) else tuple(x) for x in pSlots]
+    vPref = pPrefs or nk.prefs(pDb, iUserId)
+    vSent = nc.sent_keys(pDb, [k for _, k in aPairs])
+    aNew = [(s, k) for s, k in aPairs if k not in vSent]
+    if not aNew:
         return None
     dNow = now_utc()
-    for sKey in pKeys:  # tandai semua kunci (mis. H3, H1, H0 yang jatuh bersamaan) agar tidak dibuat lagi
-        if not pDb[nc.sCOL_N].find_one({"VNOTIFKEY": sKey}, {"_id": 1}):
-            pDb[nc.sCOL_N].insert_one({"INOTIFID": next_seq(pDb, "SE_LOGNOTIFS"), "VNOTIFKEY": sKey,
-                                       "IUSERID": iUserId, "DSENT": dNow})
-    if not vPref["App"] and not vPref["Email"]:
+    for _, sKey in aNew:  # tandai semua kunci (mis. H3 dan H1 yang jatuh bersamaan) agar tidak dibuat lagi
+        pDb[nc.sCOL_N].insert_one({"INOTIFID": next_seq(pDb, "SE_LOGNOTIFS"), "VNOTIFKEY": sKey,
+                                   "IUSERID": iUserId, "DSENT": dNow})
+    bApp, bEmail = nk.channels(vPref, sKind, [s for s, _ in aNew])
+    if not bApp and not bEmail:
         return None
     vDoc = {"INOTIFID": next_seq(pDb, "SE_TXNNOTIFS"), "IUSERID": iUserId, "VKIND": sKind, "VCODE": sCode,
-            "OPARAMS": pParams, "VPATH": sPath, "VKEY": pKeys[-1], "BAPP": "Y" if vPref["App"] else "N",
-            "VEMLST": "PENDING" if vPref["Email"] else "NONE", "DEMLSENT": None, "DREAD": None, "DCREATED": dNow}
+            "OPARAMS": pParams, "VPATH": sPath, "VKEY": aNew[-1][1], "ASLOTS": [s for s, _ in aNew],
+            "BAPP": "Y" if bApp else "N", "VEMLST": "PENDING" if bEmail else "NONE", "DEMLSENT": None,
+            "DREAD": None, "DCREATED": dNow}
     try:
         pDb[sCOL].insert_one(vDoc)
     except DuplicateKeyError:
@@ -73,10 +78,9 @@ def scan(pDb, pUser: dict, bForce: bool = False) -> int:
         return 0
     pDb[nk.sCOL_CFG].update_one({"IUSERID": iMe}, {"$set": {"DNOTIFSCAN": dNow}})
     vPref = nk.prefs(pDb, iMe, vCfg)
-    aOn = {k for k, v in vPref.items() if k != "_Email" and (v["App"] or v["Email"])}
     n = 0
-    for x in nc.digest(pDb, pUser, pKinds=aOn):
-        if emit(pDb, iMe, x["Kind"], x["Code"], x["Params"], x["Path"], x["Keys"], vPref):
+    for x in nc.digest(pDb, pUser, vPref):
+        if emit(pDb, iMe, x["Kind"], x["Code"], x["Params"], x["Path"], x["Slots"], vPref):
             n += 1
     return n
 
