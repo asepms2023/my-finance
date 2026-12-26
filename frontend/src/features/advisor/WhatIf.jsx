@@ -134,7 +134,7 @@ function Result({ r }) {
         })}
       </ul>
       <table className="hidden w-full text-sm sm:table">
-        <thead className="text-xs text-muted">
+        <thead className="thead-acc text-xs">
           <tr>
             <th className="py-1 text-left font-normal">#</th>
             <th className="text-left font-normal">{tr('period')}</th>

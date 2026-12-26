@@ -280,7 +280,7 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
             </div>
             <div className="max-h-[45vh] overflow-auto rounded-xl border border-line">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-sunken text-xs text-muted">
+                <thead className="thead-acc sticky top-0 text-xs">
                   <tr>
                     <th className="px-3 py-2 text-left font-semibold">{t('impColFile')}</th>
                     <th className="px-3 py-2 text-left font-semibold">{t('impColAs')}</th>
@@ -337,7 +337,7 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
             <p className="rounded-lg bg-sunken px-3 py-2 text-xs text-muted">{t(vCfg.sCheckHint)}</p>
             <div className="max-h-[48vh] overflow-auto rounded-xl border border-line">
               <table className="w-full min-w-[860px] text-xs">
-                <thead className="sticky top-0 bg-sunken text-muted">
+                <thead className="thead-acc sticky top-0">
                   <tr>
                     {vCfg.aCols.map((s, i) => (
                       <th key={s} className={`px-2 py-2 font-semibold whitespace-nowrap ${vCfg.aRight.includes(i) ? 'text-right' : 'text-left'}`}>{t(s)}</th>

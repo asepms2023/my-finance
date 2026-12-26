@@ -16,7 +16,7 @@ function Row({ sLabel, sSub, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
     <div className={`pb-2 sm:grid sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:items-center sm:gap-x-3 ${sBase}`}>
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-sm">{sLabel}</span>
+          <span className="text-sm font-semibold text-ink">{sLabel}</span>
           {sSub && <span className="block text-xs font-normal text-muted">{sSub}</span>}
         </div>
         <span className="sm:hidden">{vBtn}</span>
@@ -46,8 +46,8 @@ export default function AllocationTable({ vData }) {
 
   return (
     <section className="card p-5">
-      <div className="mb-3 flex flex-wrap items-baseline gap-2">
-        <h3 className="text-base font-semibold text-heading">{t('thisPeriodPlanVsActual')}</h3>
+      <div className="mb-3 flex flex-wrap items-baseline gap-2 border-b border-line pb-2">
+        <h3 className="card-title">{t('thisPeriodPlanVsActual')}</h3>
         <span className="ml-auto text-sm text-muted">
           {t('moneyToUse')} <b className="text-heading">{formatRp(nAvail)}</b>
           <span className="block text-right text-xs text-muted">
@@ -55,7 +55,7 @@ export default function AllocationTable({ vData }) {
           </span>
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-x-2 pb-1 text-right text-xs text-muted sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:gap-x-3">
+      <div className="thead-acc grid grid-cols-3 gap-x-2 rounded-lg px-2 py-1.5 text-right text-xs sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:gap-x-3">
         <span className="hidden sm:block" />
         <span>{t('plan')}</span>
         <span>{t('done')}</span>

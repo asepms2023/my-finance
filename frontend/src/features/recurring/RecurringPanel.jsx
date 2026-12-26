@@ -41,7 +41,7 @@ export default function RecurringPanel({ onChanged }) {
   return (
     <section className="card space-y-3 p-5">
       <div className="flex items-center gap-3">
-        <h3 className="text-base font-semibold text-heading">{tr('recurringItems')}</h3>
+        <h3 className="card-title">{tr('recurringItems')}</h3>
         {vEdit === null && vData.Options.MyWallets.length > 0 && (
           <button
             type="button"
@@ -72,7 +72,7 @@ export default function RecurringPanel({ onChanged }) {
           ) : (
             <li key={t.RecurringId} id={`recur-${t.RecurringId}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${t.Active ? '' : 'opacity-50'}`}>
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-ink">
+                <p className="font-semibold text-ink">
                   {t.Name}
                   {!t.Active && <span className="ml-2 text-xs text-muted">{tr('stopped')}</span>}
                 </p>

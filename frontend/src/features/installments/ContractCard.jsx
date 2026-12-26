@@ -88,7 +88,7 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-ink">{vC.Provider}</span>
+            <span className="text-[15px] font-bold text-ink">{vC.Provider}</span>
             <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vLIAB[vC.LiabType]}</span>
             {vC.Status !== 'ACTIVE' && (
               <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vC.Status}</span>

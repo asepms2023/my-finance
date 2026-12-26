@@ -2,10 +2,10 @@
 // DAFTAR PERSIAPAN per bulan (laptop: baris; HP: kartu)
 // Kotak centang = tandai selesai / buka lagi. Klik judul = ubah (pop-up).
 // =========================
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { fmtDate } from '../../../shared/dates.js'
 import { t } from '../../../i18n/index.js'
-import { groupByMonth, hLabel, monthName, stateOf, stateText, subBits, vSTATE } from './agendaModel.js'
+import { groupByMonth, hLabel, monthName, payLink, stateOf, stateText, subBits, vSTATE } from './agendaModel.js'
 
 export function PicChip({ a }) {
   if (!a.PicName) return <span className="text-xs text-faint">–</span>
@@ -51,11 +51,16 @@ export function DoneBox({ a, bCanEdit, onToggle }) {
 }
 
 function ItemLink({ vList, a }) {
+  const navigate = useNavigate()
   if (!a.ItemId || a.Kind === 'PAY') return null
   return (
-    <Link to={`/savings/${vList.GoalId}?focus=item-${a.ItemId}`} className="ml-1.5 text-xs whitespace-nowrap text-link hover:underline" onClick={(e) => e.stopPropagation()}>
+    <button
+      type="button"
+      className="ml-1.5 cursor-pointer text-xs whitespace-nowrap text-link hover:underline"
+      onClick={(e) => (e.stopPropagation(), navigate(payLink(vList, a)))}
+    >
       ↗ {a.ItemPath.split(' › ').pop()}
-    </Link>
+    </button>
   )
 }
 

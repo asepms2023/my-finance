@@ -17,7 +17,7 @@ function EFParts({ vS, bJoint }) {
   return (
     <span className="mt-2 block rounded-xl border border-line bg-panel p-3">
       <table className="w-full text-xs">
-        <thead className="text-muted">
+        <thead className="thead-acc">
           <tr>
             <th />
             <th className="text-right font-medium">{t('efEssential')}</th>

@@ -7,6 +7,7 @@ const aHIGHLIGHT = ['ring-2', 'ring-accent', 'ring-offset-2', 'rounded-lg']
 export default function useFocusTarget(bReady) {
   const [vParams] = useSearchParams()
   const sFocus = vParams.get('focus')
+  const sNonce = vParams.get('n') // klik tautan yang sama lagi -> sorot lagi
   useEffect(() => {
     if (!bReady || !sFocus) return undefined
     let nTries = 0
@@ -23,5 +24,5 @@ export default function useFocusTarget(bReady) {
     }
     find()
     return () => clearTimeout(iTimer)
-  }, [bReady, sFocus])
+  }, [bReady, sFocus, sNonce])
 }

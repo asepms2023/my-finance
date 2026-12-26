@@ -35,7 +35,7 @@ function DataTable({ sKey, d, sCompare }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="text-xs text-muted">
+        <thead className="thead-acc text-xs">
           <tr>
             {aHead.map((h, i) => (
               <th key={h} className={`py-1 font-normal ${i ? 'text-right' : 'text-left'}`}>
@@ -147,7 +147,7 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 px-1">
         <div className="flex-1">
-          <p className="eyebrow">{tr('analysis')}</p>
+          <p className="eyebrow-acc">{tr('analysis')}</p>
           <p className="text-xs text-muted">
             {d.Scope === 'kita' ? tr('mePartnerCombinedTransfersBetweenYou', { me: sMe, partner: sPartner }) : tr('onlyMyIncomeSpending')}
           </p>

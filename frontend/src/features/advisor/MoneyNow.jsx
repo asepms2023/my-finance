@@ -24,7 +24,7 @@ export default function MoneyNow({ m, nPlanLeft }) {
   if (!m) return null
   return (
     <section className="card p-5 text-sm">
-      <h3 className="mb-1 text-base font-semibold text-heading">{t('yourMoneyRightNow')}</h3>
+      <h3 className="card-title mb-1">{t('yourMoneyRightNow')}</h3>
       <Row sLabel={t('allYourWallets')} sHint={<Link to="/wallets" className="text-link hover:underline">{t('cashBankEWalletWallets')}</Link>} nValue={m.Wallets} />
       <Row sLabel={t('keptForSavingsGoals')} sHint={t('moneyLabelledForGoals')} nValue={m.Goals} sSign="− " />
       {Number(m.SavingsUntagged) > 0 && (

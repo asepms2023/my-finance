@@ -59,30 +59,33 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
   }
 
   return (
-    <div id={`goal-${g.GoalId}`} className={`rounded-xl border border-line p-4 ${g.Status !== 'ACTIVE' ? 'opacity-60' : ''}`}>
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-ink">{g.Name}</span>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.Scope === 'JOINT' ? 'bg-info-soft text-link' : 'bg-sunken text-muted'}`}>
-              {g.Scope === 'JOINT' ? t('joint') : t('personalOwner', { owner: g.Owner })}
-            </span>
-            {g.Emergency && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">{t('emergencyFund3')}</span>}
-            {g.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{g.Status}</span>}
-          </div>
-          <p className="text-xs text-muted">
-            {g.HasItems ? `${t('totalBudget')} ${formatRp(g.Target)} · ${t('targetStart')} ${formatRp(g.TargetStart)}` : `${t('target')} ${formatRp(g.Target)}`}
-            {g.Deadline && t('byDeadlineMonthsleftMonthV3Left', { deadline: g.Deadline, monthsLeft: g.MonthsLeft, v3: pl(g.MonthsLeft) })}
-            {g.Scope === 'JOINT' && ` · ${g.Shares.map((s) => `${s.Name} ${s.Pct}%`).join(' / ')}`}
-          </p>
+    <div id={`goal-${g.GoalId}`} className={`overflow-hidden rounded-2xl border border-line bg-panel ${g.Status !== 'ACTIVE' ? 'opacity-60' : ''}`}>
+      {/* kepala kartu: warna aksen (ikut tema) */}
+      <div className="px-4 py-3 text-white" style={{ background: 'linear-gradient(135deg, color-mix(in oklab, var(--c-accent) 85%, black), var(--c-accent) 60%, color-mix(in oklab, var(--c-accent) 75%, white))' }}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
+            {g.Scope === 'JOINT' ? t('joint') : t('personalOwner', { owner: g.Owner })}
+          </span>
+          {g.Emergency && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">{t('emergencyFund3')}</span>}
+          {g.Status !== 'ACTIVE' && <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-muted">{g.Status}</span>}
+          {g.EventDate && <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">{t('eventDay')} {fmtDate(g.EventDate)}</span>}
         </div>
-        <div className="text-right">
-          <p className="font-bold text-heading">{formatRp(g.Balance)}</p>
-          <p className="text-xs text-muted">{g.Pct}%</p>
+        <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-3">
+          <span className="min-w-0 text-base font-bold sm:text-lg">{g.Name}</span>
+          <span className="text-right">
+            <span className="block text-base font-bold tabular-nums sm:text-lg">{formatRp(g.Balance)}</span>
+            <span className="block text-[11px] opacity-85">{t('savedPctOf', { pct: g.Pct, target: formatRp(g.Target) })}</span>
+          </span>
         </div>
       </div>
+      <div className="p-4 pt-3">
+      <p className="text-xs text-muted">
+        {g.HasItems ? `${t('totalBudget')} ${formatRp(g.Target)} · ${t('targetStart')} ${formatRp(g.TargetStart)}` : `${t('target')} ${formatRp(g.Target)}`}
+        {g.Deadline && t('byDeadlineMonthsleftMonthV3Left', { deadline: g.Deadline, monthsLeft: g.MonthsLeft, v3: pl(g.MonthsLeft) })}
+        {g.Scope === 'JOINT' && ` · ${g.Shares.map((s) => `${s.Name} ${s.Pct}%`).join(' / ')}`}
+      </p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-sunken">
-        <div className="h-full bg-success" style={{ width: `${g.Pct}%` }} />
+        <div className="h-full bg-accent" style={{ width: `${g.Pct}%` }} />
       </div>
       {g.NeedPerMonth !== null && g.Status === 'ACTIVE' && (
         <p className="mt-1 text-xs text-muted">
@@ -185,6 +188,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
           ))}
         </ul>
       )}
+      </div>
     </div>
   )
 }

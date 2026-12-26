@@ -34,7 +34,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            {bShowProvider && <span className="font-medium text-ink">{v.Provider}</span>}
+            {bShowProvider && <span className="font-semibold text-ink">{v.Provider}</span>}
             <span className="text-sm text-muted">
               {v.Payoff ? t('payoff') : `${v.Seq}/${v.Tenor}`}
             </span>

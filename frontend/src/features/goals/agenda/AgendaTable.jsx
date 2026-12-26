@@ -11,9 +11,9 @@ export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-panel">
       <table className="w-full min-w-[900px] text-sm">
-        <thead className="bg-sunken text-xs text-muted">
+        <thead className="thead-acc text-xs">
           <tr>
-            <th className="sticky left-0 z-[2] bg-sunken px-3 py-2 text-left font-semibold" style={{ minWidth: 240 }}>{t('agTitle')}</th>
+            <th className="sticky left-0 z-[2] bg-accent-soft px-3 py-2 text-left font-bold" style={{ minWidth: 240 }}>{t('agTitle')}</th>
             <th className={sTH}>{t('agTarget')}</th>
             <th className={sTH}>{t('agStart')}</th>
             <th className={sTH}>H-</th>

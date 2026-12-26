@@ -145,7 +145,7 @@ function SplitRow({ v, vOptions, onDone }) {
   return (
     <li id={`split-${v.SplitId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-medium text-ink">{v.Category}</span>
+        <span className="font-semibold text-ink">{v.Category}</span>
         <span className={`rounded-full px-2 py-0.5 text-xs ${vSTATE_CLS[v.State] || ''}`}>{stateLabel(v)}</span>
         <span className="ml-auto font-semibold text-ink">{formatRp(v.Total)}</span>
       </div>

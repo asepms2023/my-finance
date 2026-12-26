@@ -17,7 +17,7 @@ function Step({ n, sTitle, sState, children }) {
     <section className="card p-5">
       <div className="mb-3 flex items-center gap-2">
         <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${sCls}`}>{sState === 'ok' ? <Icon sName="check" className="h-3.5 w-3.5" /> : n}</span>
-        <h3 className="font-semibold text-heading">{sTitle}</h3>
+        <h3 className="card-title">{sTitle}</h3>
       </div>
       {children}
     </section>
@@ -88,7 +88,7 @@ function Summary({ aRows, bSaved }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs sm:text-sm">
-        <thead>
+        <thead className="thead-acc">
           <tr className="text-left text-xs text-muted">
             <th className="py-1 font-medium">{t('atPeriodEndRp')}</th>
             {aRows.map((r) => (

@@ -21,6 +21,28 @@
   .eyebrow {
     @apply text-xs font-semibold tracking-wider text-muted uppercase;
   }
+  /* Judul kartu: teks aksen tebal + garis kiri aksen (ikut warna aksen & tema) */
+  .card-title {
+    @apply text-[15px] leading-snug font-bold text-link sm:text-base;
+    border-left: 4px solid var(--c-accent);
+    padding-left: 0.625rem;
+  }
+  /* Judul bagian kecil (Overview: Recent activity, Our money, ...) */
+  .eyebrow-acc {
+    @apply text-xs font-bold tracking-wider text-link uppercase;
+  }
+  /* Kepala kartu buka-tutup: pita aksen tipis */
+  .card-head {
+    @apply bg-accent-soft;
+    border-bottom: 1px solid color-mix(in oklab, var(--c-accent) 22%, transparent);
+  }
+  /* Judul kolom tabel (thead / baris judul kolom) */
+  .thead-acc {
+    @apply bg-accent-soft font-bold text-link;
+  }
+  .thead-acc th {
+    @apply font-bold;
+  }
   /* Tombol: .btn (garis) + varian warna; .btn-sm untuk baris tabel / kartu kecil */
   .btn {
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-panel px-4 py-2 text-sm font-semibold text-ink transition hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;

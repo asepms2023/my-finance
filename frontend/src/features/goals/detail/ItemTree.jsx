@@ -8,9 +8,9 @@ import { Fragment } from 'react'
 import { formatRp } from '../../../shared/money.js'
 import { useSticky } from '../../../shared/sticky.js'
 import { sLOCALE, t } from '../../../i18n/index.js'
-import { NextTermNote, TermsBox } from './Terms.jsx'
+import { NextTermNote } from './Terms.jsx'
+import { DetailSections, NextDue } from './ItemDetail.jsx'
 import { whoLabel, whoTone } from './budgetModel.js'
-import PaymentList from './PaymentList.jsx'
 
 const nSTEP = 3
 const nIND = 22 // jarak indentasi per tingkat
@@ -51,7 +51,7 @@ export function Diff({ n, bShort }) {
 }
 
 // Keterangan di bawah nama (dipakai Pohon & Kartu)
-export function NodeNotes({ v, bShowEst = true }) {
+export function NodeNotes({ v, bShowEst = true, bLite = false, bNoAgenda = false }) {
   const bKids = v.Children.length > 0
   const aBits = []
   if (bKids) aBits.push(`${v.Done}/${v.Leaves} ${t('itemsDone')}`)
@@ -71,8 +71,8 @@ export function NodeNotes({ v, bShowEst = true }) {
       {v.NeedDeal && <span className="ml-1 text-warning">⚠ {t('needDealPrice')}</span>}
       {v.Kind === 'GROUP' && !bKids && <span className="ml-1 text-warning">⚠ {t('emptyGroupHint')}</span>}
       {v.BudgetMissing && <span className="ml-1 rounded-full bg-warning-soft px-1.5 font-semibold text-warning">{t('budgetMissing')}</span>}
-      <NextTermNote v={v} />
-      {v.Agendas?.length > 0 && (
+      {!bLite && <NextTermNote v={v} />}
+      {!bLite && !bNoAgenda && v.Agendas?.length > 0 && (
         <span className="block">
           {t('agOnItem')}{' '}
           {v.Agendas.map((a, i) => (
@@ -196,11 +196,12 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
     const bOpen = bForceOpen || vOpen.has(v.ItemId)
     const nPad = 12 + nLevel * nIND
     const bCancel = v.Status === 'CANCELLED'
-    const bToggle = bKids || v.Payments.length > 0 || v.PerPerson?.length > 0 || v.Terms?.length > 0
+    const bToggle = bKids || v.Payments.length > 0 || v.PerPerson?.length > 0 || v.Terms?.length > 0 || v.Agendas?.length > 0
+    const sName = nLevel === 0 ? 'text-[15px] font-extrabold' : nLevel === 1 ? 'text-[14px] font-bold' : 'text-[13.5px] font-semibold'
     return (
       <Fragment key={v.ItemId}>
-        <tr id={`item-${v.ItemId}`} className={`border-t border-line align-top ${nLevel === 0 ? 'bg-sunken/40' : ''} ${bCancel ? 'opacity-50' : ''}`}>
-          <td className="relative py-2 pr-2" style={{ paddingLeft: nPad }}>
+        <tr id={`item-${v.ItemId}`} className={`border-t border-line align-top ${nLevel === 0 ? 'bg-accent-soft/50' : ''} ${bCancel ? 'opacity-50' : ''}`}>
+          <td className="relative py-2.5 pr-2" style={{ paddingLeft: nPad }}>
             <Guides aGuide={aGuide} nLevel={nLevel} bLast={bLast} bOpenKids={bOpen && bKids} />
             <div className="flex items-start gap-1">
               <button
@@ -212,11 +213,11 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
                 {bOpen ? '▾' : '▸'}
               </button>
               <div className="min-w-0 flex-1">
-                <span className={`${nLevel === 0 ? 'font-semibold' : 'font-medium'} text-ink ${bCancel ? 'line-through' : ''}`}>{v.Name}</span>
+                <span className={`${sName} leading-snug text-ink ${bCancel ? 'line-through' : ''}`}>{v.Name}</span>
                 {v.Kind === 'GROUP' && <span className="ml-1.5 rounded border border-line px-1 text-[10.5px] text-muted">{t('kindGroupTag')}</span>}
-                <NodeNotes v={v} />
+                <NodeNotes v={v} bNoAgenda />
                 {bCanEdit && (
-                  <div className="mt-0.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs">
+                  <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs">
                     {v.Kind !== 'ITEM' && (
                       <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => onAdd(v)}>
                         + {v.Kind === 'POS' ? t('addGroupOrItem') : t('addItem')}
@@ -241,12 +242,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
                   </div>
                 )}
                 <KidsOverNote v={v} bCanEdit={bCanEdit} onMatch={onMatch} />
-                {bOpen && <PerPersonBox v={v} />}
-                {bOpen && v.Payments.length > 0 && (
-                  <div className="mt-1.5">
-                    <PaymentList aPays={v.Payments} bCanEdit={vData.CanEdit} onChanged={onChanged} sKey={`g${vData.GoalId}i${v.ItemId}`} />
-                  </div>
-                )}
+                {bOpen && bKids && <PerPersonBox v={v} />}
               </div>
             </div>
           </td>
@@ -266,10 +262,19 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
             <PayBadge s={v.PayStatus} bNoProof={v.NoProof} />
           </td>
         </tr>
-        {bOpen && v.Terms?.length > 0 && (
+        {bOpen && !bKids && (v.PerPerson?.length > 1 || v.Terms?.length > 0 || v.Payments.length > 0 || v.Agendas?.length > 0) && (
           <tr>
-            <td colSpan={99} className="relative pr-3 pb-2" style={{ paddingLeft: nPad + 20 }}>
-              <TermsBox v={v} bCanEdit={bCanEdit} onPay={onPay} onEditTerms={onTerms} />
+            <td colSpan={99} className="pr-3 pb-3" style={{ paddingLeft: nPad + 20 }}>
+              <div className="max-w-4xl overflow-hidden rounded-xl border border-line bg-panel">
+                {v.NextTerm && (
+                  <div className="p-3">
+                    <NextDue v={v} bCanEdit={bCanEdit} onPay={onPay} />
+                  </div>
+                )}
+                <div className="grid md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r md:[&>*:nth-child(odd)]:border-line">
+                  <DetailSections v={v} vData={vData} bCanEdit={bCanEdit} bWide onPay={onPay} onTerms={onTerms} onChanged={onChanged} sPrefix="tree" />
+                </div>
+              </div>
             </td>
           </tr>
         )}
@@ -282,7 +287,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-panel">
       <table className="w-full min-w-[880px] text-sm">
-        <thead className="bg-sunken text-xs text-muted">
+        <thead className="thead-acc text-xs">
           <tr>
             <th className="px-3 py-2 text-left font-semibold whitespace-nowrap" style={{ width: '42%', minWidth: 300 }}>{t('posGroupItem')}</th>
             {bJoint && <th className={`${sTH} text-left`}>{t('colWho')}</th>}

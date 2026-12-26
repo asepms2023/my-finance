@@ -114,7 +114,7 @@ export default function ClosingPage() {
 
       <div className={`min-w-0 space-y-4 transition-opacity ${bBusy ? 'opacity-60' : ''}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-heading">{s.Label}</h2>
+          <h2 className="card-title">{s.Label}</h2>
           <span className="text-sm text-muted">
             {fmtDate(s.Start)} – {fmtDate(s.End)}
           </span>

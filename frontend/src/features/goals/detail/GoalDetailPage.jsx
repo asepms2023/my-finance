@@ -130,6 +130,7 @@ export default function GoalDetailPage() {
   const [vParams] = useSearchParams()
   const sFocusP = vParams.get('focus') || ''
   const iFocus = sFocusP.startsWith('item-') ? Number(sFocusP.slice(5)) : 0
+  const sNonce = vParams.get('n') || ''
   const aFocusIds = useMemo(() => {
     const find = (a, anc) => {
       for (const n of a) {
@@ -146,8 +147,13 @@ export default function GoalDetailPage() {
     setTab('budget')
     setF(vF0)
     setOpenArr((o) => [...new Set([...o, ...aFocusIds.slice(0, -1)])])
-  }, [aFocusIds.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aFocusIds.join(','), sNonce]) // eslint-disable-line react-hooks/exhaustive-deps
   useFocusTarget(Boolean(vData) && aFocusIds.length > 0)
+  // dari kartu: ?tab=prep -> buka tab Persiapan
+  const sTabP = vParams.get('tab')
+  useEffect(() => {
+    if (sTabP === 'prep') setTab('prep')
+  }, [sTabP, sNonce]) // eslint-disable-line react-hooks/exhaustive-deps
   const aShaped = useMemo(() => (vData ? shapeTree(vData, vData.Items, vF, sSort) : []), [vData, vF, sSort])
   const aAllLeaves = useMemo(() => (vData ? leaves(vData.Items) : []), [vData])
   const bFilter = isFiltering(vF)
@@ -205,14 +211,15 @@ export default function GoalDetailPage() {
         <EventLine vData={vData} onEdit={() => setSheet({ type: 'event' })} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 border-b border-line">
+      {/* tab menempel di atas saat digulir */}
+      <div className="sticky -top-4 z-30 -mx-4 flex flex-wrap items-center gap-1 border-b border-line bg-page/95 px-4 pt-1 backdrop-blur lg:-top-7 lg:-mx-7 lg:px-7">
         {[['budget', t('tabBudget')], ...(bPrep ? [['prep', t('tabPrep')]] : [])].map(([k, s]) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
             aria-pressed={sShowTab === k}
-            className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm font-semibold ${sShowTab === k ? 'border-accent text-link' : 'border-transparent text-muted hover:text-body'}`}
+            className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm font-bold ${sShowTab === k ? 'border-accent text-link' : 'border-transparent text-muted hover:text-body'}`}
           >
             {s}
             {k === 'prep' && nLate > 0 && <span className="ml-1.5 rounded-full bg-danger-soft px-1.5 text-[11px] text-danger" title={t('agLateCount', { n: nLate })}>{nLate}</span>}

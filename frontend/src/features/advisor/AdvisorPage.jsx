@@ -62,7 +62,7 @@ function TimelineTable({ aRows }) {
       </ul>
       <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
-          <thead className="text-xs text-muted">
+          <thead className="thead-acc text-xs">
             <tr>
               <th className="py-1 text-left font-normal">{t('period')}</th>
               <th className="text-right font-normal">{t('savings')}</th>

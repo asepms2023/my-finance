@@ -76,7 +76,8 @@ export function summarize(aItems, sToday) {
   }
 }
 
-export const payLink = (vList, a) => `/savings/${vList.GoalId}?focus=item-${a.ItemId}`
+// n = penanda klik, supaya tautan ke item yang sama tetap berpindah tab & menyorot lagi
+export const payLink = (vList, a) => `/savings/${vList.GoalId}?focus=item-${a.ItemId}&n=${Date.now()}`
 
 export function groupByMonth(aItems) {
   const vG = new Map()

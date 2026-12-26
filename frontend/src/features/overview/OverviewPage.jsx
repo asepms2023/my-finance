@@ -22,8 +22,8 @@ function Section({ sTitle, aside, children, className = '' }) {
   return (
     <section className={`card card-pad ${className}`}>
       {(sTitle || aside) && (
-        <div className="mb-3 flex items-center gap-3">
-          <p className="eyebrow flex-1">{sTitle}</p>
+        <div className="mb-3 flex items-center gap-3 border-b border-line pb-2">
+          <p className="eyebrow-acc flex-1">{sTitle}</p>
           {aside}
         </div>
       )}

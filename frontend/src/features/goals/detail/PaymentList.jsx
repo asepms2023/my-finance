@@ -25,7 +25,7 @@ function voidPath(p) {
   return `/transactions/${p.Id}/void`
 }
 
-export default function PaymentList({ aPays, bCanEdit, onChanged, sKey }) {
+export default function PaymentList({ aPays, bCanEdit, onChanged, sKey, bOpenList = false }) {
   const toast = useToast()
   const [bOpen, setOpen] = useSticky(sKey ? `pays:${sKey}` : '', false)
   const [vAsk, setAsk] = useState(null)
@@ -45,10 +45,12 @@ export default function PaymentList({ aPays, bCanEdit, onChanged, sKey }) {
 
   return (
     <div className="text-xs text-muted">
-      <button type="button" className="cursor-pointer font-semibold text-body" onClick={() => setOpen(!bOpen)}>
-        {bOpen ? '▾' : '▸'} {t('paymentsN', { n: aPays.length })}
-      </button>
-      {bOpen && (
+      {!bOpenList && (
+        <button type="button" className="cursor-pointer font-semibold text-body" onClick={() => setOpen(!bOpen)}>
+          {bOpen ? '▾' : '▸'} {t('paymentsN', { n: aPays.length })}
+        </button>
+      )}
+      {(bOpen || bOpenList) && (
         <ul className="mt-1 space-y-1">
           {aPays.map((p) => (
             <li key={`${p.Kind}${p.Id}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

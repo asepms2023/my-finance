@@ -52,7 +52,7 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
         {aMine.map((r) => (
           <div key={r.WalletId} className="grid grid-cols-1 items-center gap-2 p-3 sm:grid-cols-[1fr_10rem_12rem]">
             <div>
-              <p className="font-medium text-ink">
+              <p className="font-semibold text-ink">
                 {r.Wallet} <span className="text-xs font-normal text-faint">{r.Type.toLowerCase()}</span>
               </p>
               <p className="text-xs text-muted">

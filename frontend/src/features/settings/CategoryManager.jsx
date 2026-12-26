@@ -99,7 +99,7 @@ function ManageSheet({ vData, setData, onClose }) {
 
       <div className="mt-3 overflow-hidden rounded-xl border border-line">
         <table className="w-full text-sm">
-          <thead className="bg-sunken text-left text-xs text-muted">
+          <thead className="thead-acc text-left text-xs">
             <tr>
               <th className="px-3 py-2 font-semibold">{t('category')}</th>
               {aCols.map(([k, , sT, sB]) => (
@@ -153,7 +153,7 @@ function Row({ r, aCols, bBusy, flag, blocked, call }) {
           </form>
         ) : (
           <>
-            <span className="font-medium text-ink">{r.Name}</span>
+            <span className="font-semibold text-ink">{r.Name}</span>
             <span className="block text-xs text-muted">
               <span className="sm:hidden">{r.Used} {t('transactionS')} · </span>
               {!r.Active && `${t('inactive')} · `}

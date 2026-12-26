@@ -77,15 +77,16 @@ export function TermsBox({ v, bCanEdit, onPay, onEditTerms, bCompact }) {
 }
 
 const newRow = (sName, sMode, sVal, sDue) => ({ name: sName, mode: sMode, value: sVal, due: sDue })
-const toRows = (v) =>
+// jadwal baru: pelunasan default = Hari-H (bisa diubah)
+const toRows = (v, sEvent) =>
   v.Terms?.length
     ? v.Terms.map((x) => newRow(x.Name, x.Mode === 'REST' ? 'RP' : x.Mode, x.Mode === 'REST' ? '' : String(x.Value ?? ''), x.Due))
-    : [newRow('DP', 'PCT', '30', ''), newRow(t('termRestName'), 'RP', '', '')]
+    : [newRow('DP', 'PCT', '30', ''), newRow(t('termRestName'), 'RP', '', sEvent || '')]
 
 export function TermsForm({ v, vData, onClose, onSaved }) {
   const toast = useToast()
   const nBase = v.Deal ?? v.Budget
-  const [aRows, setRows] = useState(() => toRows(v))
+  const [aRows, setRows] = useState(() => toRows(v, vData.EventDate))
   const [bBusy, setBusy] = useState(false)
   const set = (i, k, x) => setRows((a) => a.map((r, j) => (j === i ? { ...r, [k]: x } : r)))
   const amountOf = (r) => (r.mode === 'PCT' ? Math.round((nBase * (Number(String(r.value).replace(',', '.')) || 0)) / 100) : Number(r.value) || 0)
@@ -113,7 +114,13 @@ export function TermsForm({ v, vData, onClose, onSaved }) {
       setBusy(false)
     }
   }
-  const bOk = aRows.every((r) => r.name.trim() && r.due) && aRows.slice(0, -1).every((r) => Number(String(r.value).replace(',', '.')) > 0)
+  // alasan tombol Simpan belum aktif (ditampilkan, bukan diam saja)
+  const aMissing = [
+    ...(aRows.some((r) => !r.name.trim()) ? [t('termMissName')] : []),
+    ...(aRows.some((r, i) => i < aRows.length - 1 && !(Number(String(r.value).replace(',', '.')) > 0)) ? [t('termMissAmount')] : []),
+    ...(aRows.some((r) => !r.due) ? [t('termMissDue', { names: aRows.filter((r) => !r.due).map((r, i) => r.name.trim() || `#${i + 1}`).join(', ') })] : []),
+  ]
+  const bOk = aMissing.length === 0
 
   const sGrid = 'sm:grid sm:grid-cols-[24px_minmax(0,1.2fr)_92px_minmax(0,1.1fr)_160px_28px] sm:items-start sm:gap-3'
   return (
@@ -189,7 +196,7 @@ export function TermsForm({ v, vData, onClose, onSaved }) {
                   </div>
                   <label className="block">
                     <span className="mb-1 block text-xs text-muted sm:hidden">{t('termDue')}</span>
-                    <input type="date" className="input w-full" value={r.due} onChange={(e) => set(i, 'due', e.target.value)} aria-label={t('termDue')} />
+                    <input type="date" className={`input w-full ${!r.due ? '!border-warning' : ''}`} value={r.due} onChange={(e) => set(i, 'due', e.target.value)} aria-label={t('termDue')} />
                   </label>
                   <span className="hidden sm:block sm:pt-2">
                     {!bLast && aRows.length > 1 && (
@@ -223,6 +230,7 @@ export function TermsForm({ v, vData, onClose, onSaved }) {
         </div>
         <p className="text-xs text-muted">{t('termsHint')}</p>
 
+        {aMissing.length > 0 && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('termMissing')} {aMissing.join(' · ')}</p>}
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
           {v.Terms?.length > 0 && (
             <button type="button" className="btn text-danger" disabled={bBusy} onClick={() => save([])}>{t('termsClear')}</button>

@@ -195,10 +195,10 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
       </div>
       <div className="overflow-x-auto rounded-xl border border-line bg-panel">
         <table className={`w-full text-sm ${bPhone ? 'min-w-[620px]' : 'min-w-[1240px]'}`}>
-          <thead className="bg-sunken text-xs text-muted">
+          <thead className="thead-acc text-xs">
             {bPhone ? (
               <tr>
-                <Th k="sPos" sLabel={t('kindPos')} className={`${vFZ.pos} !bg-sunken`} />
+                <Th k="sPos" sLabel={t('kindPos')} className={`${vFZ.pos} !bg-accent-soft`} />
                 <Th k="sItem" sLabel={t('colItemGroup')} />
                 <Th k="sJenis" sLabel={t('colJenis')} />
                 {bJoint && <Th k="sWho" sLabel={t('colWho')} />}
@@ -210,10 +210,10 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
               </tr>
             ) : (
               <tr>
-                <Th k="sPos" sLabel={t('kindPos')} className={`${vFZ.pos} !bg-sunken`} />
-                <Th k="sGroup" sLabel={t('kindGroup')} className={`${vFZ.grp} !bg-sunken`} />
-                <Th k="sJenis" sLabel={t('colJenis')} className={`${vFZ.jen} !bg-sunken`} />
-                <Th k="sItem" sLabel={t('kindItem')} className={`${vFZ.itm} !bg-sunken`} />
+                <Th k="sPos" sLabel={t('kindPos')} className={`${vFZ.pos} !bg-accent-soft`} />
+                <Th k="sGroup" sLabel={t('kindGroup')} className={`${vFZ.grp} !bg-accent-soft`} />
+                <Th k="sJenis" sLabel={t('colJenis')} className={`${vFZ.jen} !bg-accent-soft`} />
+                <Th k="sItem" sLabel={t('kindItem')} className={`${vFZ.itm} !bg-accent-soft`} />
                 {bJoint && <Th k="sWho" sLabel={t('colWho')} />}
                 <Th k="Budget" sLabel={t('itemBudget')} bRight />
                 <Th k="Estimate" sLabel={t('itemEstimate')} bRight />
@@ -254,9 +254,9 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
               ) : (
                 <tr>
                   <td className={`px-2 py-2 ${vFZ.pos} !bg-sunken`}>{t('totalRowsN', { n: aRows.length })}</td>
-                  <td className={`${vFZ.grp} !bg-sunken`} />
-                  <td className={`${vFZ.jen} !bg-sunken`} />
-                  <td className={`${vFZ.itm} !bg-sunken`} />
+                  <td className={`${vFZ.grp} !bg-accent-soft`} />
+                  <td className={`${vFZ.jen} !bg-accent-soft`} />
+                  <td className={`${vFZ.itm} !bg-accent-soft`} />
                   {bJoint && <td />}
                   <td className={sNUM}>{formatRp(sum('Budget'))}</td>
                   <td className={sNUM}>{formatRp(sum('Estimate'))}</td>

@@ -200,7 +200,7 @@ export default function TransfersPage() {
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-ink">
+                    <span className="font-semibold text-ink">
                       {v.From} → {v.To}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>{v.Type}</span>

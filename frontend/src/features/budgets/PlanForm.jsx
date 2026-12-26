@@ -141,7 +141,7 @@ export default function PlanForm({ vData, onSaved }) {
 
   return (
     <form onSubmit={submit} noValidate className="card space-y-4 p-5">
-      <h3 className="text-base font-semibold text-heading">{t('planFor')} {vData.PeriodInfo.Label}</h3>
+      <h3 className="card-title">{t('planFor')} {vData.PeriodInfo.Label}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <MoneyInput sLabel={t('expectedIncome')} sValue={sIncome} onChange={setIncome} disabled={!bEdit} sHint={vINCOME_FROM[p.IncomeFrom]} />

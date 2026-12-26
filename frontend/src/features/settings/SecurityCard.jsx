@@ -113,7 +113,7 @@ export default function SecurityCard() {
             {/* laptop: tabel */}
             <div className="mt-3 hidden overflow-hidden rounded-xl border border-line sm:block">
               <table className="w-full text-sm">
-                <thead className="bg-sunken text-left text-xs text-muted">
+                <thead className="thead-acc text-left text-xs">
                   <tr>
                     <th className="px-3 py-2 font-semibold">{t('device')}</th>
                     <th className="px-3 py-2 font-semibold">{t('lastUsed')}</th>

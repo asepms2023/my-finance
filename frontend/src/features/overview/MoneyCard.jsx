@@ -129,7 +129,7 @@ function EmergencyBox({ sTitle, v, sBar = 'bg-accent' }) {
 export default function MoneyCard({ m, vEF, vEFKita }) {
   return (
     <section className="card card-pad">
-      <p className="eyebrow">
+      <p className="eyebrow-acc border-b border-line pb-2">
         {t('ourMoney')} <span className="font-normal tracking-normal normal-case">{t('todayVsAMonthAgo')}</span>
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">

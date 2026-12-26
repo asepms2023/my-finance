@@ -104,7 +104,7 @@ export default function TransactionSection({ vData, vOptions, vEditing, setEditi
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`font-medium ${bIn(v) ? 'text-success' : 'text-danger'}`}>{v.Category || '-'}</span>
+              <span className={`font-semibold ${bIn(v) ? 'text-success' : 'text-danger'}`}>{v.Category || '-'}</span>
               {v.Source !== 'MANUAL' &&
                 (v.Link ? (
                   <Link

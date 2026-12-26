@@ -23,7 +23,7 @@ import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import { lazy, t } from '../../i18n/index.js'
 
-const sTH = 'px-2 py-2 text-left text-xs font-semibold tracking-wide text-muted uppercase whitespace-nowrap'
+const sTH = 'px-2 py-2 text-left text-xs font-bold tracking-wide text-link uppercase whitespace-nowrap'
 const sTD = 'px-2 py-2 align-top'
 
 // Kolom beku: lebar tetap supaya kolom ke-2 tahu posisi kirinya
@@ -36,23 +36,23 @@ const aFREEZE = lazy(() => ([
   [2, t('dateCategory')],
 ]))
 const aFRZ_CLS = [
-  'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
-  'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-panel',
+  'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft',
+  'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-accent-soft',
 ]
 const sFRZ_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 
 // Header & Total menempel (z lebih tinggi dari kolom beku; sudut kiri = keduanya)
-const sHEAD = 'sticky top-0 z-20 bg-panel shadow-[inset_0_-1px_0_var(--c-line)]'
+const sHEAD = 'sticky top-0 z-20 bg-accent-soft shadow-[inset_0_-1px_0_var(--c-line)]'
 const aHEAD_FRZ = [
-  'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
-  'sticky top-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-panel',
+  'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft',
+  'sticky top-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-accent-soft',
 ]
 const sHEAD_LINE = 'shadow-[inset_0_-1px_0_var(--c-line)]'
 const sHEAD_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),inset_0_-1px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 const sFOOT = 'sticky bottom-0 z-20 bg-panel shadow-[inset_0_2px_0_var(--c-line)]'
 const aFOOT_FRZ = [
-  'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-panel',
-  'sticky bottom-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-panel',
+  'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft',
+  'sticky bottom-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-accent-soft',
 ]
 const sFOOT_LINE = 'shadow-[inset_0_2px_0_var(--c-line)]'
 const sFOOT_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),inset_0_2px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
@@ -173,7 +173,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
       <FreezeToggle nFreeze={nFreeze} onChange={setFreeze} />
       <div className="mt-2 max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[720px] text-sm">
-          <thead>
+          <thead className="thead-acc">
             <tr>
               {aCOLUMNS.map((c, i) => (
                 <th key={c.sKey} className={`${sTH} ${c.bRight ? 'text-right' : ''} ${head(i)}`}>

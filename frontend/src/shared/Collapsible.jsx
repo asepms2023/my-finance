@@ -24,7 +24,7 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
   const sBox = bPlain ? '' : 'card'
   return (
     <section className={`${sBox} ${className}`}>
-      <div className={`flex items-center gap-2 ${bPlain ? 'py-2' : 'px-5 py-3.5'}`}>
+      <div className={`flex items-center gap-2 ${bPlain ? 'py-2' : `card-head px-5 py-3.5 ${bOpen ? 'rounded-t-2xl' : 'rounded-2xl !border-b-0'}`}`}>
         <button
           type="button"
           onClick={() => setOpen(!bOpen)}
@@ -33,13 +33,13 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
         >
           <Chevron bOpen={bOpen} />
           <span className="min-w-0">
-            <span className="block font-semibold text-heading">{sTitle}</span>
+            <span className={`block ${bPlain ? 'font-semibold text-heading' : 'text-[15px] font-bold text-link sm:text-base'}`}>{sTitle}</span>
             {sSub && <span className="block text-xs text-muted">{sSub}</span>}
           </span>
         </button>
         {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
       </div>
-      {bOpen && <div className={bPlain ? 'pb-2' : 'px-5 pb-5'}>{children}</div>}
+      {bOpen && <div className={bPlain ? 'pb-2' : 'px-5 pt-4 pb-5'}>{children}</div>}
     </section>
   )
 }

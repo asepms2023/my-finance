@@ -12,10 +12,11 @@ import { useSticky } from '../../../shared/sticky.js'
 import { t } from '../../../i18n/index.js'
 import { isFiltering, leaves, whoLabel } from './budgetModel.js'
 import { KidsOverNote, NodeNotes, PayBadge, PerPersonBox, WhoChip } from './ItemTree.jsx'
-import { TermsBox } from './Terms.jsx'
-import PaymentList from './PaymentList.jsx'
+import { DetailSections, NextDue, Sec } from './ItemDetail.jsx'
 
 const nSTEP = 3
+// kepala kartu: gradasi warna aksen (ikut tema)
+export const sHEAD_BG = 'linear-gradient(135deg, color-mix(in oklab, var(--c-accent) 85%, black), var(--c-accent) 60%, color-mix(in oklab, var(--c-accent) 75%, white))'
 
 function findPath(aNodes, iId, aAnc = []) {
   for (const v of aNodes) {
@@ -62,61 +63,76 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
   function card({ v, aAnc }) {
     const bKids = v.Children.length > 0
     const bCancel = v.Status === 'CANCELLED'
+    const sKind = [v.Kind === 'POS' ? t('kindPos') : v.Kind === 'GROUP' ? t('kindGroup') : t('kindItem'), v.Jenis].filter(Boolean).join(' · ')
+    const aKids = v.Children.filter((c) => c.Status !== 'CANCELLED')
     return (
-      <div key={v.ItemId} id={`item-${v.ItemId}`} className={`card px-3.5 py-3 ${bCancel ? 'opacity-50' : ''}`}>
+      <div key={v.ItemId} id={`item-${v.ItemId}`} className={`flex flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-card ${bCancel ? 'opacity-50' : ''}`}>
+        {/* kepala kartu warna aksen */}
         <div
           role={bKids ? 'button' : undefined}
           tabIndex={bKids ? 0 : undefined}
           onClick={() => bKids && go(v.ItemId)}
           onKeyDown={(e) => bKids && e.key === 'Enter' && go(v.ItemId)}
-          className={`flex justify-between gap-3 ${bKids ? 'cursor-pointer' : ''}`}
+          className={`px-4 py-3 text-white ${bKids ? 'cursor-pointer' : ''}`}
+          style={{ background: sHEAD_BG }}
         >
-          <div className="min-w-0">
-            {aAnc.length > 0 && <p className="truncate text-[11px] text-muted">{aAnc.map((x) => x.Name).join(' › ')}</p>}
-            <p className={`font-semibold text-ink ${bCancel ? 'line-through' : ''}`}>
-              {v.Name}
-              {v.Kind === 'GROUP' && <span className="ml-1.5 rounded border border-line px-1 text-[10.5px] font-normal text-muted">{t('kindGroupTag')}</span>}
-            </p>
-            <NodeNotes v={v} bShowEst={false} />
-            <div className="mt-1">
-              <WhoChip vData={vData} v={v} />
-            </div>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="font-bold text-heading tabular-nums">{formatRp(v.Budget)}</p>
-            {v.Estimate != null && !bKids && <p className="text-[11px] text-muted">{t('estimateShort')} {formatRp(v.Estimate)}</p>}
-            {v.Paid > 0 && <p className="text-[11px] text-muted">{t('paid')} {formatRp(v.Paid)}</p>}
-            <div className="mt-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">{sKind}</span>
+            <span className="rounded-full bg-white/95 [&>span]:block">
               <PayBadge s={v.PayStatus} bNoProof={v.NoProof} />
+            </span>
+          </div>
+          {aAnc.length > 0 && <p className="mt-1.5 truncate text-[11px] opacity-80">{aAnc.map((x) => x.Name).join(' › ')}</p>}
+          <div className="mt-1.5 flex items-end justify-between gap-3">
+            <p className={`min-w-0 text-base leading-snug font-bold sm:text-[17px] ${bCancel ? 'line-through' : ''}`}>{v.Name}</p>
+            <div className="shrink-0 text-right">
+              <p className="text-base font-bold tabular-nums sm:text-[17px]">{formatRp(v.Budget)}</p>
+              {v.Paid > 0 && <p className="text-[11px] opacity-85">{t('paid')} {formatRp(v.Paid)}</p>}
             </div>
           </div>
         </div>
-        <Bar v={v} />
-        <div className="mt-1 flex justify-between text-[11px] text-muted">
-          <span>
-            {v.Actual != null ? `${t('actual')} ${formatRp(v.Actual)}` : ''}
-          </span>
-          <span>
-            {t('remainingToPay')} <b className="text-body tabular-nums">{formatRp(v.Remaining)}</b>
-          </span>
+        {!bKids && v.NextTerm && (
+          <div className="px-4 pt-3">
+            <NextDue v={v} bCanEdit={bCanEdit} onPay={onPay} />
+          </div>
+        )}
+        <div className="px-4 py-3">
+          <div className="flex justify-between gap-2 text-xs">
+            {bKids ? (
+              <span className="font-semibold text-ink">{t('kidsDoneOf', { done: v.Done, total: v.Leaves })}</span>
+            ) : (
+              <span className="text-muted">{v.Actual != null ? `${t('actual')} ${formatRp(v.Actual)}` : v.Estimate != null ? `${t('estimateShort')} ${formatRp(v.Estimate)}` : ''}</span>
+            )}
+            <span className="text-muted">
+              {t('remainingToPay')} <b className="text-ink tabular-nums">{formatRp(v.Remaining)}</b>
+            </span>
+          </div>
+          <Bar v={v} />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <WhoChip vData={vData} v={v} />
+            <NodeNotes v={v} bShowEst={false} bLite />
+          </div>
+          <KidsOverNote v={v} bCanEdit={bCanEdit} onMatch={onMatch} />
         </div>
-        <KidsOverNote v={v} bCanEdit={bCanEdit} onMatch={onMatch} />
-        {!bKids && (
-          <div className="mt-1.5">
-            <PerPersonBox v={v} bCompact />
-          </div>
+        {bKids ? (
+          <Sec sKey={`goal.${vData.GoalId}.sec.card.${v.ItemId}.kids`} sTitle={t('secKids', { n: aKids.length })}>
+            <div className="space-y-1 text-xs">
+              {aKids.slice(0, 3).map((c) => (
+                <div key={c.ItemId} className="flex justify-between gap-2">
+                  <span className={c.PayStatus === 'Paid' ? 'text-faint' : 'text-body'}>
+                    <span className={c.PayStatus === 'Paid' ? 'text-success' : 'text-faint'}>{c.PayStatus === 'Paid' ? '✓' : '○'}</span> {c.Name}
+                  </span>
+                  <span className="text-muted tabular-nums">{formatRp(c.Budget)}</span>
+                </div>
+              ))}
+              {aKids.length > 3 && <p className="text-muted">{t('andNMore', { n: aKids.length - 3 })}</p>}
+            </div>
+          </Sec>
+        ) : (
+          <DetailSections v={v} vData={vData} bCanEdit={bCanEdit} bPhone={!bWide} bWide={bWide} onPay={onPay} onTerms={onTerms} onChanged={onChanged} sPrefix="card" />
         )}
-        {!bKids && v.Terms?.length > 0 && (
-          <div className="mt-1.5">
-            <TermsBox v={v} bCanEdit={bCanEdit} onPay={onPay} onEditTerms={onTerms} bCompact />
-          </div>
-        )}
-        {!bKids && v.Payments.length > 0 && (
-          <div className="mt-1.5">
-            <PaymentList aPays={v.Payments} bCanEdit={vData.CanEdit} onChanged={onChanged} sKey={`g${vData.GoalId}i${v.ItemId}`} />
-          </div>
-        )}
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2 text-xs">
+        <div className="mt-auto" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs">
           {bKids && (
             <button type="button" className="cursor-pointer font-semibold text-link" onClick={() => go(v.ItemId)}>
               {t('openItems', { n: v.Children.length })}

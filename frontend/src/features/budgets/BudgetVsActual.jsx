@@ -180,7 +180,7 @@ function Report({ vData }) {
   return (
     <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-line">
       <table className="w-full text-sm">
-        <thead>
+        <thead className="thead-acc">
           <tr>
             <th rowSpan={2} className={`${sTH} ${sCORNER} ${nRow1} align-bottom shadow-[inset_-1px_-1px_0_var(--c-line)]`}>
               {t('item')}

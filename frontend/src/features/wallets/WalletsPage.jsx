@@ -39,7 +39,7 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 ${vW.Status === 'ARCHIVED' ? 'opacity-60' : ''}`}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-ink">{vW.Name}</span>
+          <span className="font-semibold text-ink">{vW.Name}</span>
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vT.sCls}`}>{vT.sLabel}</span>
           {vW.Status === 'ARCHIVED' && (
             <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('archived')}</span>
