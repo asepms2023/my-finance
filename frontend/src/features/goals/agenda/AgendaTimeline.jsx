@@ -45,13 +45,16 @@ function DoneInfo({ a }) {
   )
 }
 
-export default function AgendaTimeline({ vList, aItems, onOpen, bPhone = false }) {
+export default function AgendaTimeline({ vList, aItems, onOpen, bPhone = false, sFocus = '' }) {
   const nTITLE = bPhone ? 130 : 280
   const [sZoom, setZoom] = useSticky(`agenda.${vList.GoalId}.zoom`, 'month')
   const [sMode, setMode] = useSticky(`agenda.${vList.GoalId}.tlMode`, 'summary')
   const [vClosed, setClosed] = useSticky(`agenda.${vList.GoalId}.tlClosed.${sMode}`, {})
   const vRoot = useMemo(() => buildTree(aItems, sMode), [aItems, sMode])
   const aRows = useMemo(() => flatten(vRoot, vClosed), [vRoot, vClosed])
+  useEffect(() => {
+    if (sFocus) setClosed({}) // dibuka dari tautan: semua kelompok dibuka supaya agenda yang dituju terlihat
+  }, [sFocus]) // eslint-disable-line react-hooks/exhaustive-deps
   const toggleGroup = (k) => setClosed((o) => ({ ...o, [k]: !o[k] }))
   const setAll = (bClose) => setClosed(bClose ? Object.fromEntries(allKeys(vRoot).map((k) => [k, true])) : {})
   const refBox = useRef(null)
@@ -169,7 +172,7 @@ export default function AgendaTimeline({ vList, aItems, onOpen, bPhone = false }
     const bDone = s === 'done'
     const sLab = `${a.Start && bBar ? `${dayMonth(a.Start)}–` : ''}${dayMonth(a.Target)}${s === 'late' ? ` · ${t('agLate').toLowerCase()}` : ''}`
     return (
-      <div key={a.Key} className="group flex cursor-pointer border-t border-line text-sm hover:bg-sunken/60" onClick={() => onOpen(a)}>
+      <div key={a.Key} id={`agenda-${a.Key}`} className="group flex cursor-pointer border-t border-line text-sm hover:bg-sunken/60" onClick={() => onOpen(a)}>
         <div className="sticky left-0 z-[5] shrink-0 bg-panel py-1.5 pr-2 group-hover:bg-sunken" style={{ width: nTITLE, paddingLeft: 10 + nLevel * nIND }} title={a.Title}>
           <span className={`${bPhone ? 'line-clamp-2' : 'block truncate'} leading-snug`}>
             {a.Kind === 'PAY' && <span className="mr-1 rounded-full bg-info-soft px-1.5 text-[10.5px] font-semibold text-link">{t('agPayTag')}</span>}

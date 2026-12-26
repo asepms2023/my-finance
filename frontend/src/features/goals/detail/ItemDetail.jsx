@@ -138,19 +138,30 @@ export function TermRows({ v, bCanEdit, onPay }) {
 
 export function AgendaChecks({ v, vData, bWide }) {
   const navigate = useNavigate()
+  // ke tab Persiapan, langsung ke baris agendanya (disorot); tanpa id -> agenda berikutnya yang belum selesai
+  const go = (a) => {
+    const vA = a || v.Agendas.find((x) => !x.Done) || v.Agendas[0]
+    navigate(`/savings/${vData.GoalId}?tab=prep${vA?.AgendaId ? `&focus=agenda-a${vA.AgendaId}` : ''}&n=${Date.now()}`)
+  }
   return (
     <div>
       <div className={`grid gap-x-4 gap-y-1 text-xs ${bWide ? 'sm:grid-cols-2' : ''}`}>
         {v.Agendas.map((a, i) => (
           <span key={i} className={a.Done ? 'text-faint' : 'text-body'}>
             <span className={a.Done ? 'text-success' : 'text-faint'}>{a.Done ? '✓' : '○'}</span>{' '}
-            <span className={a.Done ? 'line-through' : ''}>{a.Title}</span>
+            {vData.EventDate ? (
+              <button type="button" onClick={() => go(a)} className={`cursor-pointer text-left hover:text-link hover:underline ${a.Done ? 'line-through' : ''}`}>
+                {a.Title}
+              </button>
+            ) : (
+              <span className={a.Done ? 'line-through' : ''}>{a.Title}</span>
+            )}
             {!a.Done && <span className="text-muted"> · {dm(a.Target)}</span>}
           </span>
         ))}
       </div>
       {vData.EventDate && (
-        <button type="button" className="mt-1.5 cursor-pointer text-xs font-semibold text-link hover:underline" onClick={() => navigate(`/savings/${vData.GoalId}?tab=prep&n=${Date.now()}`)}>
+        <button type="button" className="mt-1.5 cursor-pointer text-xs font-semibold text-link hover:underline" onClick={() => go(null)}>
           {t('agSeeInPrep')} →
         </button>
       )}

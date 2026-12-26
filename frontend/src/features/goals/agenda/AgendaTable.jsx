@@ -31,7 +31,7 @@ export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
             </tr>
           )}
           {aItems.map((a) => (
-            <tr key={a.Key} className="group border-t border-line align-top hover:bg-sunken/60">
+            <tr key={a.Key} id={`agenda-${a.Key}`} className="group border-t border-line align-top hover:bg-sunken/60">
               <td className="sticky left-0 z-[1] bg-panel px-3 py-2 group-hover:bg-sunken">
                 <span className="flex gap-2">
                   <DoneBox a={a} bCanEdit={vList.CanEdit} onToggle={onToggle} />

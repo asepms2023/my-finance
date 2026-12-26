@@ -506,9 +506,9 @@ def tree(pDb, pUser: dict, pGoalId: int) -> dict:
     dToday = today_wib()
     vAgenda = {}
     for a in pDb["MYFFAFIN_TXNGOALAGENDA"].find({"IGOALID": pGoalId, "IGITEMID": {"$ne": None}},
-                                                {"IGITEMID": 1, "VTITLE": 1, "DTARGET": 1, "VSTATUS": 1}):
+                                                {"IGITEMID": 1, "IAGENDAID": 1, "VTITLE": 1, "DTARGET": 1, "VSTATUS": 1}):
         vAgenda.setdefault(a["IGITEMID"], []).append(
-            {"Title": a["VTITLE"], "Target": a["DTARGET"], "Done": a["VSTATUS"] == "DONE"})
+            {"AgendaId": a.get("IAGENDAID"), "Title": a["VTITLE"], "Target": a["DTARGET"], "Done": a["VSTATUS"] == "DONE"})
 
     def own_paid_by(aPays, vEff):
         vP = {k: dZERO for k in vDefault}

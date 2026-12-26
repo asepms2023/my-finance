@@ -3,8 +3,9 @@
 // Ringkasan (agenda · terlambat · 7 hari ke depan · selesai bulan ini) + cari / filter
 // + tampilan Daftar / Timeline / Tabel (laptop & HP), diingat per perangkat.
 // =========================
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import useFocusTarget from '../../../shared/useFocusTarget.js'
 import { apiDownload, apiFetch } from '../../../shared/api.service.js'
 import FilterBar from '../../../shared/FilterBar.jsx'
 import Segmented from '../../../shared/Segmented.jsx'
@@ -85,6 +86,14 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
   let sView = vViews[sViewKey]
   const setView = (s) => (saveView(sViewKey, s), setViews((o) => ({ ...o, [sViewKey]: s })))
   const [vSheet, setSheet] = useState(null) // {type:'add'|'edit'|'import', a}
+  // dibuka dari item di Anggaran: ?focus=agenda-a<id> -> filter dikosongkan supaya barisnya terlihat, lalu disorot
+  const [vParams] = useSearchParams()
+  const sFocus = (vParams.get('focus') || '').startsWith('agenda-') ? vParams.get('focus') : ''
+  const sNonce = vParams.get('n') || ''
+  useEffect(() => {
+    if (sFocus) setF(vF0)
+  }, [sFocus, sNonce]) // eslint-disable-line react-hooks/exhaustive-deps
+  useFocusTarget(Boolean(vList) && Boolean(sFocus))
 
   // baris Bayar di periode yang dananya kurang (tab Setoran) diberi tanda "dana kurang"
   const aItems = useMemo(() => {
@@ -193,7 +202,7 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
       </div>
 
       {sView === 'timeline' ? (
-        <AgendaTimeline vList={vList} aItems={aShown} onOpen={open} bPhone={bPhone} />
+        <AgendaTimeline vList={vList} aItems={aShown} onOpen={open} bPhone={bPhone} sFocus={sFocus ? `${sFocus}|${sNonce}` : ''} />
       ) : sView === 'table' ? (
         <AgendaTable vList={{ ...vList, CanEdit: bEdit }} aItems={aShown} onOpen={open} onToggle={toggle} />
       ) : (
