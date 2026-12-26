@@ -178,7 +178,7 @@
    Tinggi kotak = tinggi layar dikurangi header, tab menempel & menu bawah HP, supaya scrollbar
    kiri-kanan (di dasar kotak) selalu terlihat tanpa harus menggulir halaman dulu.
    isolation: z-index judul/kolom beku tidak menembus header & tab halaman yang menempel.
-   Di luar @layer supaya menang atas utilitas z-* kolom beku. Kolom beku di judul (th.sticky) paling atas. */
+   Di luar @layer supaya menang atas utilitas z dan top. Kolom beku di judul (class left) paling atas. */
 .tbl-scroll {
   max-height: max(320px, calc(100dvh - 220px));
   overflow: auto;
@@ -190,15 +190,21 @@
     max-height: max(360px, calc(100dvh - 170px));
   }
 }
-.tbl-scroll thead tr:first-child th {
-  top: 0; /* baris judul kedua (mis. Budget vs Actual) memakai top-[..] sendiri */
+.tbl-scroll thead {
+  /* seluruh judul menempel sebagai satu blok: tinggi baris judul berapa pun, tidak ada celah */
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 .tbl-scroll thead th {
-  position: sticky;
-  z-index: 20;
+  position: sticky; /* tetap sticky untuk kolom beku kiri (left-*) */
+  top: auto !important;
   background-color: var(--c-accent-soft);
   box-shadow: inset 0 -1px 0 var(--c-line);
 }
-.tbl-scroll thead th.sticky {
-  z-index: 30;
+.tbl-scroll thead th {
+  z-index: 1;
+}
+.tbl-scroll thead th[class*='left-'] {
+  z-index: 3; /* kolom beku (left-*) di atas kolom judul lain saat digulir kiri-kanan */
 }

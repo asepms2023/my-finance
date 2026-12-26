@@ -1,7 +1,7 @@
 // =========================
 // TAB PERSIAPAN (goal yang punya Hari-H)
 // Ringkasan (agenda · terlambat · 7 hari ke depan · selesai bulan ini) + cari / filter
-// + tampilan Daftar / Timeline / Tabel (laptop) atau Daftar / Tabel (HP), diingat per perangkat.
+// + tampilan Daftar / Timeline / Tabel (laptop & HP), diingat per perangkat.
 // =========================
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -81,7 +81,6 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
     'myf.agendaView.desk': readView('myf.agendaView.desk', 'list'),
   }))
   let sView = vViews[sViewKey]
-  if (bPhone && sView === 'timeline') sView = 'list'
   const setView = (s) => (saveView(sViewKey, s), setViews((o) => ({ ...o, [sViewKey]: s })))
   const [vSheet, setSheet] = useState(null) // {type:'add'|'edit'|'import', a}
 
@@ -163,7 +162,7 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
           sLabel={t('viewAs')}
           sValue={sView}
           onChange={setView}
-          aOptions={bPhone ? [['list', t('agViewList')], ['table', t('viewTable')]] : [['list', t('agViewList')], ['timeline', t('agViewTimeline')], ['table', t('viewTable')]]}
+          aOptions={[['list', t('agViewList')], ['timeline', t('agViewTimeline')], ['table', t('viewTable')]]}
         />
         <span className="ml-auto flex flex-wrap gap-2">
           <button type="button" className="btn btn-sm" disabled={!aItems.length} onClick={exportXlsx}>⇩ {t('exportExcel')}</button>
@@ -176,8 +175,8 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
         </span>
       </div>
 
-      {sView === 'timeline' && !bPhone ? (
-        <AgendaTimeline vList={vList} aItems={aShown} onOpen={open} />
+      {sView === 'timeline' ? (
+        <AgendaTimeline vList={vList} aItems={aShown} onOpen={open} bPhone={bPhone} />
       ) : sView === 'table' ? (
         <AgendaTable vList={{ ...vList, CanEdit: bEdit }} aItems={aShown} onOpen={open} onToggle={toggle} />
       ) : (
