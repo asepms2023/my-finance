@@ -226,7 +226,7 @@ export default function GoalDetailPage() {
       </div>
 
       {sShowTab === 'prep' ? (
-        <PrepTab vGoal={vData} vList={vAgenda} aFlat={aFlat} bPhone={bPhone} onReload={loadAgenda} />
+        <PrepTab vGoal={vData} vList={vAgenda} aFlat={aFlat} bPhone={bPhone} onReload={() => (loadAgenda(), load())} />
       ) : (
       <>
       <div className="flex flex-wrap gap-3">
