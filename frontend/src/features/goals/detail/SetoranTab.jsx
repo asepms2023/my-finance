@@ -109,7 +109,8 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
   const goItem = (iId) => navigate(`/savings/${vS.GoalId}?focus=item-${iId}&n=${Date.now()}`)
   const [vDraft, setDraft] = useState({}) // periode -> { amount, note } yang belum disimpan
   const [bBusy, setBusy] = useState(false)
-  const [vF, setF] = useState({ sText: '', aStatus: [] })
+  const [vF, setFRaw] = useState({ sText: '', aStatus: [] })
+  const setF = (fn) => (setFRaw(fn), setPage(0), setMore(0)) // filter berubah: kembali ke halaman pertama
   const bEdit = vS.CanEdit
   const bDirty = Object.keys(vDraft).length > 0
   const aRows = useMemo(
@@ -121,24 +122,38 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
       ),
     [vS, vF],
   )
-  const [nShow, setShow] = useState(nPAGE)
+  // 12 periode per halaman (satu tahun); Lebih banyak / Lebih sedikit ±12; Sebelumnya / Berikutnya per 12
+  const [nPage, setPage] = useState(0)
+  const [nMore, setMore] = useState(0)
   const [vOpen, setOpen] = useState({}) // periode -> rincian jatuh tempo terbuka
-  const aPage = aRows.slice(0, nShow)
+  const nPages = Math.max(1, Math.ceil(aRows.length / nPAGE))
+  const nCur = Math.min(nPage, nPages - 1)
+  const nFrom = nCur * nPAGE
+  const nTo = Math.min(aRows.length, nFrom + nPAGE + nMore)
+  const aPage = aRows.slice(nFrom, nTo)
+  const nLeft = aRows.length - nTo
+  const go = (n) => (setPage(n), setMore(0))
   const toggleDue = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   const footer =
-    aRows.length > nPAGE ? (
-      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-line pt-2 text-xs">
-        {nShow < aRows.length && (
-          <button type="button" className="font-semibold text-link hover:underline" onClick={() => setShow(nShow + nPAGE)}>
-            {t('showMoreN', { n: Math.min(nPAGE, aRows.length - nShow) })}
+    aRows.length > 0 ? (
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-2 text-xs">
+        {nLeft > 0 && (
+          <button type="button" className="font-semibold text-link hover:underline" onClick={() => setMore(nMore + nPAGE)}>
+            {t('showMoreN', { n: Math.min(nPAGE, nLeft) })}
           </button>
         )}
-        {nShow > nPAGE && (
-          <button type="button" className="font-semibold text-link hover:underline" onClick={() => setShow(Math.max(nPAGE, nShow - nPAGE))}>
+        {nMore > 0 && (
+          <button type="button" className="font-semibold text-link hover:underline" onClick={() => setMore(Math.max(0, nMore - nPAGE))}>
             {t('showLess')}
           </button>
         )}
-        <span className="ml-auto text-muted tabular-nums">1–{aPage.length} {t('of')} {aRows.length}</span>
+        <div className="ml-auto flex items-center gap-1 text-muted">
+          <button type="button" onClick={() => go(nCur - 1)} disabled={nCur === 0} aria-label={t('previous')} className="btn btn-sm">‹</button>
+          <span className="px-1 tabular-nums">
+            {nFrom + 1}–{nTo} {t('of')} {aRows.length}
+          </span>
+          <button type="button" onClick={() => go(nCur + 1)} disabled={nTo >= aRows.length} aria-label={t('next')} className="btn btn-sm">›</button>
+        </div>
       </div>
     ) : null
 
