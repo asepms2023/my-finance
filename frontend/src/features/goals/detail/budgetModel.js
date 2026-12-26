@@ -59,7 +59,7 @@ export function isFiltering(vF) {
 export function shapeTree(vData, aNodes, vF, sSort, aAnc = []) {
   const bText = Boolean(vF.sText)
   const leafOk = (v, anc, bSkipText) =>
-    inSel(vF.aStatus, v.PayStatus) &&
+    statusOk(vF.aStatus, v) &&
     inSel(vF.aWho, whoKey(vData, v)) &&
     inSel(vF.aPos, String((anc[0] || v).ItemId)) &&
     inSel(vF.aJenis, effJenis(v, anc)) &&
@@ -150,5 +150,8 @@ export function tableRows(vData, aShaped, aFull, vF) {
   return aRows
 }
 
-export const vPAY_LABEL = { None: 'payNone', Partial: 'payPartial', Paid: 'payPaid', Cancelled: 'payCancelled' }
+export const vPAY_LABEL = { None: 'payNone', Partial: 'payPartial', Paid: 'payPaid', NoProof: 'payNoProof', Cancelled: 'payCancelled' }
+// 'NoProof' = Lunas tanpa pembayaran tertaut; tetap ikut terpilih di filter 'Lunas'
+export const statusKeys = (v) => (v.NoProof ? [v.PayStatus, 'NoProof'] : [v.PayStatus])
+export const statusOk = (aSel, v) => !aSel.length || statusKeys(v).some((k) => aSel.includes(k))
 export const statusOptions = () => Object.entries(vPAY_LABEL).map(([k, s]) => [k, t(s)])

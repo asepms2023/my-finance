@@ -37,17 +37,19 @@ def _cell(v):
     return s or None
 
 
-def _header_score(aRow: list) -> int:
+def _header_score(aRow: list, fnGuess=None) -> int:
     """Seberapa mirip baris ini dengan baris judul: jumlah sel teks yang dikenali sebagai nama kolom."""
-    from services.goal.goal_import_words import guess_field  # noqa: PLC0415 (modul kecil, tanpa siklus)
+    if fnGuess is None:
+        from services.goal.goal_import_words import guess_field as fnGuess  # noqa: PLC0415, N813
     n = 0
     for v in aRow:
-        if isinstance(v, str) and len(v) <= 60 and guess_field(v):
+        if isinstance(v, str) and len(v) <= 60 and fnGuess(v):
             n += 1
     return n
 
 
-def inspect(pB64: str) -> dict:
+def inspect(pB64: str, fnGuess=None) -> dict:
+    """fnGuess: penebak nama kolom (default: kolom anggaran; Persiapan memakai penebak agenda)."""
     try:
         bData = base64.b64decode(pB64 or "", validate=False)
     except (ValueError, TypeError):
@@ -76,7 +78,7 @@ def inspect(pB64: str) -> dict:
         # baris judul: skor tertinggi di 60 baris pertama (yang lebih bawah menang kalau sama: tabel detail di bawah ringkasan)
         iHead, nBest = 0, -1
         for i, r in enumerate(aRows[:60]):
-            n = _header_score(r)
+            n = _header_score(r, fnGuess)
             if n >= 2 and n >= nBest:
                 iHead, nBest = i, n
         aSheets.append({"Name": ws.title, "HeaderRow": iHead, "Rows": aRows[: nMAX_ROWS + 60]})
@@ -84,7 +86,7 @@ def inspect(pB64: str) -> dict:
     if not aSheets:
         raise TxnError(422, "The file has no data")
     # sheet yang paling mirip tabel anggaran dipilih duluan
-    iBest = max(range(len(aSheets)), key=lambda i: _header_score(aSheets[i]["Rows"][aSheets[i]["HeaderRow"]]))
+    iBest = max(range(len(aSheets)), key=lambda i: _header_score(aSheets[i]["Rows"][aSheets[i]["HeaderRow"]], fnGuess))
     return {"Sheets": aSheets, "Suggested": iBest}
 
 

@@ -4,12 +4,13 @@
 # - JOINT: keduanya bisa mengubah, setor & tarik; porsi target per orang (ASHARES, total 100%)
 # - Saldo goal = Σ setoran (IN) − Σ penarikan (OUT), termasuk setoran awal historis
 # =========================
+from datetime import date
 from decimal import Decimal
 
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.sequence import next_seq
-from core.timeutil import now_utc, wib_date, wib_start
+from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services.period import period_service as prd
 from services.transaction.txn_common import TxnError, clean_note, partner_of
 from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
@@ -52,7 +53,21 @@ def assert_can_edit(pGoal: dict | None, pUser: dict) -> dict:
 # =========================
 # BUAT / UBAH / STATUS
 # =========================
-def _clean(pDb, pUser: dict, pIn: dict) -> dict:
+def _event_date(pIn: dict, pOld: str | None) -> str | None:
+    """Hari-H (tanggal acara, opsional) YYYY-MM-DD. Tanggal lampau hanya ditolak kalau baru diubah."""
+    sEv = str(pIn.get("eventDate") or "").strip() or None
+    if not sEv:
+        return None
+    try:
+        dEv = date.fromisoformat(sEv)
+    except ValueError:
+        raise TxnError(422, "Event date is invalid (YYYY-MM-DD)") from None
+    if sEv != pOld and dEv < today_wib():
+        raise TxnError(422, "Event date cannot be in the past")
+    return dEv.isoformat()
+
+
+def _clean(pDb, pUser: dict, pIn: dict, pOld: dict | None = None) -> dict:
     sName = " ".join(str(pIn.get("name") or "").split())
     if not 1 <= len(sName) <= 50:
         raise TxnError(422, "Goal name must be 1-50 characters")
@@ -92,7 +107,8 @@ def _clean(pDb, pUser: dict, pIn: dict) -> dict:
                    {"IUSERID": vPartner["IUSERID"], "NSHAREPCT": to_d128(Decimal(100 - nMine) / 100)}]
     return {"VGOALNM": sName, "VSCOPE": sScope, "MTARGET": to_d128(dTarget), "VDEADPRD": sDead,
             "ASHARES": aShares, "BEMERGENCY": "Y" if pIn.get("emergency") else "N",
-            "VNOTE": clean_note(pIn.get("note"))}
+            "VNOTE": clean_note(pIn.get("note")),
+            "VEVENTDT": _event_date(pIn, (pOld or {}).get("VEVENTDT"))}
 
 
 def create_goal(pDb, pUser: dict, pIn: dict) -> dict:
@@ -142,11 +158,21 @@ def update_goal(pDb, pUser: dict, pGoalId: int, pIn: dict) -> None:
     vGoal = assert_can_edit(pDb[sCOL_G].find_one({"IGOALID": pGoalId}), pUser)
     if vGoal["VSTATUS"] == "CANCELLED":
         raise TxnError(409, "This goal is cancelled. Reactivate it first.")
-    vFields = _clean(pDb, pUser, pIn)
+    vFields = _clean(pDb, pUser, pIn, vGoal)
     if vFields["VSCOPE"] != vGoal["VSCOPE"]:
         raise TxnError(409, "Scope (personal / joint) cannot be changed. Create a new goal instead.")
     pDb[sCOL_G].update_one({"IGOALID": pGoalId}, {"$set": dict(vFields, DUPDATED=now_utc())})
     write_audit(pDb, pUser["IUSERID"], "GOAL_UPDATED", "GOAL", pGoalId, {"Target": str(pIn.get("target"))})
+
+
+def set_event(pDb, pUser: dict, pGoalId: int, pEvent) -> None:
+    """Ubah Hari-H saja (dari halaman detail goal)."""
+    vGoal = assert_can_edit(pDb[sCOL_G].find_one({"IGOALID": pGoalId}), pUser)
+    if vGoal["VSTATUS"] == "CANCELLED":
+        raise TxnError(409, "This goal is cancelled. Reactivate it first.")
+    sEv = _event_date({"eventDate": pEvent}, vGoal.get("VEVENTDT"))
+    pDb[sCOL_G].update_one({"IGOALID": pGoalId}, {"$set": {"VEVENTDT": sEv, "DUPDATED": now_utc()}})
+    write_audit(pDb, pUser["IUSERID"], "GOAL_UPDATED", "GOAL", pGoalId, {"EventDate": sEv})
 
 
 def set_status(pDb, pUser: dict, pGoalId: int, pStatus: str) -> None:
@@ -184,7 +210,7 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
         "Target": out(dTarget), "Balance": out(pBal), "HasItems": pGoal.get("_TARGET") is not None,
         "TargetStart": out(pGoal["MTARGET"]),
         "Pct": float(min(Decimal(100), (pBal / dTarget * 100).quantize(Decimal("0.1")))) if dTarget > 0 else 0,
-        "Deadline": pGoal.get("VDEADPRD"), "MonthsLeft": nLeft,
+        "Deadline": pGoal.get("VDEADPRD"), "MonthsLeft": nLeft, "EventDate": pGoal.get("VEVENTDT"),
         "NeedPerMonth": out(dNeed) if dNeed is not None else None,
         "MyNeedPerMonth": out((dNeed * dMyShare).quantize(Decimal("0.01"))) if dNeed is not None else None,
         "MySharePct": int(dMyShare * 100) if pGoal["VSCOPE"] == "JOINT" else None,

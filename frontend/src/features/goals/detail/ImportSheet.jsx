@@ -37,7 +37,37 @@ const vRES = {
   SKIP: ['bg-sunken text-faint', 'impSkip'],
 }
 
-export default function ImportSheet({ vData, onClose, onDone }) {
+// Konfigurasi bawaan = import anggaran. Persiapan memberi vCfg sendiri (endpoint, field, tebakan, kolom periksa).
+const vBUDGET = {
+  sBase: 'import',
+  aFields: aFIELDS,
+  aSingle: aSINGLE,
+  guess: guessField,
+  bPos: true,
+  bSplit: true,
+  sTitle: 'impTitle',
+  aRules: ['impRule1', 'impRule2', 'impRule3'],
+  sMapHint: 'impMapHint',
+  sCheckHint: 'impCheckHint',
+  hasName: (aMap) => aMap.includes('item') || aMap.includes('group') || aMap.includes('pos'),
+  sNeedName: 'impNeedName',
+  aCols: ['impResult', 'kindPos', 'kindGroup', 'colJenis', 'kindItem', 'itemBudget', 'itemEstimate', 'itemDeal', 'impNote'],
+  aRight: [5, 6, 7],
+  cells: (r) => [
+    r.Pos || '–',
+    r.Group || '–',
+    r.Jenis || '–',
+    <span key="i" className="font-medium text-ink">
+      {r.Item || '—'}
+      {r.Links?.length > 0 && <span className="ml-1 text-link">↗{r.Links.length > 1 ? r.Links.length : ''}</span>}
+    </span>,
+    r.Budget != null ? formatRp(r.Budget) : '–',
+    r.Estimate != null ? formatRp(r.Estimate) : '–',
+    r.Deal != null ? formatRp(r.Deal) : '–',
+  ],
+}
+
+export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) {
   const toast = useToast()
   const [sStep, setStep] = useState('upload')
   const [sFile, setFile] = useState('')
@@ -51,6 +81,8 @@ export default function ImportSheet({ vData, onClose, onDone }) {
   const [bBusy, setBusy] = useState(false)
   const [sErr, setErr] = useState('')
 
+  // kunci ingatan pemetaan kolom: anggaran memakai judul kolom saja (kompatibel versi lama)
+  const mapKey = (aH) => (vCfg.sBase === 'import' ? aH : [vCfg.sBase, ...aH])
   const vSheet = vIns?.Sheets[iSheet]
   const aHead = useMemo(() => (vSheet ? vSheet.Rows[iHead].map(cellText) : []), [vSheet, iHead])
   const vPartner = vData.People.find((p) => !p.IsMe)
@@ -58,7 +90,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
   function pickHead(vS, nHead) {
     const aH = vS.Rows[nHead].map(cellText)
     setHead(nHead)
-    setMap(readMap(aH) || aH.map((h) => guessField(h) || 'ignore'))
+    setMap(readMap(mapKey(aH)) || aH.map((h) => vCfg.guess(h) || 'ignore'))
   }
   function pickSheet(i, vI = vIns) {
     setSheet(i)
@@ -92,7 +124,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
         r.onerror = bad
         r.readAsDataURL(f)
       })
-      const d = await apiFetch(`/goals/${vData.GoalId}/import/inspect`, { sMethod: 'POST', vBody: { file: sB64 } })
+      const d = await apiFetch(`/goals/${vData.GoalId}/${vCfg.sBase}/inspect`, { sMethod: 'POST', vBody: { file: sB64 } })
       setIns(d)
       pickSheet(d.Suggested, d)
       setStep('map')
@@ -109,7 +141,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
     const iSplit = aMap.indexOf('split')
     // judul kolom "Ditanggung Anti %": persennya milik pasangan
     const aTok = vPartner ? vPartner.Name.toLowerCase().replace(/\./g, '').split(/\s+/).filter((x) => x.length >= 3) : []
-    const bInvert = iSplit >= 0 && aTok.some((x) => aHead[iSplit].toLowerCase().includes(x))
+    const bInvert = vCfg.bSplit && iSplit >= 0 && aTok.some((x) => aHead[iSplit].toLowerCase().includes(x))
     return vSheet.Rows.slice(iHead + 1)
       .map((r, i) => {
         const v = { _row: iHead + i + 2, link: [] }
@@ -124,18 +156,18 @@ export default function ImportSheet({ vData, onClose, onDone }) {
         return v
       })
       .filter((v) => Object.keys(v).length > 2 || v.link.length)
-  }, [vSheet, iHead, aMap, aHead, vPartner])
+  }, [vSheet, iHead, aMap, aHead, vPartner, vCfg.bSplit])
 
   const bHasPos = aMap.includes('pos')
-  const bHasName = aMap.includes('item') || aMap.includes('group') || bHasPos
-  const aDup = aSINGLE.filter((f) => aMap.filter((x) => x === f).length > 1)
+  const bHasName = vCfg.hasName(aMap)
+  const aDup = vCfg.aSingle.filter((f) => aMap.filter((x) => x === f).length > 1)
 
   async function check() {
     setErr('')
     setBusy(true)
     try {
-      saveMap(aHead, aMap)
-      setPrev(await apiFetch(`/goals/${vData.GoalId}/import/preview`, { sMethod: 'POST', vBody: { rows: aRows, defaultPos: sPos || null } }))
+      saveMap(mapKey(aHead), aMap)
+      setPrev(await apiFetch(`/goals/${vData.GoalId}/${vCfg.sBase}/preview`, { sMethod: 'POST', vBody: { rows: aRows, defaultPos: sPos || null } }))
       setShow('ALL')
       setStep('check')
     } catch (x) {
@@ -147,7 +179,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
   async function save() {
     setBusy(true)
     try {
-      const d = await apiFetch(`/goals/${vData.GoalId}/import/apply`, { sMethod: 'POST', vBody: { rows: aRows, defaultPos: sPos || null } })
+      const d = await apiFetch(`/goals/${vData.GoalId}/${vCfg.sBase}/apply`, { sMethod: 'POST', vBody: { rows: aRows, defaultPos: sPos || null } })
       if (d.Failed.length) toast.error(t('impSavedSomeFailed', { n: d.New + d.Updated, f: d.Failed.length, rows: d.Failed.map((x) => x.Row).join(', ') }))
       else toast.success(t('impSaved', { n: d.New, u: d.Updated }))
       onDone()
@@ -158,12 +190,13 @@ export default function ImportSheet({ vData, onClose, onDone }) {
   }
 
   const why = (r) => {
-    if (r.Result === 'UPDATE') return r.Changes.map((c) => t(`impF_${c.Field}`)).join(', ')
+    if (r.Result === 'UPDATE') return r.Changes.map((c) => t(`${vCfg.sFieldPrefix || 'impF_'}${c.Field}`)).join(', ')
     if (r.Result === 'NEW' && r.Missing?.length) return t('impWillCreate', { names: r.Missing.join(', ') })
     if (!r.Why) return ''
-    if (r.Why === 'badValue') return t('impBadValue', { cols: r.Cols.map((c) => t(`impF_${c}`)).join(', ') })
+    if (r.Why === 'badValue') return t('impBadValue', { cols: r.Cols.map((c) => t(`${vCfg.sFieldPrefix || 'impF_'}${c}`)).join(', ') })
     if (r.Why === 'dupInFile') return t('impDupInFile', { row: r.First })
     if (r.Why === 'parentIsItem') return t('impParentIsItem', { name: r.Parent })
+    if (r.Why === 'noTitle') return t('impWhy_noTitle')
     return t(`impWhy_${r.Why}`)
   }
   const nSave = vPrev ? (vPrev.Count.NEW || 0) + (vPrev.Count.UPDATE || 0) : 0
@@ -172,7 +205,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
   const nStep = { upload: 0, map: 1, check: 2 }[sStep]
 
   return (
-    <Sheet sTitle={t('impTitle', { name: vData.Name })} onClose={onClose} sWidth="sm:max-w-5xl" bStatic>
+    <Sheet sTitle={t(vCfg.sTitle, { name: vData.Name })} onClose={onClose} sWidth="sm:max-w-5xl" bStatic>
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {aSteps.map((s, i) => (
@@ -200,16 +233,16 @@ export default function ImportSheet({ vData, onClose, onDone }) {
               <p className="mt-1 text-xs text-muted">{t('impPickHint')}</p>
             </label>
             <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
-              <li>{t('impRule1')}</li>
-              <li>{t('impRule2')}</li>
-              <li>{t('impRule3')}</li>
+              {vCfg.aRules.map((k) => (
+                <li key={k}>{t(k)}</li>
+              ))}
             </ul>
           </div>
         )}
 
         {sStep === 'map' && vSheet && (
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className={`grid gap-3 ${vCfg.bPos ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
               <label className="block">
                 <span className="font-medium text-body">{t('impSheet')}</span>
                 <select className="mt-1 w-full input" value={iSheet} onChange={(e) => pickSheet(Number(e.target.value))}>
@@ -232,6 +265,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
                 </select>
                 <span className="mt-1 block text-xs text-muted">{t('impHeaderHint')}</span>
               </label>
+              {vCfg.bPos && (
               <label className="block">
                 <span className="font-medium text-body">{bHasPos ? t('impPosEmpty') : t('impPosAll')}</span>
                 <input className="mt-1 w-full input" list="imp-pos" value={sPos} onChange={(e) => setPos(e.target.value)} placeholder={t('impPosPlaceholder')} maxLength={80} />
@@ -242,6 +276,7 @@ export default function ImportSheet({ vData, onClose, onDone }) {
                 </datalist>
                 <span className="mt-1 block text-xs text-muted">{bHasPos ? t('impPosEmptyHint') : t('impPosAllHint')}</span>
               </label>
+              )}
             </div>
             <div className="max-h-[45vh] overflow-auto rounded-xl border border-line">
               <table className="w-full text-sm">
@@ -262,8 +297,8 @@ export default function ImportSheet({ vData, onClose, onDone }) {
                           value={aMap[j] || 'ignore'}
                           onChange={(e) => setMap((a) => a.map((x, k) => (k === j ? e.target.value : x)))}
                         >
-                          {aFIELDS.map((f) => (
-                            <option key={f} value={f}>{t(`impF_${f}`)}</option>
+                          {vCfg.aFields.map((f) => (
+                            <option key={f} value={f}>{t(`${vCfg.sFieldPrefix || 'impF_'}${f}`)}</option>
                           ))}
                         </select>
                       </td>
@@ -275,10 +310,10 @@ export default function ImportSheet({ vData, onClose, onDone }) {
                 </tbody>
               </table>
             </div>
-            <p className="rounded-lg bg-sunken px-3 py-2 text-xs text-muted">{t('impMapHint')}</p>
-            {aDup.length > 0 && <p className="text-xs text-danger">{t('impDupField', { names: aDup.map((f) => t(`impF_${f}`)).join(', ') })}</p>}
-            {!bHasName && <p className="text-xs text-danger">{t('impNeedName')}</p>}
-            {!bHasPos && !sPos.trim() && <p className="text-xs text-warning">{t('impNeedPos')}</p>}
+            <p className="rounded-lg bg-sunken px-3 py-2 text-xs text-muted">{t(vCfg.sMapHint)}</p>
+            {aDup.length > 0 && <p className="text-xs text-danger">{t('impDupField', { names: aDup.map((f) => t(`${vCfg.sFieldPrefix || 'impF_'}${f}`)).join(', ') })}</p>}
+            {!bHasName && <p className="text-xs text-danger">{t(vCfg.sNeedName)}</p>}
+            {vCfg.bPos && !bHasPos && !sPos.trim() && <p className="text-xs text-warning">{t('impNeedPos')}</p>}
           </div>
         )}
 
@@ -299,13 +334,13 @@ export default function ImportSheet({ vData, onClose, onDone }) {
                 ) : null,
               )}
             </div>
-            <p className="rounded-lg bg-sunken px-3 py-2 text-xs text-muted">{t('impCheckHint')}</p>
+            <p className="rounded-lg bg-sunken px-3 py-2 text-xs text-muted">{t(vCfg.sCheckHint)}</p>
             <div className="max-h-[48vh] overflow-auto rounded-xl border border-line">
               <table className="w-full min-w-[860px] text-xs">
                 <thead className="sticky top-0 bg-sunken text-muted">
                   <tr>
-                    {['impResult', 'kindPos', 'kindGroup', 'colJenis', 'kindItem', 'itemBudget', 'itemEstimate', 'itemDeal', 'impNote'].map((s, i) => (
-                      <th key={s} className={`px-2 py-2 font-semibold whitespace-nowrap ${i >= 5 && i <= 7 ? 'text-right' : 'text-left'}`}>{t(s)}</th>
+                    {vCfg.aCols.map((s, i) => (
+                      <th key={s} className={`px-2 py-2 font-semibold whitespace-nowrap ${vCfg.aRight.includes(i) ? 'text-right' : 'text-left'}`}>{t(s)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -316,16 +351,9 @@ export default function ImportSheet({ vData, onClose, onDone }) {
                         <span className={`rounded-full px-2 py-0.5 font-semibold ${vRES[r.Result][0]}`}>{t(vRES[r.Result][1])}</span>
                         <span className="ml-1 text-faint">#{r.Row}</span>
                       </td>
-                      <td className="px-2 py-1.5">{r.Pos || '–'}</td>
-                      <td className="px-2 py-1.5">{r.Group || '–'}</td>
-                      <td className="px-2 py-1.5">{r.Jenis || '–'}</td>
-                      <td className="px-2 py-1.5 font-medium text-ink">
-                        {r.Item || '—'}
-                        {r.Links?.length > 0 && <span className="ml-1 text-link">↗{r.Links.length > 1 ? r.Links.length : ''}</span>}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums">{r.Budget != null ? formatRp(r.Budget) : '–'}</td>
-                      <td className="px-2 py-1.5 text-right tabular-nums">{r.Estimate != null ? formatRp(r.Estimate) : '–'}</td>
-                      <td className="px-2 py-1.5 text-right tabular-nums">{r.Deal != null ? formatRp(r.Deal) : '–'}</td>
+                      {vCfg.cells(r, vData).map((c, i) => (
+                        <td key={i} className={`px-2 py-1.5 ${vCfg.aRight.includes(i + 1) ? 'text-right tabular-nums' : ''}`}>{c}</td>
+                      ))}
                       <td className={`px-2 py-1.5 ${r.Result === 'ERROR' ? 'text-danger' : 'text-muted'}`}>{why(r)}</td>
                     </tr>
                   ))}

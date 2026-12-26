@@ -7,7 +7,7 @@
 import { Fragment } from 'react'
 import { formatRp } from '../../../shared/money.js'
 import { useSticky } from '../../../shared/sticky.js'
-import { t } from '../../../i18n/index.js'
+import { sLOCALE, t } from '../../../i18n/index.js'
 import { whoLabel, whoTone } from './budgetModel.js'
 import PaymentList from './PaymentList.jsx'
 
@@ -16,7 +16,13 @@ const nIND = 22 // jarak indentasi per tingkat
 const xLine = (i) => 12 + i * nIND + 8 // posisi garis untuk tingkat i (tengah tombol ▸)
 const sTD = 'px-1.5 py-2 text-right tabular-nums whitespace-nowrap'
 
-export function PayBadge({ s }) {
+export function PayBadge({ s, bNoProof }) {
+  if (s === 'Paid' && bNoProof)
+    return (
+      <span title={t('payNoProofHint')} className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-warning">
+        {t('payNoProof')}
+      </span>
+    )
   const v = {
     None: ['bg-sunken text-muted', 'payNone'],
     Partial: ['bg-warning-soft text-warning', 'payPartial'],
@@ -64,6 +70,17 @@ export function NodeNotes({ v, bShowEst = true }) {
       {v.NeedDeal && <span className="ml-1 text-warning">⚠ {t('needDealPrice')}</span>}
       {v.Kind === 'GROUP' && !bKids && <span className="ml-1 text-warning">⚠ {t('emptyGroupHint')}</span>}
       {v.BudgetMissing && <span className="ml-1 rounded-full bg-warning-soft px-1.5 font-semibold text-warning">{t('budgetMissing')}</span>}
+      {v.Agendas?.length > 0 && (
+        <span className="block">
+          {t('agOnItem')}{' '}
+          {v.Agendas.map((a, i) => (
+            <span key={i} className={a.Done ? 'line-through' : ''}>
+              {i > 0 && ' · '}
+              {new Date(`${a.Target}T00:00:00Z`).toLocaleDateString(sLOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' })} {a.Title}
+            </span>
+          ))}
+        </span>
+      )}
     </div>
   )
 }
@@ -239,7 +256,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
           <td className={sTD}>{v.Paid ? formatRp(v.Paid) : <span className="text-faint">–</span>}</td>
           <td className={sTD}>{formatRp(v.Remaining)}</td>
           <td className="px-2 py-2">
-            <PayBadge s={v.PayStatus} />
+            <PayBadge s={v.PayStatus} bNoProof={v.NoProof} />
           </td>
         </tr>
         {bOpen && bKids && renderList(v.Children, `n${v.ItemId}`, nLevel + 1, aGuide)}

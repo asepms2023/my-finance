@@ -1,7 +1,8 @@
 // =========================
-// DETAIL GOAL BER-POS: ringkasan (target awal · total anggaran · aktual · dibayar · sisa) + tab Anggaran
-// Tab Anggaran: cari / filter / urutkan + tampilan Pohon (laptop) / Kartu (HP) / Tabel (keduanya).
-// Pilihan tampilan diingat per perangkat. Tab Dashboard, Setoran, Persiapan menyusul.
+// DETAIL GOAL BER-POS: Hari-H (opsional) + tab Anggaran / Persiapan
+// Tab Anggaran: ringkasan + cari / filter / urutkan + tampilan Pohon (laptop) / Kartu (HP) / Tabel (keduanya).
+// Tab Persiapan: hanya kalau goal punya Hari-H (agenda, lihat ../agenda/PrepTab.jsx). Dashboard & Setoran menyusul.
+// Pilihan tab & tampilan diingat.
 // =========================
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -18,13 +19,16 @@ import Sheet from '../../../shared/Sheet.jsx'
 import { formatRp } from '../../../shared/money.js'
 import { t } from '../../../i18n/index.js'
 import TransactionForm from '../../transactions/TransactionForm.jsx'
+import PrepTab from '../agenda/PrepTab.jsx'
+import { fmtDate } from '../../../shared/dates.js'
+import FormField from '../../../shared/FormField.jsx'
 import ItemForm from './ItemForm.jsx'
 import ItemCards from './ItemCards.jsx'
 import ItemTable from './ItemTable.jsx'
 import ItemTree from './ItemTree.jsx'
 import ImportSheet from './ImportSheet.jsx'
 import LinkSheet from './LinkSheet.jsx'
-import { aSORTS, effJenis, isFiltering, leaves, shapeTree, statusOptions } from './budgetModel.js'
+import { aSORTS, effJenis, isFiltering, leaves, shapeTree, statusKeys, statusOptions } from './budgetModel.js'
 
 const vF0 = { sText: '', aStatus: [], aWho: [], aPos: [], aJenis: [] }
 const sMQ = '(max-width: 639px)'
@@ -105,6 +109,19 @@ export default function GoalDetailPage() {
     fetchFresh(`/goals/${goalId}/items`, setData, (e) => setErr(e.message))
   }, [goalId])
   useEffect(load, [load])
+  // Persiapan: dimuat kalau goal punya Hari-H (angka merah di tab = agenda terlambat)
+  const [sTab, setTab] = useSticky(`goal.${goalId}.tab`, 'budget')
+  const [vAgenda, setAgenda] = useState(() => peek(`/goals/${goalId}/agenda`))
+  const sEvent = vData?.EventDate || null
+  const loadAgenda = useCallback(() => {
+    fetchFresh(`/goals/${goalId}/agenda`, setAgenda, () => setAgenda(null))
+  }, [goalId])
+  useEffect(() => {
+    if (sEvent) loadAgenda()
+  }, [sEvent, loadAgenda])
+  const bPrep = Boolean(sEvent)
+  const sShowTab = bPrep ? sTab : 'budget'
+  const nLate = vAgenda?.Items?.filter((a) => a.Late).length || 0
 
   const aFlat = useMemo(() => (vData ? flatten(vData.Items) : []), [vData])
   // dibuka dari link Expense: ?focus=item-<id> -> jalurnya dibuka, filter dikosongkan, baris disorot
@@ -124,6 +141,7 @@ export default function GoalDetailPage() {
   }, [vData, iFocus])
   useEffect(() => {
     if (!aFocusIds.length) return
+    setTab('budget')
     setF(vF0)
     setOpenArr((o) => [...new Set([...o, ...aFocusIds.slice(0, -1)])])
   }, [aFocusIds.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,6 +158,7 @@ export default function GoalDetailPage() {
   const done = () => {
     setSheet(null)
     load()
+    if (sEvent) loadAgenda()
   }
   async function exportXlsx() {
     try {
@@ -180,8 +199,33 @@ export default function GoalDetailPage() {
           )}
           {vData.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vData.Status}</span>}
         </div>
+        <EventLine vData={vData} onEdit={() => setSheet({ type: 'event' })} />
       </div>
 
+      <div className="flex flex-wrap items-center gap-1 border-b border-line">
+        {[['budget', t('tabBudget')], ...(bPrep ? [['prep', t('tabPrep')]] : [])].map(([k, s]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setTab(k)}
+            aria-pressed={sShowTab === k}
+            className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm font-semibold ${sShowTab === k ? 'border-accent text-link' : 'border-transparent text-muted hover:text-body'}`}
+          >
+            {s}
+            {k === 'prep' && nLate > 0 && <span className="ml-1.5 rounded-full bg-danger-soft px-1.5 text-[11px] text-danger" title={t('agLateCount', { n: nLate })}>{nLate}</span>}
+          </button>
+        ))}
+        {['tabDashboard', 'tabDeposits'].map((k) => (
+          <span key={k} className="hidden px-3 py-2 text-sm text-faint sm:inline" title={t('comingSoon')}>
+            {t(k)} <span className="text-[10px]">({t('comingSoon')})</span>
+          </span>
+        ))}
+      </div>
+
+      {sShowTab === 'prep' ? (
+        <PrepTab vGoal={vData} vList={vAgenda} aFlat={aFlat} bPhone={bPhone} onReload={loadAgenda} />
+      ) : (
+      <>
       <div className="flex flex-wrap gap-3">
         <Card sTitle={t('targetStart')} sValue={formatRp(S.TargetStart)} sTip={t('targetStartTip')}>{t('targetStartSub')}</Card>
         <Card sTitle={t('totalBudget')} sValue={formatRp(S.Budget)} sTip={t('totalBudgetTip')}>
@@ -236,21 +280,12 @@ export default function GoalDetailPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-line">
-        <span className="border-b-2 border-accent px-3 py-2 text-sm font-semibold text-link">{t('tabBudget')}</span>
-        {['tabDashboard', 'tabDeposits', 'tabPrep'].map((k) => (
-          <span key={k} className="px-3 py-2 text-sm text-faint" title={t('comingSoon')}>
-            {t(k)} <span className="text-[10px]">({t('comingSoon')})</span>
-          </span>
-        ))}
-      </div>
-
       <FilterBar
         sText={vF.sText}
         onText={(s) => setF((o) => ({ ...o, sText: s }))}
         sPlaceholder={t('searchPosItem')}
         aSelects={[
-          { sKey: 'status', sLabel: t('status'), aValue: vF.aStatus, onChange: (a) => setF((o) => ({ ...o, aStatus: a })), aOptions: statusOptions().filter(([k]) => aAllLeaves.some((x) => x.v.PayStatus === k)) },
+          { sKey: 'status', sLabel: t('status'), aValue: vF.aStatus, onChange: (a) => setF((o) => ({ ...o, aStatus: a })), aOptions: statusOptions().filter(([k]) => aAllLeaves.some((x) => statusKeys(x.v).includes(k))) },
           ...(vData.Scope === 'JOINT' && vData.People.length > 1
             ? [{ sKey: 'who', sLabel: t('colWho'), aValue: vF.aWho, onChange: (a) => setF((o) => ({ ...o, aWho: a })), aOptions: [...vData.People.map((p) => [`u${p.UserId}`, t('whoOnly', { name: p.Name })]), ['both', t('whoBoth')]] }]
             : []),
@@ -305,6 +340,8 @@ export default function GoalDetailPage() {
         return <ItemTree vData={vData} aNodes={aShaped} aFocusIds={aFocusIds} vOpen={vOpen} bForceOpen={bFilter} toggle={toggle} {...vH} />
       })()}
       <p className="text-xs text-muted">{t('budgetColumnsHint')}</p>
+      </>
+      )}
 
       {vSheet?.type === 'add' && <ItemForm vData={vData} vNew={vSheet.vNew} aFlat={aFlat} onClose={() => setSheet(null)} onSaved={done} />}
       {vSheet?.type === 'edit' && <ItemForm vData={vData} vNode={vSheet.node} aFlat={aFlat} onClose={() => setSheet(null)} onSaved={done} />}
@@ -315,6 +352,7 @@ export default function GoalDetailPage() {
           onClose={() => setSheet(null)}
         />
       )}
+      {vSheet?.type === 'event' && <EventSheet vData={vData} onClose={() => setSheet(null)} onSaved={done} />}
       {vSheet?.type === 'import' && <ImportSheet vData={vData} onClose={() => setSheet(null)} onDone={done} />}
       {vSheet?.type === 'link' && (
         <LinkSheet vData={vData} aFlat={aFlat} iTarget={vSheet.node?.ItemId} onClose={() => setSheet(null)} onSaved={done} />
@@ -330,6 +368,61 @@ export default function GoalDetailPage() {
         </Sheet>
       )}
     </div>
+  )
+}
+
+// Hari-H di bawah nama goal: "Hari-H Sab, 29 Mei 2027 · H-154 · ubah" / "+ Hari-H" (membuka tab Persiapan)
+function EventLine({ vData, onEdit }) {
+  const bEdit = vData.CanEdit && vData.Status !== 'CANCELLED'
+  if (!vData.EventDate)
+    return bEdit ? (
+      <button type="button" className="mt-1 cursor-pointer text-xs text-link hover:underline" onClick={onEdit} title={t('eventDateHint')}>
+        + {t('eventSet')}
+      </button>
+    ) : null
+  const nDays = Math.round((Date.parse(`${vData.EventDate}T00:00:00Z`) - Date.parse(`${vData.Today}T00:00:00Z`)) / 86400000)
+  return (
+    <p className="mt-1 text-sm text-muted">
+      {t('eventDay')} <b className="text-heading">{fmtDate(vData.EventDate, true)}</b>
+      {' · '}
+      <b className={nDays >= 0 ? 'text-link' : 'text-muted'}>{nDays > 0 ? `H-${nDays}` : nDays === 0 ? t('eventToday') : t('eventPassed')}</b>
+      {bEdit && (
+        <button type="button" className="ml-2 cursor-pointer text-xs text-link hover:underline" onClick={onEdit}>{t('edit')}</button>
+      )}
+    </p>
+  )
+}
+
+function EventSheet({ vData, onClose, onSaved }) {
+  const toast = useToast()
+  const [sDate, setDate] = useState(vData.EventDate || '')
+  const [bBusy, setBusy] = useState(false)
+  async function save(sVal) {
+    setBusy(true)
+    try {
+      await apiFetch(`/goals/${vData.GoalId}/event`, { sMethod: 'PUT', vBody: { eventDate: sVal || null } })
+      toast.success(t('saved'))
+      onSaved()
+    } catch (e) {
+      toast.error(e.message)
+      setBusy(false)
+    }
+  }
+  return (
+    <Sheet sTitle={t('eventDateOptional')} onClose={onClose} sWidth="sm:max-w-sm">
+      <div className="space-y-3">
+        <FormField sLabel={t('eventDay')} type="date" value={sDate} min={vData.EventDate ? undefined : vData.Today} onChange={(e) => setDate(e.target.value)} sHint={t('eventDateHint')} />
+        <div className="flex flex-wrap gap-2">
+          {vData.EventDate && (
+            <button type="button" className="btn text-danger" disabled={bBusy} onClick={() => save(null)}>{t('eventClear')}</button>
+          )}
+          <span className="ml-auto flex gap-2">
+            <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+            <button type="button" className="btn btn-primary" disabled={bBusy || !sDate} onClick={() => save(sDate)}>{t('save')}</button>
+          </span>
+        </div>
+      </div>
+    </Sheet>
   )
 }
 

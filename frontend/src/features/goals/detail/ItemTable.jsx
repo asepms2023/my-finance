@@ -136,7 +136,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
           <td className={sNUM}>{formatRp(r.Budget)}</td>
           <td className={sNUM}>{r.Paid ? formatRp(r.Paid) : <Dash />}</td>
           <td className={sNUM}>{formatRp(r.Remaining)}</td>
-          <td className="px-2 py-2">{!r.bUnalloc && <PayBadge s={r.PayStatus} />}</td>
+          <td className="px-2 py-2">{!r.bUnalloc && <PayBadge s={r.PayStatus} bNoProof={r.NoProof} />}</td>
           <td className="px-2 py-2">{vAct}</td>
         </>
       )
@@ -169,7 +169,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
         <td className={sNUM}><Diff n={r.Diff} bShort /></td>
         <td className={sNUM}>{r.Paid ? formatRp(r.Paid) : <Dash />}</td>
         <td className={sNUM}>{formatRp(r.Remaining)}</td>
-        <td className="px-2 py-2">{!r.bUnalloc && <PayBadge s={r.PayStatus} />}</td>
+        <td className="px-2 py-2">{!r.bUnalloc && <PayBadge s={r.PayStatus} bNoProof={r.NoProof} />}</td>
         <td className="px-2 py-2">{vAct}</td>
       </>
     )

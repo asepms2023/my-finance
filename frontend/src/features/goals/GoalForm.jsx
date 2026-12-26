@@ -57,12 +57,13 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           scope: vGoal.Scope,
           target: String(vGoal.Target),
           deadline: vGoal.Deadline || '',
+          eventDate: vGoal.EventDate || '',
           mySharePct: String(vGoal.MySharePct ?? 50),
           emergency: vGoal.Emergency,
           note: vGoal.Note || '',
           initialBalance: '',
         }
-      : { name: '', scope: 'PERSONAL', target: '', deadline: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '' },
+      : { name: '', scope: 'PERSONAL', target: '', deadline: '', eventDate: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '' },
   )
   const [bBusy, setBusy] = useState(false)
   // Saran target Dana Darurat: N bulan × (belanja rutin + cicilan); goal bersama memakai angka berdua
@@ -85,6 +86,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           scope: vF.scope,
           target: vF.target || '0',
           deadline: vF.deadline || null,
+          eventDate: vF.eventDate || null,
           mySharePct: vF.scope === 'JOINT' ? Number(vF.mySharePct) : null,
           emergency: vF.emergency,
           note: vF.note,
@@ -134,6 +136,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           sHint={t('usedToCalculateHowMuchTo')}
         />
       </div>
+      <FormField sLabel={t('eventDateOptional')} type="date" value={vF.eventDate} onChange={set('eventDate')} sHint={t('eventDateHint')} />
       {vF.scope === 'JOINT' && (
         <FormField
           sLabel={t('myShareOfTheTargetPartnername', { partnerName: sPartnerName, v2: 100 - (Number(vF.mySharePct) || 0) })}

@@ -51,6 +51,9 @@ aSCHEMA = [
     ("MSTGOALITEMS", "IITEMID", "MFAGITEM_PK", True, [   # pos / kelompok / item goal
         _ix("IX_MSTGOALITEMS_FAFIN_1", ["IGOALID", "IPARENTID"]),
     ]),
+    ("TXNGOALAGENDA", "IAGENDAID", "XFAGAGND_PK", True, [   # Persiapan (agenda) goal
+        _ix("IX_TXNGOALAGENDA_FAFIN_1", ["IGOALID", "DTARGET"]),
+    ]),
     ("TXNDEVICES", "IDEVID", "XFADEVIC_PK", True, [   # perangkat tepercaya untuk login PIN
         _ix("XFADEVIC_UK_1", ["VTOKHASH"], unique=True),
         _ix("IX_TXNDEVICES_FAFIN_1", ["IUSERID", "VSTATUS"]),

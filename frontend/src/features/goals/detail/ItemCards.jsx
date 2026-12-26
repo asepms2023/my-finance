@@ -86,7 +86,7 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
             {v.Estimate != null && !bKids && <p className="text-[11px] text-muted">{t('estimateShort')} {formatRp(v.Estimate)}</p>}
             {v.Paid > 0 && <p className="text-[11px] text-muted">{t('paid')} {formatRp(v.Paid)}</p>}
             <div className="mt-1">
-              <PayBadge s={v.PayStatus} />
+              <PayBadge s={v.PayStatus} bNoProof={v.NoProof} />
             </div>
           </div>
         </div>
@@ -188,7 +188,7 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
             <p className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-semibold text-heading">{vCur.Name}</span>
               <WhoChip vData={vData} v={vCur} />
-              <PayBadge s={vCur.PayStatus} />
+              <PayBadge s={vCur.PayStatus} bNoProof={vCur.NoProof} />
             </p>
             <NodeNotes v={vCur} />
             <div className="max-w-xl">
@@ -251,7 +251,7 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
                 </p>
                 <p className="truncate text-lg font-semibold">{vCur.Name}</p>
               </div>
-              <PayBadge s={vCur.PayStatus} />
+              <PayBadge s={vCur.PayStatus} bNoProof={vCur.NoProof} />
             </div>
             <p className="mt-1 text-2xl font-bold tabular-nums">{formatRp(vCur.Budget)}</p>
             <p className="text-xs opacity-90">{t('itemsDoneOf', { done: vCur.Done, total: vCur.Leaves })}</p>

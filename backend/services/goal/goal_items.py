@@ -22,7 +22,7 @@ from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.reqcache import cached
 from core.sequence import next_seq
-from core.timeutil import now_utc, wib_date
+from core.timeutil import now_utc, today_wib, wib_date
 from services.goal.goal_service import assert_can_edit, sCOL_G, sCOL_X, share_of
 from services.transaction.txn_common import TxnError, partner_of
 
@@ -254,6 +254,7 @@ def delete(pDb, pUser: dict, pItemId: int) -> None:
             pDb[sCOL_S].count_documents({"IGITEMID": {"$in": aIds}, "VSTATUS": "ACTIVE"}):
         raise TxnError(409, "This has payments linked. Unlink them first, or mark it cancelled instead.")
     pDb[sCOL_I].delete_many({"IITEMID": {"$in": aIds}})
+    pDb["MYFFAFIN_TXNGOALAGENDA"].update_many({"IGITEMID": {"$in": aIds}}, {"$set": {"IGITEMID": None}})
     write_audit(pDb, pUser["IUSERID"], "GOAL_ITEM_DELETED", "GOAL", vN["IGOALID"], {"Item": pItemId, "Name": vN["VITEMNM"]})
 
 
@@ -416,6 +417,11 @@ def tree(pDb, pUser: dict, pGoalId: int) -> dict:
     for p in _payments(pDb, [pGoalId]):
         vPay.setdefault(p["Item"], []).append(p)
     vOwe = {str(u): dZERO for u in vDefault}
+    vAgenda = {}
+    for a in pDb["MYFFAFIN_TXNGOALAGENDA"].find({"IGOALID": pGoalId, "IGITEMID": {"$ne": None}},
+                                                {"IGITEMID": 1, "VTITLE": 1, "DTARGET": 1, "VSTATUS": 1}):
+        vAgenda.setdefault(a["IGITEMID"], []).append(
+            {"Title": a["VTITLE"], "Target": a["DTARGET"], "Done": a["VSTATUS"] == "DONE"})
 
     def own_paid_by(aPays, vEff):
         vP = {k: dZERO for k in vDefault}
@@ -485,12 +491,15 @@ def tree(pDb, pUser: dict, pGoalId: int) -> dict:
             "Diff": out(dActBud - dAct) if dAct is not None else None,
             "Paid": out(dPaid), "Remaining": out(dRem),
             "PayStatus": "Cancelled" if bCancel else sPay, "Status": n.get("VSTATUS", "PLAN"),
+            # ditandai Lunas tapi belum ada pembayaran tertaut (sering: expense tertaut ke item lain)
+            "NoProof": bool(not aKids and bDone and dPaid <= 0),
             "Links": n.get("ALINKS") or [], "Note": n.get("VNOTE"),
             "Split": n.get("VSPLIT"), "SplitEff": vSplit or vDefault,
             "EstimateOver": bool(n.get("MESTIMATE") is not None and not aKids
                                  and to_dec(n["MESTIMATE"]) > to_dec(n.get("MBUDGET"))),
             "Leaves": nLeaf, "Done": nDone, "Children": aKids, "NeedDeal": bool(not aKids and bNeedDeal),
             "BudgetMissing": bool(not aKids and not bCancel and to_dec(n.get("MBUDGET")) <= 0),
+            "Agendas": sorted(vAgenda.get(n["IITEMID"], []), key=lambda x: x["Target"]),
             "Payments": [{"Kind": p["Kind"], "Id": p["Id"], "Amount": out(p["Amount"]), "FromGoal": p["FromGoal"],
                           "Date": wib_date(p["Date"]).isoformat(), "By": vNames.get(p["User"]),
                           "Category": vCats.get(p["Cat"]), "Wallet": vW.get(p["Wallet"]), "Note": p["Note"],
@@ -531,7 +540,7 @@ def tree(pDb, pUser: dict, pGoalId: int) -> dict:
     return {
         "GoalId": pGoalId, "Name": vGoal["VGOALNM"], "Scope": vGoal["VSCOPE"],
         "CanEdit": vGoal["VSCOPE"] == "JOINT" or vGoal["IOWNERID"] == pUser["IUSERID"],
-        "Status": vGoal["VSTATUS"],
+        "Status": vGoal["VSTATUS"], "EventDate": vGoal.get("VEVENTDT"), "Today": today_wib().isoformat(),
         "People": [{"UserId": u, "Name": vNames.get(u), "IsMe": u == pUser["IUSERID"],
                     "DefaultPct": vDefault.get(str(u), 0), "Owe": out(_rp(vOwe.get(str(u), dZERO))),
                     "Paid": out(_rp(vPaidPerson.get(str(u), dZERO))),
