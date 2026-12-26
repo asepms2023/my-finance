@@ -5,7 +5,7 @@
 // =========================
 import { useState } from 'react'
 import FilterBar from '../../shared/FilterBar.jsx'
-import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
+import { countOptions, inSel, sortWith, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
 import { lazy, t } from '../../i18n/index.js'
 
@@ -33,9 +33,10 @@ export function sumInOut(aItems) {
 
 export function useTxnFilter(aItems, vPeriod) {
   const [sText, setText] = useState('')
-  const [sCat, setCat] = useState('')
-  const [sWallet, setWallet] = useState('')
-  const [sSource, setSource] = useState('')
+  const [aCat, setCat] = useState([])
+  const [aWallet, setWallet] = useState([])
+  const [aSource, setSource] = useState([])
+  const [sSort, setSort] = useState('date-desc')
   // Rentang tanggal milik periode tertentu: kosong lagi saat pindah periode
   const sPer = `${vPeriod?.Start}-${vPeriod?.End}`
   const [vRange, setRange] = useState({ sPer, sFrom: '', sTo: '' })
@@ -45,14 +46,22 @@ export function useTxnFilter(aItems, vPeriod) {
   const keep = (r, k) => (r.sPer === sPer ? r[k] : '')
   const setFrom = (s) => setRange((r) => ({ sPer, sFrom: s, sTo: keep(r, 'sTo') }))
   const setTo = (s) => setRange((r) => ({ sPer, sFrom: keep(r, 'sFrom'), sTo: s }))
-  const aShown = aItems.filter(
-    (v) =>
-      (!sCat || v.Category === sCat) &&
-      (!sWallet || walletLabel(v) === sWallet) &&
-      (!sSource || v.Source === sSource) &&
-      (!sFrom || v.Date >= sFrom) &&
-      (!sTo || v.Date <= sTo) &&
-      textMatch(sText, [v.Category, walletLabel(v), v.Note, sourceLabel(v.Source), v.Amount]),
+  const aShown = sortWith(
+    aItems.filter(
+      (v) =>
+        inSel(aCat, v.Category) &&
+        inSel(aWallet, walletLabel(v)) &&
+        inSel(aSource, v.Source) &&
+        (!sFrom || v.Date >= sFrom) &&
+        (!sTo || v.Date <= sTo) &&
+        textMatch(sText, [v.Category, walletLabel(v), v.Note, sourceLabel(v.Source), v.Amount]),
+    ),
+    {
+      'date-asc': (x, y) => String(x.Date).localeCompare(String(y.Date)),
+      'amt-desc': (x, y) => Number(y.Amount) - Number(x.Amount),
+      'amt-asc': (x, y) => Number(x.Amount) - Number(y.Amount),
+    },
+    sSort,
   )
   const { nIn, nOut } = sumInOut(aShown)
   // From tidak boleh melewati To (dan sebaliknya): batas ikut menyesuaikan
@@ -66,10 +75,20 @@ export function useTxnFilter(aItems, vPeriod) {
       nShown={aShown.length}
       nTotal={aItems.length}
       aSelects={[
-        { sKey: 'cat', sLabel: t('category'), sValue: sCat, onChange: setCat, aOptions: distinctOptions(aItems, (v) => v.Category) },
-        { sKey: 'wallet', sLabel: t('wallet'), sValue: sWallet, onChange: setWallet, aOptions: distinctOptions(aItems, walletLabel) },
-        { sKey: 'source', sLabel: t('source'), sValue: sSource, onChange: setSource, aOptions: distinctOptions(aItems, (v) => v.Source, sourceLabel) },
+        { sKey: 'cat', sLabel: t('category'), aValue: aCat, onChange: setCat, aOptions: countOptions(aItems, (v) => v.Category) },
+        { sKey: 'wallet', sLabel: t('wallet'), aValue: aWallet, onChange: setWallet, aOptions: countOptions(aItems, walletLabel) },
+        { sKey: 'source', sLabel: t('source'), aValue: aSource, onChange: setSource, aOptions: countOptions(aItems, (v) => v.Source, sourceLabel) },
       ]}
+      vSort={{
+        sValue: sSort,
+        onChange: setSort,
+        aOptions: [
+          ['date-desc', t('sortDateDesc')],
+          ['date-asc', t('sortDateAsc')],
+          ['amt-desc', t('sortAmountDesc')],
+          ['amt-asc', t('sortAmountAsc')],
+        ],
+      }}
       aDates={[
         { sKey: 'from', sLabel: t('from'), sValue: sFrom, onChange: setFrom, sMin, sMax: sTo || sMax },
         { sKey: 'to', sLabel: t('to'), sValue: sTo, onChange: setTo, sMin: sFrom || sMin, sMax },

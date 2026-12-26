@@ -81,6 +81,9 @@
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-xs whitespace-nowrap text-muted;
   }
+  .chip.sel {
+    @apply border bg-accent-soft font-semibold text-link;
+  }
   .pill {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
   }

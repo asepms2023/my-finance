@@ -23,3 +23,22 @@ export function distinctOptions(aItems, fnValue, fnLabel = (v) => v) {
   })
   return [...vSeen.entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1])))
 }
+
+// Filter pilihan ganda: kosong = semua
+export const inSel = (aSel, v) => !aSel?.length || aSel.includes(v)
+
+// Pilihan unik + jumlahnya: [[nilai, label, jumlah], ...] urut abjad label
+export function countOptions(aItems, fnValue, fnLabel = (v) => v) {
+  const vCount = new Map()
+  aItems.forEach((it) => {
+    const v = fnValue(it)
+    if (v === null || v === undefined || v === '') return
+    vCount.set(v, (vCount.get(v) || 0) + 1)
+  })
+  return [...vCount.entries()]
+    .map(([v, n]) => [v, fnLabel(v), n])
+    .sort((a, b) => String(a[1]).localeCompare(String(b[1])))
+}
+
+// Urutkan salinan daftar: vSorters = { kunci: (a, b) => angka }
+export const sortWith = (aItems, vSorters, sKey) => (vSorters[sKey] ? [...aItems].sort(vSorters[sKey]) : aItems)

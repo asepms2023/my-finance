@@ -12,6 +12,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePaged } from '../../shared/Collapsible.jsx'
+import Icon from '../../shared/Icon.jsx'
+import { textMatch } from '../../shared/filterUtils.js'
 import { fmtDate } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import VoidAction from '../../shared/VoidAction.jsx'
@@ -93,6 +95,13 @@ function FreezeToggle({ nFreeze, onChange }) {
   )
 }
 
+// Teks chip untuk filter satu kolom
+function chipText(vCol, vF) {
+  if (vF.aSel) return vF.aSel.map((x) => (vCol.fmt ? vCol.fmt(x) : x)).join(', ')
+  if (vF.sText) return `"${vF.sText}"`
+  return [vF.sMin && `≥ ${formatRp(vF.sMin)}`, vF.sMax && `≤ ${formatRp(vF.sMax)}`].filter(Boolean).join(' ')
+}
+
 export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing, renderForm, onEdit, onVoided }) {
   const { vCols, vSort } = vFilter
   const [nSaved, setFreezeState] = useState(readFreeze)
@@ -109,9 +118,13 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
   const frz = (i) => (i < nFreeze ? `${aFRZ_CLS[i]} ${i === nFreeze - 1 ? sFRZ_EDGE : ''}` : '')
   const head = (i) => (i < nFreeze ? `${aHEAD_FRZ[i]} ${i === nFreeze - 1 ? sHEAD_EDGE : sHEAD_LINE}` : sHEAD)
   const foot = (i) => (i < nFreeze ? `${aFOOT_FRZ[i]} ${i === nFreeze - 1 ? sFOOT_EDGE : sFOOT_LINE}` : sFOOT)
-  const aItems = applySort(applyFilters(aAll, vCols), vSort)
+  const [sQuery, setQuery] = useState('')
+  const aSearched = sQuery
+    ? aAll.filter((v) => textMatch(sQuery, [fmtDate(v.Date), v.Category, sourceLabel(v.Source), walletLabel(v), v.Note, v.Amount]))
+    : aAll
+  const aItems = applySort(applyFilters(aSearched, vCols), vSort)
   const bAnyFilter = aCOLUMNS.some((c) => isColActive(vCols[c.sKey]))
-  const { aPage, footer } = usePaged(aItems, 3, `${sResetKey}-${JSON.stringify(vFilter)}`)
+  const { aPage, footer } = usePaged(aItems, 3, `${sResetKey}-${JSON.stringify(vFilter)}-${sQuery}`)
   const { nIn, nOut } = sumInOut(aItems)
   if (aAll.length === 0) return null
   const setCol = (sKey, v) => {
@@ -122,15 +135,35 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
   }
   return (
     <>
-      {(bAnyFilter || vSort) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-sunken px-3 py-2 text-xs text-muted">
+      <label className="input input-sm mt-3 flex items-center gap-2">
+        <Icon sName="search" className="h-4 w-4 shrink-0 text-faint" />
+        <input
+          type="search"
+          value={sQuery}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('searchAllColumns')}
+          aria-label={t('searchAllColumns')}
+          className="min-w-0 flex-1 bg-transparent outline-none"
+        />
+      </label>
+      {(bAnyFilter || vSort || sQuery) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          {aCOLUMNS.filter((c) => isColActive(vCols[c.sKey])).map((c) => (
+            <button key={c.sKey} type="button" onClick={() => setCol(c.sKey, null)} className="chip sel" title={t('removeFilter')}>
+              {c.sLabel}: {chipText(c, vCols[c.sKey])} ✕
+            </button>
+          ))}
+          {vSort && (
+            <button type="button" onClick={() => setFilter({ vCols, vSort: null })} className="chip sel" title={t('removeFilter')}>
+              {t('sortBy')}: {aCOLUMNS.find((c) => c.sKey === vSort.sKey)?.sLabel} {vSort.sDir === 'asc' ? '↑' : '↓'} ✕
+            </button>
+          )}
           <span>
             {t('showing')} <b>{aItems.length}</b> {t('of')} {aAll.length}
           </span>
-          <span className="text-faint">{t('filterOrSortWithOnEach')}</span>
           <button
             type="button"
-            onClick={() => setFilter(vEMPTY_TABLE_FILTER)}
+            onClick={() => (setFilter(vEMPTY_TABLE_FILTER), setQuery(''))}
             className="ml-auto font-semibold text-link hover:underline"
           >
             {t('clearFiltersSort')}
@@ -148,7 +181,7 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, vEditing
                     vCol={c}
                     vFilter={vCols[c.sKey]}
                     vSort={vSort}
-                    aValues={c.sKind === 'list' ? distinctValues(c, applyFilters(aAll, vCols, c.sKey)) : []}
+                    aValues={c.sKind === 'list' ? distinctValues(c, applyFilters(aSearched, vCols, c.sKey)) : []}
                     onApply={(v) => setCol(c.sKey, v)}
                     onSort={(v) => setFilter({ vCols, vSort: v })}
                   />

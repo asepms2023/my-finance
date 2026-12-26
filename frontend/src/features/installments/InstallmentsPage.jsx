@@ -7,13 +7,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import FilterBar from '../../shared/FilterBar.jsx'
-import { textMatch } from '../../shared/filterUtils.js'
+import { countOptions, inSel, sortWith, textMatch } from '../../shared/filterUtils.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import useFocusTarget from '../../shared/useFocusTarget.js'
 import BillRow from './BillRow.jsx'
-import ContractCard from './ContractCard.jsx'
+import ContractCard, { vLIAB } from './ContractCard.jsx'
 import ContractForm from './ContractForm.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import { t } from '../../i18n/index.js'
@@ -40,7 +40,11 @@ export default function InstallmentsPage() {
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
   const [sText, setText] = useState('')
-  const [sBillStat, setBillStat] = useState('')
+  const [aBillStat, setBillStat] = useState([])
+  const [aBillProv, setBillProv] = useState([])
+  const [sBillSort, setBillSort] = useState('due-asc')
+  const [aConType, setConType] = useState([])
+  const [sConSort, setConSort] = useState('due-asc')
 
   const load = useCallback(() => {
     const sQ = new URLSearchParams({ owner: sOwner })
@@ -64,8 +68,32 @@ export default function InstallmentsPage() {
     DUESOON: (b) => Boolean(b.DueSoon) && !b.Overdue,
     PAID: (b) => b.PayStatus === 'PAID',
   }
-  const aBills = vBills.Bills.filter((b) => (!sBillStat || vSTAT[sBillStat](b)) && textMatch(sText, [b.Provider, b.Amount]))
-  const aContracts = vContracts.Contracts.filter((c) => textMatch(sText, [c.Provider, c.LiabType]))
+  const nBillAmt = (b) => Number(b.ConfirmedAmount ?? b.BaseAmount ?? 0)
+  const aBills = sortWith(
+    vBills.Bills.filter(
+      (b) =>
+        (!aBillStat.length || aBillStat.some((k) => vSTAT[k](b))) &&
+        inSel(aBillProv, b.Provider) &&
+        textMatch(sText, [b.Provider, b.ConfirmedAmount, b.BaseAmount]),
+    ),
+    {
+      'due-asc': (x, y) => String(x.DueDate).localeCompare(String(y.DueDate)),
+      'due-desc': (x, y) => String(y.DueDate).localeCompare(String(x.DueDate)),
+      'amt-desc': (x, y) => nBillAmt(y) - nBillAmt(x),
+      name: (x, y) => String(x.Provider).localeCompare(String(y.Provider)),
+    },
+    sBillSort,
+  )
+  const aContracts = sortWith(
+    vContracts.Contracts.filter((c) => inSel(aConType, c.LiabType) && textMatch(sText, [c.Provider, c.LiabType])),
+    {
+      'due-asc': (x, y) => String(x.NextDue || '9999').localeCompare(String(y.NextDue || '9999')),
+      'rem-desc': (x, y) => Number(y.Outstanding || 0) - Number(x.Outstanding || 0),
+      name: (x, y) => String(x.Provider).localeCompare(String(y.Provider)),
+    },
+    sConSort,
+  )
+  const vStatLabel = { UNPAID: t('notPaidYet'), OVERDUE: t('overdue'), DUESOON: t('dueSoon'), PAID: t('paid') }
   const bFocus = Boolean(vParams.get('focus')) // dibuka dari link Overview -> tampilkan semua agar tagihannya terlihat
   const vS = vBills.Summary
 
@@ -129,16 +157,24 @@ export default function InstallmentsPage() {
                 {
                   sKey: 'status',
                   sLabel: t('status'),
-                  sValue: sBillStat,
+                  aValue: aBillStat,
                   onChange: setBillStat,
-                  aOptions: [
-                    ['UNPAID', t('notPaidYet')],
-                    ['OVERDUE', t('overdue')],
-                    ['DUESOON', t('dueSoon')],
-                    ['PAID', t('paid')],
-                  ],
+                  aOptions: Object.keys(vSTAT)
+                    .map((k) => [k, vStatLabel[k], vBills.Bills.filter(vSTAT[k]).length])
+                    .filter((o) => o[2] > 0),
                 },
+                { sKey: 'prov', sLabel: t('provider'), aValue: aBillProv, onChange: setBillProv, aOptions: countOptions(vBills.Bills, (b) => b.Provider) },
               ]}
+              vSort={{
+                sValue: sBillSort,
+                onChange: setBillSort,
+                aOptions: [
+                  ['due-asc', t('sortDueAsc')],
+                  ['due-desc', t('sortDueDesc')],
+                  ['amt-desc', t('sortAmountDesc')],
+                  ['name', t('sortNameAsc')],
+                ],
+              }}
             />
           )}
           {vBills.Bills.length > 0 && aBills.length === 0 && <p className="mt-3 text-sm text-muted">{t('noBillsMatchTheFilter')}</p>}
@@ -183,6 +219,16 @@ export default function InstallmentsPage() {
               sPlaceholder={t('searchProviderEGBaf')}
               nShown={aContracts.length}
               nTotal={vContracts.Contracts.length}
+              aSelects={[{ sKey: 'type', sLabel: t('type'), aValue: aConType, onChange: setConType, aOptions: countOptions(vContracts.Contracts, (c) => c.LiabType, (v) => vLIAB[v] || v) }]}
+              vSort={{
+                sValue: sConSort,
+                onChange: setConSort,
+                aOptions: [
+                  ['due-asc', t('sortDueAsc')],
+                  ['rem-desc', t('sortRemainDesc')],
+                  ['name', t('sortNameAsc')],
+                ],
+              }}
             />
           )}
           <PagedList

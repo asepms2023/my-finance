@@ -13,7 +13,7 @@ import ContractForm from './ContractForm.jsx'
 import { lazy, t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 
-const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
+export const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
 function CloseEarlyForm({ vC, onDone, onCancel }) {
   const toast = useToast()

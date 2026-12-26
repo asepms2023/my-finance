@@ -63,7 +63,9 @@ export function applySort(aItems, vSort) {
 
 // Nilai unik untuk daftar centang: [[nilai, label]]
 export function distinctValues(vCol, aRows) {
-  const aVals = [...new Set(aRows.map(vCol.get))]
+  const vCount = new Map()
+  aRows.forEach((r) => vCount.set(vCol.get(r), (vCount.get(vCol.get(r)) || 0) + 1))
+  const aVals = [...vCount.keys()]
   aVals.sort((a, b) => (vCol.sKey === 'date' ? b.localeCompare(a) : String(a).localeCompare(String(b))))
-  return aVals.map((x) => [x, vCol.fmt ? vCol.fmt(x) : x])
+  return aVals.map((x) => [x, vCol.fmt ? vCol.fmt(x) : x, vCount.get(x)]) // [nilai, label, jumlah baris]
 }

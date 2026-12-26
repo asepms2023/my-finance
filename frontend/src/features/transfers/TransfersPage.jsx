@@ -10,7 +10,7 @@ import { Notice } from '../../shared/AuthCard.jsx'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
 import FilterBar from '../../shared/FilterBar.jsx'
-import { distinctOptions, textMatch } from '../../shared/filterUtils.js'
+import { countOptions, inSel, sortWith, textMatch } from '../../shared/filterUtils.js'
 import { formatRp } from '../../shared/money.js'
 import PeriodSelect from '../../shared/PeriodSelect.jsx'
 import useFocusTarget from '../../shared/useFocusTarget.js'
@@ -29,9 +29,10 @@ export default function TransfersPage() {
   const [vParams] = useSearchParams()
   const [sPeriod, setPeriod] = useState(vParams.get('period') || '')
   const [bVoid, setVoid] = useState(false)
-  const [sType, setType] = useState('') // '' | SELF | PARTNER | SETTLE
+  const [aType, setType] = useState([]) // SELF | PARTNER | SETTLE
+  const [sSort, setSort] = useState('date-desc')
   const [sText, setText] = useState('')
-  const [sWallet, setWallet] = useState('')
+  const [aWallet, setWallet] = useState([])
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [bAdding, setAdding] = useState(false)
@@ -68,13 +69,23 @@ export default function TransfersPage() {
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
 
-  const aTyped = sType ? vData.Items.filter((v) => v.Type === sType) : vData.Items
-  const aItems = aTyped.filter(
-    (v) =>
-      (!sWallet || v.From === sWallet || v.To === sWallet) &&
-      textMatch(sText, [v.From, v.To, v.Sender, v.Receiver, v.Note, v.Type, v.Amount]),
+  const aTyped = vData.Items
+  const aItems = sortWith(
+    aTyped.filter(
+      (v) =>
+        inSel(aType, v.Type) &&
+        (!aWallet.length || aWallet.includes(v.From) || aWallet.includes(v.To)) &&
+        textMatch(sText, [v.From, v.To, v.Sender, v.Receiver, v.Note, v.Type, v.Amount]),
+    ),
+    {
+      'date-desc': (x, y) => String(y.Date).localeCompare(String(x.Date)),
+      'date-asc': (x, y) => String(x.Date).localeCompare(String(y.Date)),
+      'amt-desc': (x, y) => Number(y.Amount) - Number(x.Amount),
+    },
+    sSort,
   )
-  const aWalletOpts = distinctOptions([...aTyped.map((v) => ({ w: v.From })), ...aTyped.map((v) => ({ w: v.To }))], (x) => x.w)
+  const vTypeLabel = { SELF: t('betweenMyWallets'), PARTNER: `${t('with')} ${vData.PartnerName || ''}`, SETTLE: t('splitBillPayback') }
+  const aWalletOpts = countOptions([...aTyped.map((v) => ({ w: v.From })), ...aTyped.map((v) => ({ w: v.To }))], (x) => x.w)
   const bFocus = (vParams.get('focus') || '').startsWith('trf-')
   const sDefaultDate = vData.PeriodInfo && todayWib() > vData.PeriodInfo.End ? vData.PeriodInfo.End : todayWib()
 
@@ -91,12 +102,6 @@ export default function TransfersPage() {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <PeriodSelect aPeriods={vData.Periods} sValue={vData.Period} onChange={setPeriod} />
-        <select value={sType} onChange={(e) => setType(e.target.value)} className="input input-sm" aria-label={t('transferType')}>
-          <option value="">{t('allTypes')}</option>
-          <option value="SELF">{t('betweenMyWallets')}</option>
-          {vData.PartnerName && <option value="PARTNER">{t('with')} {vData.PartnerName}</option>}
-          {vData.PartnerName && <option value="SETTLE">{t('splitBillPayback')}</option>}
-        </select>
         <label className="flex items-center gap-1 text-sm text-muted">
           <input type="checkbox" checked={bVoid} onChange={(e) => setVoid(e.target.checked)} /> {t('showVoid')}
         </label>
@@ -162,19 +167,31 @@ export default function TransfersPage() {
             sPlaceholder={t('searchWalletNoteAmount')}
             nShown={aItems.length}
             nTotal={aTyped.length}
-            aSelects={[{ sKey: 'wallet', sLabel: t('wallet'), sValue: sWallet, onChange: setWallet, aOptions: aWalletOpts }]}
+            aSelects={[
+              { sKey: 'type', sLabel: t('type'), aValue: aType, onChange: setType, aOptions: countOptions(aTyped, (v) => v.Type, (k) => vTypeLabel[k] || k) },
+              { sKey: 'wallet', sLabel: t('wallet'), aValue: aWallet, onChange: setWallet, aOptions: aWalletOpts },
+            ]}
+            vSort={{
+              sValue: sSort,
+              onChange: setSort,
+              aOptions: [
+                ['date-desc', t('sortDateDesc')],
+                ['date-asc', t('sortDateAsc')],
+                ['amt-desc', t('sortAmountDesc')],
+              ],
+            }}
           />
         )}
         {aItems.length === 0 && (
           <p className="mt-4 text-sm text-muted">
-            {aTyped.length > 0 ? t('noTransfersMatchTheFilter') : t('noTransfersV1InThisPeriod', { v1: sType ? t('ofThisType') : '' })}
+            {aTyped.length > 0 ? t('noTransfersMatchTheFilter') : t('noTransfersV1InThisPeriod', { v1: '' })}
           </p>
         )}
         <PagedList
           aItems={aItems}
           sTag="ul"
           className="mt-2 divide-y divide-line"
-          sResetKey={`${vData.Period}-${sType}`}
+          sResetKey={`${vData.Period}-${aType.join()}`}
           bStartAll={bFocus}
           renderItem={(v) => (
             <li key={v.TransferId} id={`trf-${v.TransferId}`} className={`py-3 ${v.Status === 'VOID' ? 'opacity-50' : ''}`}>

@@ -44,70 +44,65 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
 
 // bStartAll: mulai dalam keadaan "Show more" (mis. membuka item tertentu dari link)
 // nStartAt: index item yang ingin terlihat pertama kali (halaman yang memuatnya dibuka)
-const aSIZES = [3, 5, 10]
+// Standar semua daftar & tabel: mulai 3 baris; pilihan 3 / 5 / 10 / 50 / 100 (selalu mulai 3 saat dibuka)
+export const aSIZES = [3, 5, 10, 50, 100]
 
 export function usePaged(aItems, nSize = 3, sResetKey = '', { bStartAll = false, nStartAt = 0 } = {}) {
   const aAll = aItems || []
-  const [nSz, setSz] = useState(nSize) // baris per halaman: 3 / 5 / 10
+  const [nSz, setSz] = useState(nSize)
   const nStartPage = Math.max(0, Math.floor(nStartAt / nSz))
-  const [bAll, setAll] = useState(bStartAll)
+  const [nMore, setMore] = useState(bStartAll ? aAll.length : 0) // "Tampilkan lebih banyak": tambah baris di halaman ini
   const [nPage, setPage] = useState(nStartPage)
   const nTotal = aAll.length
   const nPages = Math.max(1, Math.ceil(nTotal / nSz))
   useEffect(() => {
     setPage(nStartPage)
-  }, [sResetKey, nTotal, nStartPage])
+    setMore(bStartAll ? nTotal : 0)
+  }, [sResetKey, nTotal, nStartPage, bStartAll])
   const nCur = Math.min(nPage, nPages - 1)
-  const aPage = bAll ? aAll : aAll.slice(nCur * nSz, nCur * nSz + nSz)
-  const nFrom = nCur * nSz + 1
-  const nTo = Math.min(nTotal, nFrom + nSz - 1)
+  const nFromIdx = nCur * nSz
+  const nToIdx = Math.min(nTotal, nFromIdx + nSz + nMore)
+  const aPage = aAll.slice(nFromIdx, nToIdx)
+  const nLeft = nTotal - nToIdx
+  const go = (n) => (setPage(n), setMore(0))
   const footer =
     nTotal > aSIZES[0] ? (
-      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-xs">
-        <button type="button" onClick={() => (setAll(!bAll), setPage(0))} className="font-semibold text-link hover:underline">
-          {bAll ? t('showLess') : t('showMoreTotal', { total: nTotal })}
-        </button>
-        {!bAll && (
-          <div className="flex items-center gap-1 text-muted" role="group" aria-label={t('rowsPerPage')}>
-            <span>{t('rows2')}</span>
-            {aSIZES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => (setSz(n), setPage(0))}
-                aria-pressed={nSz === n}
-                className={`rounded-md px-1.5 py-0.5 ${nSz === n ? 'sel' : 'hover:bg-sunken'}`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-2 text-xs">
+        {nLeft > 0 && (
+          <button type="button" onClick={() => setMore(nMore + nSz)} className="font-semibold text-link hover:underline">
+            {t('showMoreN', { n: Math.min(nLeft, nSz) })}
+          </button>
         )}
-        {!bAll && nTotal > nSz && (
-          <div className="ml-auto flex items-center gap-1 text-muted">
-            <button
-              type="button"
-              onClick={() => setPage(nCur - 1)}
-              disabled={nCur === 0}
-              aria-label={t('previous')}
-              className="btn btn-sm"
-            >
-              ‹
-            </button>
-            <span className="px-1 tabular-nums">
-              {nFrom}–{nTo} {t('of')} {nTotal}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage(nCur + 1)}
-              disabled={nCur >= nPages - 1}
-              aria-label={t('next')}
-              className="btn btn-sm"
-            >
-              ›
-            </button>
-          </div>
+        {nMore > 0 && (
+          <button type="button" onClick={() => setMore(0)} className="font-semibold text-link hover:underline">
+            {t('showLess')}
+          </button>
         )}
+        <div className="flex items-center gap-1 text-muted" role="group" aria-label={t('rowsPerPage')}>
+          <span>{t('rows2')}</span>
+          {aSIZES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => (setSz(n), go(0))}
+              aria-pressed={nSz === n}
+              className={`min-w-7 rounded-md px-1.5 py-1 ${nSz === n ? 'sel' : 'hover:bg-sunken'}`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-1 text-muted">
+          <button type="button" onClick={() => go(nCur - 1)} disabled={nCur === 0} aria-label={t('previous')} className="btn btn-sm">
+            ‹
+          </button>
+          <span className="px-1 tabular-nums">
+            {nTotal ? nFromIdx + 1 : 0}–{nToIdx} {t('of')} {nTotal}
+          </span>
+          <button type="button" onClick={() => go(nCur + 1)} disabled={nToIdx >= nTotal} aria-label={t('next')} className="btn btn-sm">
+            ›
+          </button>
+        </div>
       </div>
     ) : null
   return { aPage, footer, nTotal }

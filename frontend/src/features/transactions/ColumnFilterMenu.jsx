@@ -66,10 +66,11 @@ function ListBody({ aValues, aDraft, setDraft }) {
           <input type="checkbox" checked={bAll && aVisible.length > 0} onChange={toggleAll} />
           {t('selectAll')}
         </label>
-        {aVisible.map(([x, sLabel]) => (
+        {aVisible.map(([x, sLabel, n]) => (
           <label key={x} className="flex items-center gap-2 px-1 py-0.5">
             <input type="checkbox" checked={aChecked.includes(x)} onChange={() => toggle(x)} />
-            <span className="truncate">{sLabel}</span>
+            <span className="min-w-0 flex-1 truncate">{sLabel}</span>
+            {n != null && <span className="text-xs text-muted tabular-nums">{n}</span>}
           </label>
         ))}
         {aVisible.length === 0 && <p className="px-1 py-0.5 text-muted">{t('noMatch')}</p>}
