@@ -238,7 +238,7 @@ def list_agenda(pDb, pUser: dict, pGoalId: int) -> dict:
             vPath[iItem] = path(iItem) if iItem in vById else None
         aHist = a.get("AHIST") or []
         aOut.append({
-            "AgendaId": a["IAGENDAID"], "Title": a["VTITLE"], "Target": a["DTARGET"], "Start": a.get("DSTART"),
+            "Kind": "AGENDA", "Key": f"a{a['IAGENDAID']}", "AgendaId": a["IAGENDAID"], "Title": a["VTITLE"], "Target": a["DTARGET"], "Start": a.get("DSTART"),
             "Pic": a.get("VPIC"), "PicName": vName.get(a.get("VPIC")) if a.get("VPIC") else None,
             "ItemId": iItem if iItem in vById else None, "ItemPath": vPath.get(iItem),
             "Note": a.get("VNOTE"), "Status": a["VSTATUS"], "DoneDate": a.get("DDONE"),
@@ -249,11 +249,43 @@ def list_agenda(pDb, pUser: dict, pGoalId: int) -> dict:
             "Hist": [{"From": h["From"], "To": h["To"], "Reason": h.get("Reason"), "By": vUsers.get(h.get("By"))}
                      for h in aHist],
         })
+    aOut += pay_rows(pDb, pUser, pGoalId, vGoal, dEvent, vName)
+    aOut.sort(key=lambda x: (x["Target"], 0 if x["Kind"] == "AGENDA" else 1))
     return {"GoalId": pGoalId, "Name": vGoal["VGOALNM"], "EventDate": vGoal.get("VEVENTDT"),
             "Today": dToday.isoformat(), "People": [{"Key": f"u{p['UserId']}", "Name": p["Name"],
                                                      "IsMe": p["UserId"] == pUser["IUSERID"]} for p in aPeople],
             "CanEdit": vGoal["VSCOPE"] == "JOINT" or vGoal["IOWNERID"] == pUser["IUSERID"],
             "Items": aOut}
+
+
+def pay_rows(pDb, pUser: dict, pGoalId: int, vGoal: dict, dEvent, vName: dict) -> list[dict]:
+    """Termin jadwal bayar item -> baris 'Bayar' di Persiapan (hanya dibaca; diubah dari item)."""
+    v = gi.tree(pDb, pUser, pGoalId)
+    aPeople = [str(p["UserId"]) for p in v["People"]]
+    aOut = []
+
+    def walk(aList, aAnc):
+        for n in aList:
+            if n["Children"]:
+                walk(n["Children"], [*aAnc, n["Name"]])
+                continue
+            for t in n.get("Terms") or []:
+                vEff = n.get("SplitEff") or {}
+                aFull = [k for k in aPeople if int(vEff.get(k, 0)) >= 100]
+                sPic = f"u{aFull[0]}" if aFull else ("BOTH" if len(aPeople) > 1 else (f"u{aPeople[0]}" if aPeople else None))
+                aOut.append({
+                    "Kind": "PAY", "Key": f"p{n['ItemId']}-{t['No']}", "AgendaId": None,
+                    "Title": f"{t['Name']} · {n['Name']}", "Target": t["Due"], "Start": None,
+                    "Pic": sPic, "PicName": vName.get(sPic) if sPic else None,
+                    "ItemId": n["ItemId"], "ItemPath": " › ".join([*aAnc, n["Name"]]), "Note": None,
+                    "Status": "DONE" if t["Status"] == "Paid" else "OPEN", "DoneDate": None,
+                    "Late": t["Late"], "DaysLeft": t["DaysLeft"],
+                    "HMinus": (dEvent - date.fromisoformat(t["Due"])).days if dEvent else None,
+                    "Moves": 0, "Hist": [], "TermNo": t["No"], "TermCount": len(n["Terms"]),
+                    "Amount": t["Amount"], "Paid": t["Paid"], "Remaining": t["Remaining"], "PayStatus": t["Status"],
+                })
+    walk(v["Items"], [])
+    return aOut
 
 
 # =========================
@@ -407,6 +439,7 @@ def export(pDb, pUser: dict, pGoalId: int) -> tuple[bytes, str]:
     import xlsxwriter  # noqa: PLC0415
 
     v = list_agenda(pDb, pUser, pGoalId)
+    v["Items"] = [a for a in v["Items"] if a["Kind"] == "AGENDA"]  # baris Bayar berasal dari item, tidak diekspor
     vPic = {p["Key"]: p["Name"] for p in v["People"]}
     vPic["BOTH"] = "Berdua"
     aCols = ["Agenda", "Target tanggal", "Tanggal mulai", "PIC", "Status", "Tanggal selesai", "Item anggaran",

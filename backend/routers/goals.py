@@ -179,6 +179,15 @@ def export_items(iGoalId: int, vUser: dict = Depends(get_current_user)):
                     headers={"Content-Disposition": f'attachment; filename="{sName}"', "Cache-Control": "no-store"})
 
 
+class TermsIn(BaseModel):
+    terms: list[dict] = Field(default_factory=list, max_length=12)
+
+
+@router.put("/items/{iItemId}/terms")
+def set_terms(iItemId: int, vBody: TermsIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: gi.set_terms(get_db(), vUser, iItemId, vBody.terms), "Saved")
+
+
 class EventIn(BaseModel):
     eventDate: str | None = Field(default=None, max_length=10)
 

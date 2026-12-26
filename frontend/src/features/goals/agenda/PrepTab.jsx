@@ -4,6 +4,7 @@
 // + tampilan Daftar / Timeline / Tabel (laptop) atau Daftar / Tabel (HP), diingat per perangkat.
 // =========================
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { apiDownload, apiFetch } from '../../../shared/api.service.js'
 import FilterBar from '../../../shared/FilterBar.jsx'
 import Segmented from '../../../shared/Segmented.jsx'
@@ -15,10 +16,10 @@ import AgendaForm from './AgendaForm.jsx'
 import AgendaList from './AgendaList.jsx'
 import AgendaTable from './AgendaTable.jsx'
 import AgendaTimeline from './AgendaTimeline.jsx'
-import { aSTATUS_OPTS, dayMonth, filterAgenda, monthKey, monthName, summarize } from './agendaModel.js'
+import { aSTATUS_OPTS, dayMonth, filterAgenda, monthKey, monthName, payLink, summarize } from './agendaModel.js'
 import { aAGENDA_FIELDS, aAGENDA_SINGLE, guessAgendaField } from './agendaWords.js'
 
-const vF0 = { sText: '', aStatus: [], aPic: [], aMonth: [] }
+const vF0 = { sText: '', aStatus: [], aPic: [], aMonth: [], aKind: [] }
 const readView = (k, s) => {
   try {
     return localStorage.getItem(k) || s
@@ -72,6 +73,7 @@ function Card({ sTitle, sValue, sTone, children }) {
 
 export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
   const toast = useToast()
+  const navigate = useNavigate()
   const [vF, setF] = useSticky(`agenda.${vGoal.GoalId}.filter`, vF0)
   const sViewKey = bPhone ? 'myf.agendaView.phone' : 'myf.agendaView.desk'
   const [vViews, setViews] = useState(() => ({
@@ -91,6 +93,7 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
   if (!vList) return <p className="text-sm text-muted">{t('loading')}</p>
 
   async function toggle(a) {
+    if (a.Kind === 'PAY') return
     const bDone = a.Status !== 'DONE'
     try {
       await apiFetch(`/goals/agenda/${a.AgendaId}/done`, { sMethod: 'POST', vBody: { done: bDone } })
@@ -112,7 +115,8 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
     setSheet(null)
     onReload()
   }
-  const open = (a) => (bEdit ? setSheet({ type: 'edit', a }) : null)
+  // baris Bayar: buka item-nya di tab Anggaran (jadwal & pembayaran diatur di sana)
+  const open = (a) => (a.Kind === 'PAY' ? navigate(payLink(vList, a)) : bEdit ? setSheet({ type: 'edit', a }) : null)
   const aMonths = [...new Set(aItems.map((a) => monthKey(a.Target)))]
   const aPicOpts = [
     ...vList.People.map((p) => [p.Key, p.Name]),
@@ -147,6 +151,9 @@ export default function PrepTab({ vGoal, vList, aFlat, bPhone, onReload }) {
         aSelects={[
           { sKey: 'status', sLabel: t('status'), aValue: vF.aStatus, onChange: (a) => setF((o) => ({ ...o, aStatus: a })), aOptions: aSTATUS_OPTS.map(([k, s]) => [k, t(s)]) },
           { sKey: 'pic', sLabel: t('agPic'), aValue: vF.aPic, onChange: (a) => setF((o) => ({ ...o, aPic: a })), aOptions: aPicOpts },
+          ...(aItems.some((a) => a.Kind === 'PAY')
+            ? [{ sKey: 'kind', sLabel: t('agKind'), aValue: vF.aKind || [], onChange: (a) => setF((o) => ({ ...o, aKind: a })), aOptions: [['AGENDA', t('agKindAgenda')], ['PAY', t('agPayTag')]] }]
+            : []),
           { sKey: 'month', sLabel: t('agMonth'), aValue: vF.aMonth, onChange: (a) => setF((o) => ({ ...o, aMonth: a })), aOptions: aMonths.map((k) => [k, monthName(k)]) },
         ]}
       />

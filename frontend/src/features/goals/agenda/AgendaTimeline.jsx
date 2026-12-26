@@ -140,8 +140,9 @@ export default function AgendaTimeline({ vList, aItems, onOpen }) {
             const nEnd = x(nT + 1)
             const sLab = `${a.Start && bBar ? `${dayMonth(a.Start)}–` : ''}${dayMonth(a.Target)}${s === 'late' ? ` · ${t('agLate').toLowerCase()}` : s === 'done' && a.DoneDate ? ` · ${t('agDoneShort', { date: dayMonth(a.DoneDate) })}` : ''}`
             return (
-              <div key={a.AgendaId} className="group flex cursor-pointer border-t border-line text-sm hover:bg-sunken/60" onClick={() => onOpen(a)}>
+              <div key={a.Key} className="group flex cursor-pointer border-t border-line text-sm hover:bg-sunken/60" onClick={() => onOpen(a)}>
                 <div className="sticky left-0 z-[5] shrink-0 truncate bg-panel px-3 py-2 group-hover:bg-sunken" style={{ width: nTITLE }} title={a.Title}>
+                  {a.Kind === 'PAY' && <span className="mr-1 rounded-full bg-info-soft px-1.5 text-[10.5px] font-semibold text-link">{t('agPayTag')}</span>}
                   <span className={s === 'done' ? 'text-faint line-through' : 'text-ink'}>{a.Title}</span>
                   {a.PicName && <span className="ml-1 text-xs text-muted">· {a.PicName === 'BOTH' ? t('agBoth') : a.PicName}</span>}
                 </div>

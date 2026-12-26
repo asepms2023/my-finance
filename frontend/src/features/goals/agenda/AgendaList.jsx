@@ -22,8 +22,21 @@ export function StatePill({ a }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${vSTATE[s][0]}`}>{stateText(a)}</span>
 }
 
+export function PayTag() {
+  return <span className="mr-1.5 rounded-full bg-info-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-link">{t('agPayTag')}</span>
+}
+
 export function DoneBox({ a, bCanEdit, onToggle }) {
   const bDone = a.Status === 'DONE'
+  if (a.Kind === 'PAY')
+    return (
+      <span
+        className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-bold ${bDone ? 'bg-success text-white' : 'bg-info-soft text-link'}`}
+        title={t('agPayHint')}
+      >
+        {bDone ? '✓' : 'Rp'}
+      </span>
+    )
   return (
     <input
       type="checkbox"
@@ -38,7 +51,7 @@ export function DoneBox({ a, bCanEdit, onToggle }) {
 }
 
 function ItemLink({ vList, a }) {
-  if (!a.ItemId) return null
+  if (!a.ItemId || a.Kind === 'PAY') return null
   return (
     <Link to={`/savings/${vList.GoalId}?focus=item-${a.ItemId}`} className="ml-1.5 text-xs whitespace-nowrap text-link hover:underline" onClick={(e) => e.stopPropagation()}>
       ↗ {a.ItemPath.split(' › ').pop()}
@@ -58,10 +71,11 @@ export default function AgendaList({ vList, aItems, bPhone, onOpen, onToggle }) 
               {monthName(k)} · {t('agNDone', { n: a.filter((x) => x.Status === 'DONE').length, total: a.length })}
             </h3>
             {a.map((x) => (
-              <div key={x.AgendaId} id={`agenda-${x.AgendaId}`} className="card flex gap-3 px-3 py-2.5">
+              <div key={x.Key} id={`agenda-${x.Key}`} className="card flex gap-3 px-3 py-2.5">
                 <DoneBox a={x} bCanEdit={vList.CanEdit} onToggle={onToggle} />
                 <div className="min-w-0 flex-1">
                   <button type="button" className={`text-left text-sm font-semibold ${x.Status === 'DONE' ? 'font-normal text-faint line-through' : 'text-ink'}`} onClick={() => onOpen(x)}>
+                    {x.Kind === 'PAY' && <PayTag />}
                     {x.Title}
                   </button>
                   <p className="text-xs text-muted">
@@ -91,13 +105,14 @@ export default function AgendaList({ vList, aItems, bPhone, onOpen, onToggle }) 
           </div>
           {a.map((x) => (
             <div
-              key={x.AgendaId}
-              id={`agenda-${x.AgendaId}`}
+              key={x.Key}
+              id={`agenda-${x.Key}`}
               className="grid grid-cols-[20px_minmax(0,1fr)_110px_70px_120px_130px] items-start gap-3 border-t border-line px-4 py-2.5 text-sm"
             >
               <DoneBox a={x} bCanEdit={vList.CanEdit} onToggle={onToggle} />
               <div className="min-w-0">
                 <button type="button" className={`text-left font-medium hover:underline ${x.Status === 'DONE' ? 'font-normal text-faint line-through' : 'text-ink'}`} onClick={() => onOpen(x)}>
+                  {x.Kind === 'PAY' && <PayTag />}
                   {x.Title}
                 </button>
                 <ItemLink vList={vList} a={x} />

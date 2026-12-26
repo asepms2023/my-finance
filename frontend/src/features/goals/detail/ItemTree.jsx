@@ -8,6 +8,7 @@ import { Fragment } from 'react'
 import { formatRp } from '../../../shared/money.js'
 import { useSticky } from '../../../shared/sticky.js'
 import { sLOCALE, t } from '../../../i18n/index.js'
+import { NextTermNote, TermsBox } from './Terms.jsx'
 import { whoLabel, whoTone } from './budgetModel.js'
 import PaymentList from './PaymentList.jsx'
 
@@ -70,6 +71,7 @@ export function NodeNotes({ v, bShowEst = true }) {
       {v.NeedDeal && <span className="ml-1 text-warning">⚠ {t('needDealPrice')}</span>}
       {v.Kind === 'GROUP' && !bKids && <span className="ml-1 text-warning">⚠ {t('emptyGroupHint')}</span>}
       {v.BudgetMissing && <span className="ml-1 rounded-full bg-warning-soft px-1.5 font-semibold text-warning">{t('budgetMissing')}</span>}
+      <NextTermNote v={v} />
       {v.Agendas?.length > 0 && (
         <span className="block">
           {t('agOnItem')}{' '}
@@ -130,7 +132,7 @@ export function KidsOverNote({ v, bCanEdit, onMatch }) {
   )
 }
 
-export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceOpen, toggle, onAdd, onEdit, onPay, onLink, onMatch, onChanged }) {
+export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceOpen, toggle, onAdd, onEdit, onPay, onLink, onTerms, onMatch, onChanged }) {
   const [vShow, setShow] = useSticky(`goal.${vData.GoalId}.treeShow`, {}) // key -> jumlah baris yang tampil
   const bJoint = vData.Scope === 'JOINT' && vData.People.length > 1
   const nCols = bJoint ? 8 : 7
@@ -194,7 +196,7 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
     const bOpen = bForceOpen || vOpen.has(v.ItemId)
     const nPad = 12 + nLevel * nIND
     const bCancel = v.Status === 'CANCELLED'
-    const bToggle = bKids || v.Payments.length > 0 || v.PerPerson?.length > 0
+    const bToggle = bKids || v.Payments.length > 0 || v.PerPerson?.length > 0 || v.Terms?.length > 0
     return (
       <Fragment key={v.ItemId}>
         <tr id={`item-${v.ItemId}`} className={`border-t border-line align-top ${nLevel === 0 ? 'bg-sunken/40' : ''} ${bCancel ? 'opacity-50' : ''}`}>
@@ -228,6 +230,11 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
                     <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => onLink(v)} title={t('linkOld')}>
                       {t('linkShort')}
                     </button>
+                    {!bKids && !bCancel && v.Kind !== 'GROUP' && onTerms && (
+                      <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => onTerms(v)}>
+                        {v.Terms?.length ? t('termsEdit') : t('termsSet')}
+                      </button>
+                    )}
                     <button type="button" className="cursor-pointer text-muted hover:underline" onClick={() => onEdit(v)}>
                       {t('edit')}
                     </button>
@@ -259,6 +266,13 @@ export default function ItemTree({ vData, aNodes, aFocusIds = [], vOpen, bForceO
             <PayBadge s={v.PayStatus} bNoProof={v.NoProof} />
           </td>
         </tr>
+        {bOpen && v.Terms?.length > 0 && (
+          <tr>
+            <td colSpan={99} className="relative pr-3 pb-2" style={{ paddingLeft: nPad + 20 }}>
+              <TermsBox v={v} bCanEdit={bCanEdit} onPay={onPay} onEditTerms={onTerms} />
+            </td>
+          </tr>
+        )}
         {bOpen && bKids && renderList(v.Children, `n${v.ItemId}`, nLevel + 1, aGuide)}
       </Fragment>
     )

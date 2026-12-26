@@ -17,7 +17,6 @@ export default {
   confirmThemFirst: ['Confirm them first →', 'Konfirmasi dulu →'],
   datesEdited: ['· dates edited', '· tanggal diubah'],
   debtLeft: ['Debt left', 'Sisa utang'],
-  due: ['· due', '· jatuh tempo'],
   eGForgotToRecordA: ['e.g. Forgot to record a receipt', 'misalnya Lupa mencatat struk'],
   eGSalaryPaidEarlyOn: ['e.g. Salary paid early on the 22nd', 'misalnya Gaji dibayar lebih awal tanggal 22'],
   expenseCap2: ['Expense cap', 'Batas belanja'],

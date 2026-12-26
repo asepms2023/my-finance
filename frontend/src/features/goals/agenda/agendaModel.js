@@ -4,6 +4,7 @@
 // =========================
 import { sLOCALE, t } from '../../../i18n/index.js'
 import { inSel, textMatch } from '../../../shared/filterUtils.js'
+import { formatRp } from '../../../shared/money.js'
 
 export const toDay = (s) => Math.round(Date.parse(`${s}T00:00:00Z`) / 86400000)
 export const fromDay = (n) => new Date(n * 86400000).toISOString().slice(0, 10)
@@ -33,6 +34,8 @@ export const vSTATE_COLOR = { done: '#16a34a', late: '#dc2626', soon: '#f59e0b',
 
 export function stateText(a) {
   const s = stateOf(a)
+  if (a.Kind === 'PAY' && s === 'done') return t('payPaid')
+  if (a.Kind === 'PAY' && s === 'open') return a.PayStatus === 'Partial' ? t('payPartial') : t('agUnpaid')
   if (s === 'late') return -a.DaysLeft === 1 ? t('agLateOne') : t('agLateN', { n: -a.DaysLeft })
   if (s === 'soon') return a.DaysLeft === 0 ? t('agToday') : a.DaysLeft === 1 ? t('agTomorrow') : t('agInN', { n: a.DaysLeft })
   return t(vSTATE[s][1])
@@ -48,6 +51,7 @@ export function filterAgenda(aItems, vF) {
   return aItems.filter(
     (a) =>
       statusOk(vF.aStatus, a) &&
+      inSel(vF.aKind || [], a.Kind) &&
       inSel(vF.aPic, picKey(a)) &&
       inSel(vF.aMonth, monthKey(a.Target)) &&
       textMatch(vF.sText, [a.Title, a.Note, a.ItemPath, a.PicName]),
@@ -72,6 +76,8 @@ export function summarize(aItems, sToday) {
   }
 }
 
+export const payLink = (vList, a) => `/savings/${vList.GoalId}?focus=item-${a.ItemId}`
+
 export function groupByMonth(aItems) {
   const vG = new Map()
   for (const a of aItems) {
@@ -85,6 +91,11 @@ export function groupByMonth(aItems) {
 // keterangan kecil di bawah judul: catatan · item · diundur · selesai lebih awal
 export function subBits(a) {
   const aOut = []
+  if (a.Kind === 'PAY') {
+    aOut.push(`${formatRp(a.Amount)} · ${t('termOfN', { n: a.TermNo, total: a.TermCount })}`)
+    if (a.Paid > 0 && a.Status !== 'DONE') aOut.push(t('termsPaidSoFar', { amount: formatRp(a.Paid) }))
+    return aOut
+  }
   if (a.Status === 'DONE' && a.DoneDate) {
     aOut.push(a.DoneDate < a.Target ? t('agDoneEarly', { date: dayMonth(a.DoneDate) }) : t('agDoneOn', { date: dayMonth(a.DoneDate) }))
   }

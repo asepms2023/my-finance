@@ -23,6 +23,7 @@ import PrepTab from '../agenda/PrepTab.jsx'
 import { fmtDate } from '../../../shared/dates.js'
 import FormField from '../../../shared/FormField.jsx'
 import ItemForm from './ItemForm.jsx'
+import { TermsForm } from './Terms.jsx'
 import ItemCards from './ItemCards.jsx'
 import ItemTable from './ItemTable.jsx'
 import ItemTree from './ItemTree.jsx'
@@ -178,9 +179,10 @@ export default function GoalDetailPage() {
       toast.error(e.message)
     }
   }
-  async function openPay(v) {
+  // nAmount / sNote: dari "Bayar termin ini" (nominal sisa termin)
+  async function openPay(v, nAmount, sNote) {
     if (!vOptions) setOptions(await apiFetch('/transactions/options').catch(() => null))
-    setSheet({ type: 'pay', node: v })
+    setSheet({ type: 'pay', node: v, nAmount, sNote })
   }
 
   if (sErr) return <div className="page"><Notice>{sErr}</Notice></div>
@@ -333,6 +335,7 @@ export default function GoalDetailPage() {
           onEdit: (v) => setSheet({ type: 'edit', node: v }),
           onPay: openPay,
           onLink: (v) => setSheet({ type: 'link', node: v }),
+          onTerms: (v) => setSheet({ type: 'terms', node: v }),
           onMatch: matchKids,
           onChanged: load,
         }
@@ -353,6 +356,7 @@ export default function GoalDetailPage() {
           onClose={() => setSheet(null)}
         />
       )}
+      {vSheet?.type === 'terms' && <TermsForm v={vSheet.node} vData={vData} onClose={() => setSheet(null)} onSaved={done} />}
       {vSheet?.type === 'event' && <EventSheet vData={vData} onClose={() => setSheet(null)} onSaved={done} />}
       {vSheet?.type === 'import' && <ImportSheet vData={vData} onClose={() => setSheet(null)} onDone={done} />}
       {vSheet?.type === 'link' && (
@@ -362,7 +366,7 @@ export default function GoalDetailPage() {
         <Sheet sTitle={`${t('recordPayment')} · ${vSheet.node.Name}`} onClose={() => setSheet(null)} sWidth="sm:max-w-xl" bStatic>
           <TransactionForm
             vOptions={vOptions}
-            vPreset={{ goalId: vData.GoalId, itemId: vSheet.node.ItemId, markDone: vSheet.node.Kind === 'ITEM', amount: Math.round(Math.max(0, vSheet.node.PerPerson?.find((p) => p.UserId === vData.People.find((x) => x.IsMe)?.UserId)?.Remaining ?? vSheet.node.Remaining)) || '', note: vSheet.node.Name }}
+            vPreset={{ goalId: vData.GoalId, itemId: vSheet.node.ItemId, markDone: vSheet.node.Kind === 'ITEM', amount: vSheet.nAmount != null ? Math.round(vSheet.nAmount) : Math.round(Math.max(0, vSheet.node.PerPerson?.find((p) => p.UserId === vData.People.find((x) => x.IsMe)?.UserId)?.Remaining ?? vSheet.node.Remaining)) || '', note: vSheet.sNote || vSheet.node.Name }}
             onSaved={done}
             onCancel={() => setSheet(null)}
           />

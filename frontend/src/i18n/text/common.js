@@ -71,6 +71,7 @@ export default {
   done: ['Done', 'Selesai'],
   downloadFailedStatus: ['Download failed ({status})', 'Gagal mengunduh ({status})'],
   downloadedName: ['Downloaded {name}', '{name} sudah diunduh'],
+  due: ['· due', '· jatuh tempo'],
   dueDay: ['· due day', '· tanggal jatuh tempo'],
   dueToInactivity: ['due to inactivity.', 'karena enggak ada aktivitas.'],
   eGPersonalCare: ['e.g. Personal Care', 'misalnya Perawatan Diri'],

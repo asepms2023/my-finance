@@ -12,6 +12,7 @@ import { useSticky } from '../../../shared/sticky.js'
 import { t } from '../../../i18n/index.js'
 import { isFiltering, leaves, whoLabel } from './budgetModel.js'
 import { KidsOverNote, NodeNotes, PayBadge, PerPersonBox, WhoChip } from './ItemTree.jsx'
+import { TermsBox } from './Terms.jsx'
 import PaymentList from './PaymentList.jsx'
 
 const nSTEP = 3
@@ -35,7 +36,7 @@ function Bar({ v, sCls = 'bg-accent' }) {
   )
 }
 
-export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = false, onAdd, onEdit, onPay, onMatch, onChanged }) {
+export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = false, onAdd, onEdit, onPay, onTerms, onMatch, onChanged }) {
   const [vSecOpen, setSecOpen] = useSticky(`goal.${vData.GoalId}.cardSec`, {}) // bagian kelompok tertutup (laptop)
   const [iCur, setCur] = useSticky(`goal.${vData.GoalId}.cardsAt`, null)
   const nStep = bWide ? 6 : nSTEP // laptop: 2–3 kolom, jadi mulai 6 kartu
@@ -105,6 +106,11 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
             <PerPersonBox v={v} bCompact />
           </div>
         )}
+        {!bKids && v.Terms?.length > 0 && (
+          <div className="mt-1.5">
+            <TermsBox v={v} bCanEdit={bCanEdit} onPay={onPay} onEditTerms={onTerms} bCompact />
+          </div>
+        )}
         {!bKids && v.Payments.length > 0 && (
           <div className="mt-1.5">
             <PaymentList aPays={v.Payments} bCanEdit={vData.CanEdit} onChanged={onChanged} sKey={`g${vData.GoalId}i${v.ItemId}`} />
@@ -119,6 +125,11 @@ export default function ItemCards({ vData, aNodes, aFocusIds = [], vF, bWide = f
           {bCanEdit && !bCancel && (
             <button type="button" className="cursor-pointer font-semibold text-link" onClick={() => onPay(v)}>
               + {t('recordPayment')}
+            </button>
+          )}
+          {bCanEdit && !bKids && !bCancel && v.Kind !== 'GROUP' && !v.Terms?.length && onTerms && (
+            <button type="button" className="cursor-pointer text-link" onClick={() => onTerms(v)}>
+              {t('termsSet')}
             </button>
           )}
           {bCanEdit && (

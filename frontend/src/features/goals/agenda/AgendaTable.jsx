@@ -3,8 +3,8 @@
 // =========================
 import { fmtDate } from '../../../shared/dates.js'
 import { t } from '../../../i18n/index.js'
-import { hLabel } from './agendaModel.js'
-import { DoneBox, PicChip, StatePill } from './AgendaList.jsx'
+import { hLabel, subBits } from './agendaModel.js'
+import { DoneBox, PayTag, PicChip, StatePill } from './AgendaList.jsx'
 
 export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
   const sTH = 'px-2 py-2 text-left font-semibold whitespace-nowrap'
@@ -31,11 +31,12 @@ export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
             </tr>
           )}
           {aItems.map((a) => (
-            <tr key={a.AgendaId} className="group border-t border-line align-top hover:bg-sunken/60">
+            <tr key={a.Key} className="group border-t border-line align-top hover:bg-sunken/60">
               <td className="sticky left-0 z-[1] bg-panel px-3 py-2 group-hover:bg-sunken">
                 <span className="flex gap-2">
                   <DoneBox a={a} bCanEdit={vList.CanEdit} onToggle={onToggle} />
                   <button type="button" className={`text-left hover:underline ${a.Status === 'DONE' ? 'text-faint line-through' : 'font-medium text-ink'}`} onClick={() => onOpen(a)}>
+                    {a.Kind === 'PAY' && <PayTag />}
                     {a.Title}
                   </button>
                 </span>
@@ -47,7 +48,7 @@ export default function AgendaTable({ vList, aItems, onOpen, onToggle }) {
               <td className="px-2 py-2"><StatePill a={a} /></td>
               <td className="max-w-[220px] px-2 py-2 text-xs text-muted">{a.ItemPath || '–'}</td>
               <td className="px-2 py-2 text-xs text-muted">{a.Moves ? `${a.Moves}×` : '–'}</td>
-              <td className="max-w-[260px] px-2 py-2 text-xs text-muted">{a.Note || '–'}</td>
+              <td className="max-w-[260px] px-2 py-2 text-xs text-muted">{a.Kind === 'PAY' ? subBits(a).join(' · ') : a.Note || '–'}</td>
             </tr>
           ))}
         </tbody>
