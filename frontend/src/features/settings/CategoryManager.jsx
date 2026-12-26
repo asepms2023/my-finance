@@ -126,7 +126,7 @@ function ManageSheet({ vData, setData, onClose }) {
             <b className="text-body">{t(sT)}</b> = {t(sB)}
           </p>
         ))}
-        {sType === 'INCOME' && <p>{t('catOneOfTwo')}</p>}
+        <p>{sType === 'INCOME' ? t('catOneOfTwo') : t('catBothOk')}</p>
         <p>{t('catAutoSave')}</p>
       </div>
     </Sheet>
