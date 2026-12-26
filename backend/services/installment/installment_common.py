@@ -73,6 +73,14 @@ def debt_outstanding(pDb, pUserId: int) -> Decimal:
         {"IUSERID": pUserId, "VSTATUS": "ACTIVE", "VPAYSTAT": {"$ne": "PAID"}})), dZERO)
 
 
+def debt_typical(pDb, pUserId: int, pPeriod: str) -> Decimal:
+    """Cicilan per bulan "yang biasa" untuk menghitung kemampuan (Smart Savings, dana darurat):
+    rata-rata cicilan periode ini + 2 periode berikutnya. Membayar lebih awal hanya menggeser uang antar
+    periode, jadi rata-ratanya tidak ikut naik turun (berbeda dengan cicilan satu periode saja)."""
+    aCodes = [pPeriod, prd.add_months(pPeriod, 1), prd.add_months(pPeriod, 2)]
+    return (sum((debt_plan(pDb, pUserId, c) for c in aCodes), dZERO) / 3).quantize(Decimal(1))
+
+
 def debt_plan(pDb, pUserId: int, pPeriod: str) -> Decimal:
     """Formula D (revisi): rencana kewajiban per periode.
     - Tagihan berjatuh tempo di periode ini: nominal (Confirm, atau estimasi + buffer ADJUSTMENT)

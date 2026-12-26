@@ -1,7 +1,7 @@
 // =========================
 // BUDGET VS ACTUAL MULTI-PERIODE (laporan hanya-baca, /api/budgets/history)
 // Kolom = periode From–To: periode lalu (Budget | Actual), periode berjalan, dan proyeksi ke depan (Budget saja).
-// Default: periode berjalan + 11 ke depan. From bisa mundur s.d. go-live untuk melihat Actual sebelumnya.
+// Default: periode berjalan + 3 ke depan. From bisa mundur s.d. go-live untuk melihat Actual sebelumnya.
 // Baris atas = ringkasan (Income, Partner, Installments, Savings, Everyday spending), lalu per kategori.
 // Kolom Average (periode yang sudah selesai) ditaruh tepat setelah nama baris agar selalu terlihat.
 // Actual merah = melewati budget. Judul kolom & nama baris menempel saat tabel di-scroll.
@@ -66,25 +66,28 @@ function PeriodHead({ p }) {
   )
 }
 
-function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel', sTitleB }) {
+function Num({ v, vTip }) {
+  if (!vTip || v === null || v === undefined) return num(v)
+  return (
+    <InfoTip sTitle={vTip.sTitle} aLines={vTip.aLines}>
+      {num(v)}
+    </InfoTip>
+  )
+}
+
+function Pair({ b, a, bOver, bFuture, bCur, sExtra, bAvg, sBg = 'bg-panel', vTipB, vTipA }) {
   return [
     <td
       key="b"
-      className={`${sTD} ${bAvg ? `${sAVG1} ${sBg}` : `border-l ${bCur ? 'border-accent' : 'border-line'}`} ${bFuture ? 'text-muted' : 'text-muted'}`}
+      className={`${sTD} ${bAvg ? `${sAVG1} ${sBg}` : `border-l ${bCur ? 'border-accent' : 'border-line'}`} text-muted`}
     >
-      {sTitleB ? (
-        <span title={sTitleB} className="cursor-help underline decoration-dotted underline-offset-2">
-          {num(b)}
-        </span>
-      ) : (
-        num(b)
-      )}
+      <Num v={b} vTip={vTipB} />
     </td>,
     <td
       key="a"
       className={`${sTD} ${bOver ? 'font-semibold text-danger' : 'text-ink'} ${bFuture ? 'text-faint' : ''} ${bAvg ? `${sAVG2} ${sBg}` : ''}`}
     >
-      {bFuture ? '' : num(a)}
+      {bFuture ? '' : <Num v={a} vTip={vTipA} />}
       {sExtra}
     </td>,
   ]
@@ -98,17 +101,81 @@ const aADJ = lazy(() => ({
   Penalty: t('adjPenalty'),
   Carry: t('adjCarry'),
 }))
-function cellNote(sKey, p) {
-  if (sKey === 'Adjust' && p.AdjustParts?.length)
-    return p.AdjustParts.map((x) => `${aADJ[x.Kind] || x.Kind}: ${Number(x.Amount) > 0 ? '+' : ''}${formatRp(x.Amount)}`).join('\n')
-  if (sKey === 'Installments' && Number(p.EarlyPaid) > 0) return t('earlyPaidNoteV1', { v1: formatRp(p.EarlyPaid) })
-  return undefined
+const rp = (v) => formatRp(v ?? 0)
+const sgn = (v) => `${Number(v) < 0 ? '−' : '+'} ${formatRp(Math.abs(Number(v || 0)))}`
+
+// Penjelasan rumus untuk setiap angka ringkasan (judul + baris rumus dengan angka periode itu)
+function sumTip(sKey, p, sSide) {
+  const S = p.Sum
+  const v = S[sKey] || {}
+  const sTitle = `${p.Label} · ${sSide === 'b' ? t('budget') : t('actual')}`
+  const L = (...a) => ({ sTitle, aLines: a.filter(Boolean) })
+  const bFut = p.Kind === 'future'
+  if (sSide === 'b') {
+    switch (sKey) {
+      case 'Income':
+        return L(t('tipIncomeB'), p.PlanSaved ? t('tipPlanSaved') : t('tipPlanCarried'))
+      case 'Partner':
+        return L(t('tipPartnerB'))
+      case 'Installments':
+        return L(t('tipInstB'), Number(p.EarlyPaid) > 0 && t('earlyPaidNoteV1', { v1: rp(p.EarlyPaid) }))
+      case 'Savings':
+        return L(t('tipSavB'))
+      case 'Adjust':
+        return L(
+          t('tipAdjB'),
+          ...(p.AdjustParts || []).map((x) => `${aADJ[x.Kind] || x.Kind}: ${sgn(x.Amount)}`),
+        )
+      case 'Everyday': {
+        const nPar = Number(S.Partner?.Budget || 0)
+        return L(
+          t('tipEverydayB'),
+          `${rp(S.Income?.Budget)} ${nPar ? sgn(nPar) : ''} − ${rp(S.Installments?.Budget)} − ${rp(S.Savings?.Budget)}${
+            S.Adjust?.Budget != null ? ' ' + sgn(S.Adjust.Budget) : ''
+          } = ${rp(v.Budget)}`,
+          bFut && t('tipFuturePartner'),
+        )
+      }
+      case 'Goals':
+        return L(t(bFut ? 'tipGoalsFuture' : 'tipGoalsB'))
+      case 'NotAssigned':
+        return L(t('tipNotAssignedV1', { cap: rp(S.Everyday?.Budget), cats: rp(Number(S.Everyday?.Budget || 0) - Number(v.Budget || 0)), v1: rp(v.Budget) }))
+      default:
+        return null
+    }
+  }
+  switch (sKey) {
+    case 'Income':
+      return L(t('tipIncomeA'))
+    case 'Partner':
+      return L(t('tipPartnerA'))
+    case 'Installments':
+      return L(t('tipInstA'))
+    case 'Savings':
+      return L(t('tipSavA'))
+    case 'Everyday':
+      return L(t('tipEverydayA'), p.CapUsedPct != null && t('tipCapUsedV1', { v1: p.CapUsedPct }))
+    case 'Goals':
+      return L(t('tipGoalsA'))
+    default:
+      return null
+  }
+}
+
+function catTip(r, p, sSide) {
+  const sTitle = `${r.Name} · ${p.Label} · ${sSide === 'b' ? t('budget') : t('actual')}`
+  return { sTitle, aLines: [sSide === 'b' ? (p.Kind === 'future' ? t('tipCatBFuture') : t('tipCatB')) : t('tipCatA')] }
 }
 
 function Report({ vData }) {
   const aP = vData.Periods
   if (aP.length === 0) return <p className="mt-3 text-sm text-muted">{t('noPeriodsSinceGoLiveYet')}</p>
   const S = vData.SumAvg || {}
+  // Rata-rata baru tampil bila sudah ada minimal 2 periode selesai (2 → rata-rata 2, 3+ → rata-rata 3)
+  const bAvg = (vData.AvgPeriods?.length || 0) >= 2
+  const vAvgTip = bAvg
+    ? { sTitle: t('averageNPeriods', { n: vData.AvgPeriods.length }), aLines: [t('tipAvgV1', { v1: [...vData.AvgPeriods].reverse().map(shortCode).join(', ') })] }
+    : null
   return (
     <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-line">
       <table className="w-full text-sm">
@@ -117,15 +184,17 @@ function Report({ vData }) {
             <th rowSpan={2} className={`${sTH} ${sCORNER} ${nRow1} align-bottom shadow-[inset_-1px_-1px_0_var(--c-line)]`}>
               {t('item')}
             </th>
-            <th colSpan={2} className={`${sTH} ${sHEAD} ${nRow1} text-center text-body sm:left-[160px] sm:z-30 sm:shadow-[inset_-1px_0_0_var(--c-line-strong)]`}>
-              {t('average')}{vData.AvgPeriods?.length || 0} {t('periods')}
-            </th>
+            {bAvg && (
+              <th colSpan={2} className={`${sTH} ${sHEAD} ${nRow1} text-center text-body sm:left-[160px] sm:z-30 sm:shadow-[inset_-1px_0_0_var(--c-line-strong)]`}>
+                {t('averageNPeriods', { n: vData.AvgPeriods.length })}
+              </th>
+            )}
             {aP.map((p) => (
               <PeriodHead key={p.Code} p={p} />
             ))}
           </tr>
           <tr>
-            {[{ Code: 'avg' }, ...aP].map((p) => [
+            {[...(bAvg ? [{ Code: 'avg' }] : []), ...aP].map((p) => [
               <th
                 key={`${p.Code}b`}
                 className={`${sTH} ${sHEAD} ${nRow2} ${p.Code === 'avg' ? 'sm:left-[160px] sm:z-30' : `border-l ${p.IsCurrent ? 'border-accent' : 'border-line'}`} text-right shadow-[inset_0_-1px_0_var(--c-line)]`}
@@ -149,7 +218,7 @@ function Report({ vData }) {
                   {sLabel}
                 </InfoTip>
               </td>
-              <Pair b={S[sKey]?.Budget} a={S[sKey]?.Actual} bAvg sBg="bg-sunken" />
+              {bAvg && <Pair b={S[sKey]?.Budget} a={S[sKey]?.Actual} bAvg sBg="bg-sunken" vTipB={vAvgTip} vTipA={vAvgTip} />}
               {aP.map((p) => {
                 const v = p.Sum[sKey] || { Budget: null, Actual: null }
                 const bOver =
@@ -168,7 +237,8 @@ function Report({ vData }) {
                     bOver={bOver}
                     bFuture={p.Kind === 'future'}
                     bCur={p.IsCurrent}
-                    sTitleB={cellNote(sKey, p)}
+                    vTipB={sumTip(sKey, p, 'b')}
+                    vTipA={sumTip(sKey, p, 'a')}
                     sExtra={
                       sKey === 'Everyday' && p.CapUsedPct !== null ? (
                         <span className="ml-1 text-xs font-normal text-faint">({p.CapUsedPct}%)</span>
@@ -200,7 +270,7 @@ function Report({ vData }) {
                 {r.Flag === 'tight' && <span className="ml-1 text-[10px] font-semibold text-danger">{t('tooTight')}</span>}
                 {r.Flag === 'loose' && <span className="ml-1 text-[10px] font-semibold text-link">{t('tooLoose')}</span>}
               </td>
-              <Pair b={r.AvgBudget} a={r.AvgActual} bAvg />
+              {bAvg && <Pair b={r.AvgBudget} a={r.AvgActual} bAvg vTipB={vAvgTip} vTipA={vAvgTip} />}
               {r.Cells.map((c, i) => (
                 <Pair
                   key={aP[i].Code}
@@ -209,6 +279,8 @@ function Report({ vData }) {
                   bOver={c.Over}
                   bFuture={aP[i].Kind === 'future'}
                   bCur={aP[i].IsCurrent}
+                  vTipB={catTip(r, aP[i], 'b')}
+                  vTipA={catTip(r, aP[i], 'a')}
                 />
               ))}
             </tr>
@@ -227,9 +299,11 @@ function Note({ vData }) {
   return (
     <p className="mt-2 text-xs text-muted">
       {p.Start ? `${shortCode(p.Code)} = ${fmtDay(p.Start)} – ${fmtDay(p.End)} · ` : ''}
-      <span className="text-danger">{t('red')}</span> {t('overBudget')} <b>{t('plan2')}</b> {t('futurePeriodBudgetOnlyAverageLast')}{' '}
-      {vData.AvgPeriods?.length ? t('lengthFinishedPeriodsV2', { length: vData.AvgPeriods.length, v2: [...vData.AvgPeriods].reverse().map(shortCode).join(', ') }) : t('finishedPeriodsNoneYet')}
-      {vData.Complete < 3 ? t('moreReliableFrom3') : ''}{t('theSameWhateverFromToYou')}
+      <span className="text-danger">{t('red')}</span> {t('overBudget')} <b>{t('plan2')}</b> {t('futurePeriodBudgetOnly')} ·{' '}
+      {(vData.AvgPeriods?.length || 0) >= 2
+        ? t('avgNoteV1', { n: vData.AvgPeriods.length, v1: [...vData.AvgPeriods].reverse().map(shortCode).join(', ') })
+        : t('avgNoteHidden')}{' '}
+      · {t('tapNumberForFormula')}
       {bCarried && (
         <>
           {' '}
@@ -243,7 +317,8 @@ function Note({ vData }) {
 // Kapan semua goal / dana darurat tercapai (bagian Anda), dari proyeksi target tabungan
 function GoalLine({ g }) {
   if (!g) return <p className="mt-1 text-xs text-muted">{t('noActiveSavingsGoalsYetCreate')}</p>
-  const when = (sCode, bIn) => (sCode ? `${bIn ? '' : 'around '}${shortCode(sCode)}` : t('notReachedSavingsTargetIs0'))
+  const when = (sCode, bIn) =>
+    sCode === 'OVER30' ? t('moreThan30YearsAtCurrentRate') : sCode ? `${bIn ? '' : t('aroundWord') + ' '}${shortCode(sCode)}` : t('notReachedSavingsTargetIs0')
   return (
     <p className="mt-1 text-xs text-muted">
       {t('goalsYourPart')} {formatRp(g.Balance)} {t('of')} {formatRp(g.Target)} {t('allReached')} <b>{when(g.ReachBy, g.ReachInView)}</b>
@@ -254,6 +329,7 @@ function GoalLine({ g }) {
         </>
       )}{' '}
       <span className="text-faint">{t('ifEverySavingsTargetIsDeposited')}</span>
+      {g.Need25y != null && <span className="text-faint"> · {t('need25yV1', { v1: formatRp(g.Need25y) })}</span>}
     </p>
   )
 }

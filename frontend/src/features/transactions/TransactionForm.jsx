@@ -41,6 +41,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           amount: String(vItem.Amount),
           note: vItem.Note || '',
           oneOff: Boolean(vItem.OneOff),
+          refCategoryId: vItem.RefCategoryId ? String(vItem.RefCategoryId) : '',
         }
       : {
           type: sDefaultType,
@@ -50,6 +51,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           amount: '',
           note: '',
           oneOff: false,
+          refCategoryId: '',
         },
   )
   const [bBusy, setBusy] = useState(false)
@@ -59,6 +61,9 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
   const aCats = vOptions.Categories.filter((c) => c.Type === vForm.type)
   // Dompet tabungan: hanya untuk Income dan Expense kategori Bank Fee (biaya admin); belanja lain lewat Savings Goals
   const bFee = aCats.find((c) => String(c.CategoryId) === String(vForm.categoryId))?.Name === 'Bank Fee'
+  // Pengembalian (mis. Reimbursement): pilih kategori belanja yang diganti
+  const bRefund = vForm.type === 'INCOME' && Boolean(aCats.find((c) => String(c.CategoryId) === String(vForm.categoryId))?.Refund)
+  const aExpenseCats = vOptions.Categories.filter((c) => c.Type === 'EXPENSE')
   const aWallets = vOptions.Wallets.filter(
     (w) => vForm.type === 'INCOME' || bFee || !w.IsSavings || String(w.WalletId) === String(vForm.walletId),
   )
@@ -89,6 +94,7 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
           amount: vForm.amount || '0',
           note: vForm.note,
           oneOff: vForm.type === 'EXPENSE' && vForm.oneOff,
+          refCategoryId: bRefund && vForm.refCategoryId ? Number(vForm.refCategoryId) : null,
           parts: vForm.type === 'EXPENSE' ? vCover.aPayload : [],
         },
       })
@@ -170,6 +176,21 @@ export default function TransactionForm({ vOptions, vItem, sDefaultDate, sDefaul
         </div>
         <FormField sLabel={t('noteOptional')} value={vForm.note} maxLength={200} onChange={set('note')} />
       </div>
+
+      {bRefund && (
+        <label className="block">
+          <span className="text-sm font-medium text-body">{t('refundForCategory')}</span>
+          <select value={vForm.refCategoryId} onChange={set('refCategoryId')} className="mt-1 w-full input">
+            <option value="">{t('refundDefaultOther')}</option>
+            {aExpenseCats.map((c) => (
+              <option key={c.CategoryId} value={c.CategoryId}>
+                {c.Name}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs text-muted">{t('refundHint')}</span>
+        </label>
+      )}
 
       {vForm.type === 'EXPENSE' && (
         <label className="flex items-start gap-2 text-sm text-body">

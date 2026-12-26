@@ -28,6 +28,9 @@ export let sLANG = readLang()
 export let sLOCALE = sLANG === 'ID' ? 'id-ID' : 'en-GB' // format tanggal
 document.documentElement.lang = sLANG.toLowerCase()
 
+// Akhiran jamak bahasa Inggris ("2 periods"); bahasa Indonesia tidak memakai akhiran jamak
+export const pl = (n) => (sLANG === 'EN' && n > 1 ? 's' : '')
+
 export function t(sKey, vArgs) {
   const sText = vDICT[sLANG][sKey] ?? en[sKey] ?? sKey
   if (!vArgs) return sText

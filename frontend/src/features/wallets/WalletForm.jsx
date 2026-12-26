@@ -68,6 +68,9 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
             : t('realBalanceOnTheOpenDate', { v1: bSetupDone ? '' : t('goLiveGolive', { goLive: sGoLive }) })
         }
       />
+      {bSetupDone && !bCredit && (
+        <p className="-mt-2 text-xs text-muted">{t('initialBalanceAfterGoLiveNote')}</p>
+      )}
       {bHasActivity && vForm.initialBalance !== vInitial.initialBalance && (
         <FormField
           sLabel={t('reasonForCorrectingTheInitialBalance')}

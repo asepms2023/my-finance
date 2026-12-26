@@ -21,6 +21,8 @@ from services.budget.plan_metrics import (
     aROUTINE,
     go_live_code,
     period_metrics,
+    refund_ids,
+    refund_target,
 )
 from services.period import period_service as prd
 from services.transaction.txn_common import partner_of
@@ -112,6 +114,18 @@ def _daily_routine(pDb, aIds: list, sCode: str, dStart) -> tuple[dict, dict]:
         vDay[nDay] = vDay.get(nDay, dZERO) + dAmt
         vCat.setdefault(v.get("ICATID"), {})
         vCat[v.get("ICATID")][nDay] = vCat[v.get("ICATID")].get(nDay, dZERO) + dAmt
+    # pengembalian (Reimbursement) mengurangi belanja di hari diterima, pada kategori yang diganti
+    vRefund = refund_ids(pDb)
+    if vRefund:
+        for v in pDb["MYFFAFIN_TXNTRANS"].find({"IUSERID": {"$in": aIds}, "VPERIODCD": sCode, "VSTATUS": "ACTIVE",
+                                               "VTRANSTYPE": "INCOME", "ICATID": {"$in": list(vRefund)}},
+                                              {"DTRANSDT": 1, "MAMOUNT": 1, "ICATREF": 1}):
+            nDay = (wib_date(v["DTRANSDT"]) - dStart).days + 1
+            dAmt = to_dec(v["MAMOUNT"])
+            iCat = refund_target(pDb, v)
+            vDay[nDay] = vDay.get(nDay, dZERO) - dAmt
+            vCat.setdefault(iCat, {})
+            vCat[iCat][nDay] = vCat[iCat].get(nDay, dZERO) - dAmt
     return vDay, vCat
 
 

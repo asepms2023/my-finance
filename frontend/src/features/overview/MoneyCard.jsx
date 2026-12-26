@@ -40,12 +40,12 @@ function ChangeLines({ c }) {
   const aShort = [c.D1 && [c.D1, 'D-1'], c.D7 && [c.D7, 'D-7']].filter(Boolean)
   return (
     <div className="mt-0.5 space-y-0.5 text-xs">
-      {c.M1 ? (
+      {c.Prev ? (
         <p>
-          <Delta v={c.M1} sLabel={t('m1')} bPct />
+          <PrevDelta v={c.Prev} bPct sHelp={t('totalVsPrevHelp', { label: c.Prev.Label, v1: fmtShort(c.Prev.Date) })} />
         </p>
       ) : (
-        <p className="text-faint">{t('m1ShowsOneMonthAfter')}</p>
+        <p className="text-faint">{t('prevShowsAfterFirstClosing')}</p>
       )}
       {aShort.length > 0 && (
         <p className="flex flex-wrap gap-x-2 opacity-80">
@@ -53,6 +53,26 @@ function ChangeLines({ c }) {
             <Delta key={s} v={v} sLabel={s} />
           ))}
         </p>
+      )}
+    </div>
+  )
+}
+
+// Dibanding akhir periode lalu (ringkasan Period Closing)
+function PrevDelta({ v, bPct, sHelp }) {
+  return <Delta v={v} sLabel={t('endOfLabel', { label: v.Label })} bPct={bPct} sHelp={sHelp} />
+}
+
+// Kekayaan bersih per orang + total, masing-masing dengan perubahan sejak akhir periode lalu
+function NetRow({ sName, nNet, v, bTotal }) {
+  return (
+    <div className={`flex flex-wrap items-baseline justify-between gap-x-2 ${bTotal ? 'mt-1 border-t border-line pt-1 font-semibold text-heading' : 'text-body'}`}>
+      <span className="text-xs text-muted">{sName}</span>
+      <span className="text-sm">{rp(nNet)}</span>
+      {v && (
+        <span className="w-full text-right text-[11px]">
+          <PrevDelta v={v} sHelp={t('netChangeHelpV1', { v1: fmtShort(v.Date) })} />
+        </span>
       )}
     </div>
   )
@@ -127,10 +147,9 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
             <p className="mt-1 text-lg font-bold tracking-tight text-ink">{rp(p.Total)}</p>
             {p.Change && (
               <p className="text-xs">
-                <Delta v={p.Change} sLabel={t('m1')} />
+                <PrevDelta v={p.Change} sHelp={t('personVsPrevHelp', { label: p.Change.Label, v1: fmtShort(p.Change.Date) })} />
               </p>
             )}
-            {p.Debt > 0 && <p className="text-xs text-muted">{t('net3')} {rp(p.Net)}</p>}
           </div>
         ))}
         <div className="tile">
@@ -139,12 +158,12 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
               {t('netKita')}
             </InfoTip>
           </p>
-          <p className="mt-1 text-lg font-bold tracking-tight text-ink">{rp(m.NetKita)}</p>
-          {m.NetChange && (
-            <p className="text-xs">
-              <Delta v={m.NetChange} sLabel={t('m1')} sHelp={t('netChangeHelpV1', { v1: fmtShort(m.NetChange.Date) })} />
-            </p>
-          )}
+          <div className="mt-1 space-y-1">
+            {m.People.map((p) => (
+              <NetRow key={p.Name} sName={p.Name} nNet={p.Net} v={p.NetChange} />
+            ))}
+            <NetRow sName={t('total')} nNet={m.NetKita} v={m.NetChange} bTotal />
+          </div>
           <p className="text-xs text-muted">{t('afterInstallmentsCardBills')}</p>
         </div>
       </div>
@@ -169,6 +188,9 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
           <p className="mb-1 text-xs font-semibold text-body">{t('myFreeCash')}</p>
           <Line sLabel={t('myWallets')} nValue={m.Mine.Wallets} />
           <Line sLabel={t('keptForSavingsGoals2')} nValue={m.Mine.Goals} sSign="− " />
+          {Number(m.Mine.SavingsUntagged) > 0 && (
+            <Line sLabel={t('inSavingsWalletsUntagged')} nValue={m.Mine.SavingsUntagged} sSign="− " />
+          )}
           <Line sLabel={t('installmentBillsDueThisPeriod2')} nValue={m.Mine.Bills} sSign="− " />
           {m.Mine.CardDebt > 0 && <Line sLabel={t('creditCardBills2')} nValue={m.Mine.CardDebt} sSign="− " />}
           <Line sLabel={t('freeCash')} nValue={m.Mine.FreeCash} bTotal />

@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from core.money import dZERO, out, to_dec
-from core.timeutil import today_wib, wib_date, wib_end_exclusive
+from core.timeutil import today_wib, wib_date
 from services.advisor.advisor_service import (
     ef_monthly,
     ef_months,
@@ -24,7 +24,7 @@ from services.installment.installment_common import debt_outstanding, outstandin
 from services.period import period_service as prd
 from services.split.split_partner import balance_view
 from services.transaction.txn_common import partner_of
-from services.wallet.wallet_asof import balances_on, totals_on
+from services.wallet.wallet_asof import totals_on
 from services.wallet.wallet_service import wallet_balances
 
 nDUE_DAYS = 7
@@ -43,25 +43,28 @@ def person_totals(pDb, pUser: dict) -> dict:
     return {"Name": _name(pUser), "Total": dTotal, "Debt": dDebt, "Net": dTotal - dDebt}
 
 
-def _debt_on(pDb, pUserId: int, dDate: date) -> Decimal:
-    """Sisa utang per akhir hari dDate (cara yang sama dengan snapshot Period Closing):
-    sisa cicilan sekarang + pembayaran SETELAH tanggal itu, ditambah tagihan kartu kredit pada tanggal itu.
-    Kontrak dihitung bila sudah dicatat atau sudah mulai sebelum tanggal itu."""
-    dEnd = wib_end_exclusive(dDate)
-    aC = [c["IINSTLID"] for c in pDb["MYFFAFIN_MSTINSTALLS"].find(
-        {"IUSERID": pUserId, "VSTATUS": {"$ne": "CANCELLED"},
-         "$or": [{"DCREATED": {"$lt": dEnd}}, {"DSTART": {"$lt": dEnd}}]}, {"IINSTLID": 1})]
-    dLeft = dZERO
-    if aC:
-        aS = list(pDb["MYFFAFIN_TXNSCHEDS"].find({"IINSTLID": {"$in": aC}, "VSTATUS": "ACTIVE"}))
-        aIds = [x["ISCHEDID"] for x in aS if x.get("BHISTORIC") != "Y"]
-        dLeft = sum((outstanding(x) for x in aS), dZERO)
-        for p in pDb["MYFFAFIN_TXNPAYMENTS"].find({"ISCHEDID": {"$in": aIds}, "VSTATUS": "VALID",
-                                                    "DPAYDATE": {"$gte": dEnd}}, {"MPAYAMT": 1}):
-            dLeft += to_dec(p["MPAYAMT"])
-    aCards = list(pDb["MYFFAFIN_MSTWALLETS"].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE", "VWALLETTYP": "CREDIT"}))
-    vB = balances_on(pDb, aCards, dDate) if aCards else {}
-    return dLeft + sum((-min(dZERO, b) for b in vB.values()), dZERO)
+def _prev_snapshots(pDb, aIds: list[int], sCur: str) -> dict:
+    """Ringkasan Period Closing terakhir sebelum periode berjalan: {user: doc} (0 = berdua) + _period/_end/_label."""
+    vLast = pDb["MYFFAFIN_HISSNAPS"].find_one({"IUSERID": 0, "BHISTORIC": {"$ne": "Y"}, "VPERIODCD": {"$lt": sCur}},
+                                              sort=[("VPERIODCD", -1)])
+    if not vLast:
+        return {}
+    sCode = vLast["VPERIODCD"]
+    vOut = {d["IUSERID"]: d for d in pDb["MYFFAFIN_HISSNAPS"].find(
+        {"VPERIODCD": sCode, "BHISTORIC": {"$ne": "Y"}, "IUSERID": {"$in": [0, *aIds]}})}
+    vP = prd.period_by_code(pDb, sCode)
+    vOut["_meta"] = {"Period": sCode, "Label": vP["VLABEL"] if vP else sCode,
+                     "Date": wib_date(vP["DEND"]).isoformat() if vP else None}
+    return vOut
+
+
+def _vs(vPrev: dict, iUser: int, sField: str, dNow: Decimal) -> dict | None:
+    d = vPrev.get(iUser)
+    if not d or d.get(sField) is None:
+        return None
+    dThen = to_dec(d[sField])
+    return {**vPrev["_meta"], "Amount": out(dNow - dThen),
+            "Pct": out(((dNow - dThen) / abs(dThen) * 100).quantize(Decimal("0.1"))) if dThen > 0 else None}
 
 
 def _surplus(pDb, aUsers: list[dict], sCur: str) -> dict:
@@ -97,7 +100,7 @@ def _changes(vTot: dict, pUserIds: list[int], dNow, dGoLive: date, bShort: bool 
         return {"Date": dAt.isoformat(), "Amount": out(dNow - dThen),
                 "Pct": out(((dNow - dThen) / dThen * 100).quantize(Decimal("0.1"))) if dThen > 0 else None}
 
-    vOut = {"M1": diff(_month_back(dToday))}
+    vOut = {}
     if bShort:
         vOut.update({"D1": diff(dToday - timedelta(days=1)), "D7": diff(dToday - timedelta(days=7))})
     return vOut
@@ -120,11 +123,21 @@ def _recent(pDb, pUserId: int) -> list:
     vCats = {c["ICATID"]: c["VCATNM"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find()}
     vW = {w["IWALLETID"]: w["VWALLETNM"] for w in pDb["MYFFAFIN_MSTWALLETS"].find({"IUSERID": pUserId})}
     aOut = []
-    for v in pDb["MYFFAFIN_TXNTRANS"].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE",
-                                           "VTRANSTYPE": {"$in": ["INCOME", "EXPENSE"]}}).sort(
-            [("DTRANSDT", -1), ("ITRANSID", -1)]).limit(5):
+    aRows = list(pDb["MYFFAFIN_TXNTRANS"].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE",
+                                                "VTRANSTYPE": {"$in": ["INCOME", "EXPENSE"]}}).sort(
+        [("DTRANSDT", -1), ("ITRANSID", -1)]).limit(5))
+    # cicilan dicatat tanpa dompet; dompetnya ada di pembayaran tagihan itu
+    vPayW = {}
+    aSched = [v["ISCHEDID"] for v in aRows if not v.get("IWALLETID") and v.get("ISCHEDID")]
+    for p in pDb["MYFFAFIN_TXNPAYMENTS"].find({"ISCHEDID": {"$in": aSched}, "VSTATUS": "VALID"},
+                                              {"ISCHEDID": 1, "IWALLETID": 1}):
+        vPayW.setdefault(p["ISCHEDID"], [])
+        if vW.get(p["IWALLETID"]) and vW[p["IWALLETID"]] not in vPayW[p["ISCHEDID"]]:
+            vPayW[p["ISCHEDID"]].append(vW[p["IWALLETID"]])
+    for v in aRows:
+        sWallet = vW.get(v.get("IWALLETID")) or ", ".join(vPayW.get(v.get("ISCHEDID"), [])) or None
         aOut.append({"TransId": v["ITRANSID"], "Date": wib_date(v["DTRANSDT"]).isoformat(), "Type": v["VTRANSTYPE"],
-                     "Category": vCats.get(v.get("ICATID")), "Wallet": vW.get(v.get("IWALLETID")),
+                     "Category": vCats.get(v.get("ICATID")), "Wallet": sWallet,
                      "Amount": out(v["MAMOUNT"]), "Source": v.get("VSOURCE")})
     return aOut
 
@@ -184,16 +197,16 @@ def overview(pDb, pUser: dict) -> dict:
     aUsers = [pUser] + ([vPartner] if vPartner else [])
     aIds = [u["IUSERID"] for u in aUsers]
     dToday = today_wib()
-    vTot = totals_on(pDb, aIds, [_month_back(dToday), dToday - timedelta(days=1), dToday - timedelta(days=7)])
+    vTot = totals_on(pDb, aIds, [dToday - timedelta(days=1), dToday - timedelta(days=7)])
     vChange = _changes(vTot, aIds, dTotalKita, dGoLive)
-    for p, u in zip(aPeople, aUsers):  # per orang: hanya M-1 agar kartu tidak penuh angka
-        p["Change"] = _changes(vTot, [u["IUSERID"]], p["Total"], dGoLive, False)["M1"]
-    # Kekayaan bersih M-1: dibandingkan di tanggal yang sama bulan lalu (setelah go-live saja)
-    dM1 = _month_back(dToday)
-    vNetChange = None
-    if dM1 >= dGoLive:
-        dNetThen = sum((vTot[(i, dM1)] - _debt_on(pDb, i, dM1) for i in aIds), dZERO)
-        vNetChange = {"Date": dM1.isoformat(), "Amount": out(dNetKita - dNetThen)}
+    # Pembanding utama = AKHIR PERIODE LALU (ringkasan Period Closing), bukan tanggal yang sama bulan lalu:
+    # tanggal gajian bergeser-geser, jadi tanggal kalender membandingkan "sesudah gajian" dengan "sebelum gajian".
+    vPrev = _prev_snapshots(pDb, aIds, sCur)
+    for p, u in zip(aPeople, aUsers):
+        p["Change"] = _vs(vPrev, u["IUSERID"], "MTOTAL", p["Total"])
+        p["NetChange"] = _vs(vPrev, u["IUSERID"], "MNET", p["Net"])
+    vChange["Prev"] = _vs(vPrev, 0, "MTOTAL", dTotalKita)
+    vNetChange = _vs(vPrev, 0, "MNET", dNetKita)
     vMine = money_now(pDb, pUser)
     dAvgRoutine = average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"]
     return {
@@ -207,7 +220,8 @@ def overview(pDb, pUser: dict) -> dict:
             "DebtKita": out(sum((p["Debt"] for p in aPeople), dZERO)),
             "Surplus": _surplus(pDb, aUsers, sCur),
             "Change": vChange,
-            "People": [{k: out(v) if k not in ("Name", "Change") else v for k, v in p.items()} for p in aPeople],
+            "People": [{k: out(v) if k not in ("Name", "Change", "NetChange") else v for k, v in p.items()}
+                       for p in aPeople],
             "Mine": {k: out(v) for k, v in vMine.items()},
         },
         # dana darurat ditampilkan dua-duanya: milik saya & berdua (toggle Me/Kita hanya untuk Analysis)

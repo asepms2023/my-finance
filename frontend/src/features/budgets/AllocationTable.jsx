@@ -23,8 +23,8 @@ function Row({ sLabel, sSub, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
       </div>
       <div className="mt-1 grid grid-cols-3 gap-x-2 text-right text-sm tabular-nums sm:contents">
         <span>{formatRp(nPlan)}</span>
-        <span className="text-muted">{formatRp(nDone)}</span>
-        <span className={sLeftCls || ''}>{formatRp(nLeft)}</span>
+        <span className="text-muted">{nDone == null ? '–' : formatRp(nDone)}</span>
+        <span className={sLeftCls || ''}>{nLeft == null ? '–' : formatRp(nLeft)}</span>
       </div>
       <span className="hidden text-right sm:block">{vBtn}</span>
     </div>
@@ -86,7 +86,7 @@ export default function AllocationTable({ vData }) {
         vAction={bMine && nSaveLeft > 0 ? { sPath: '/savings', sLabel: t('deposit') } : null}
       />
       {c.Penalty > 0 && (
-        <Row sLabel={t('overspentLastPeriod')} sSub={t('takenFromThisPeriod')} nPlan={c.Penalty} nDone={c.Penalty} nLeft={0} />
+        <Row sLabel={t('overspentLastPeriod')} sSub={t('takenFromThisPeriodNotSpent')} nPlan={c.Penalty} nDone={null} nLeft={null} />
       )}
       <Row
         sLabel={t('spendingExpenseCap')}

@@ -20,7 +20,7 @@ from services.budget.plan_metrics import (
     period_metrics,
     routine_by_category,
 )
-from services.installment.installment_common import debt_plan, outstanding
+from services.installment.installment_common import debt_plan, debt_typical, outstanding
 from services.period import period_service as prd
 from services.transaction.txn_common import TxnError
 
@@ -221,9 +221,23 @@ def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
     Cicilan adalah kewajiban kontrak (harus dibayar), tabungan adalah pilihan; jadi yang bisa ditabung adalah
     rata-rata surplus (income − belanja rutin) dikurangi cicilan periode ini. Sebelumnya % diambil dari surplus
     sebelum cicilan sehingga opsi bisa melebihi uang yang benar-benar tersisa."""
+    # Revisi (Des 2026): sama dengan PayLater Advisor
+    # - pemasukan = yang lebih kecil antara rencana dan rata-rata pemasukan tetap (bulan bonus tidak jadi patokan)
+    # - pasangan  = hanya yang biasanya dikirim (uang yang diterima belum pasti)
+    # - cicilan   = cicilan per bulan yang biasa (rata-rata periode ini + 2 berikutnya), tidak terganggu bayar lebih awal
     vAvg = average_surplus(pDb, pUserId, pCode)
-    dDebt = debt_plan(pDb, pUserId, pCode)
-    dBase = max(dZERO, (vAvg["AvgSurplus"] or dZERO) - dDebt)
+    dExpected = plan_values(pDb, pUserId, pCode)["ExpectedIncome"]
+    dIncome = dSurplus = None
+    sIncomeFrom = "none"
+    if vAvg["Count"]:
+        dReg = vAvg["AvgRegular"]
+        dIncome = min(dExpected, dReg) if dExpected > 0 else dReg
+        sIncomeFrom = "expected" if dExpected > 0 and dExpected < dReg else "average"
+        dSurplus = dIncome + min(dZERO, vAvg["AvgPartner"]) - vAvg["AvgRoutine"]
+    dDebt = debt_typical(pDb, pUserId, pCode)
+    aDebt3 = [{"Period": c, "Amount": out(debt_plan(pDb, pUserId, c))}
+              for c in (pCode, prd.add_months(pCode, 1), prd.add_months(pCode, 2))]
+    dBase = max(dZERO, (dSurplus or dZERO) - dDebt)
     aOpts = []
     for sKey, dPct in vOPTIONS.items():
         dVal = (dBase * dPct / 1000).quantize(Decimal(1), ROUND_HALF_UP) * 1000
@@ -232,10 +246,12 @@ def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
         "Count": vAvg["Count"], "Limited": vAvg["Limited"],
         "Periods": [{"Period": r["Period"], "Income": out(r["IncomeRegular"] + r["PartnerNet"]),
                      "Routine": out(r["RoutineCore"]), "Source": r["Source"]} for r in vAvg["Periods"]],
-        "AvgIncome": out(vAvg["AvgIncome"]) if vAvg["AvgIncome"] is not None else None,
+        "AvgIncome": out(dIncome) if dIncome is not None else None, "IncomeFrom": sIncomeFrom,
+        "AvgRegular": out(vAvg["AvgRegular"]) if vAvg["Count"] else None, "Expected": out(dExpected),
+        "AvgPartner": out(min(dZERO, vAvg["AvgPartner"])) if vAvg["Count"] else None,
         "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
-        "AvgSurplus": out(vAvg["AvgSurplus"]) if vAvg["AvgSurplus"] is not None else None,
-        "DebtPlan": out(dDebt), "Base": out(dBase),
+        "AvgSurplus": out(dSurplus) if dSurplus is not None else None,
+        "DebtPlan": out(dDebt), "Debt3": aDebt3, "Base": out(dBase),
         "MinSave": out(pMinSave), "Options": aOpts if vAvg["Count"] else [],
     }
 

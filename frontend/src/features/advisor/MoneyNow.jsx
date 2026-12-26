@@ -27,6 +27,9 @@ export default function MoneyNow({ m, nPlanLeft }) {
       <h3 className="mb-1 text-base font-semibold text-heading">{t('yourMoneyRightNow')}</h3>
       <Row sLabel={t('allYourWallets')} sHint={<Link to="/wallets" className="text-link hover:underline">{t('cashBankEWalletWallets')}</Link>} nValue={m.Wallets} />
       <Row sLabel={t('keptForSavingsGoals')} sHint={t('moneyLabelledForGoals')} nValue={m.Goals} sSign="− " />
+      {Number(m.SavingsUntagged) > 0 && (
+        <Row sLabel={t('inSavingsWalletsUntagged')} sHint={t('inSavingsWalletsUntaggedHint')} nValue={m.SavingsUntagged} sSign="− " />
+      )}
       <Row sLabel={t('freeInYourWallets')} nValue={m.FreeInWallets} bTotal />
       <Row sLabel={t('installmentBillsDueThisPeriod')} sHint={t('notPaidYetIncludingOverdue')} nValue={m.Bills} sSign="− " />
       {m.CardDebt > 0 && <Row sLabel={t('creditCardBills')} nValue={m.CardDebt} sSign="− " />}

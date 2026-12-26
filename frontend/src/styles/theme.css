@@ -30,10 +30,11 @@
   --c-warning-soft: #fff7e6;
   --c-success-soft: #ecfdf5;
   --c-info-soft: #eff6ff;
-  --c-nav: #0f172a;
-  --c-nav-ink: #cbd5e1;
-  --c-nav-muted: #64748b;
-  --c-nav-line: #1e293b;
+  /* Sidebar mengikuti tema (putih di terang, panel gelap di gelap), seperti Rampio */
+  --c-nav: var(--c-panel);
+  --c-nav-ink: var(--c-muted);
+  --c-nav-muted: var(--c-faint);
+  --c-nav-line: var(--c-line);
   --c-brand-blue: #2563eb;
   --c-brand-amber: #f59e0b;
   --c-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05);
@@ -62,8 +63,10 @@
   --c-warning-soft: #2a2112;
   --c-success-soft: #0f2a24;
   --c-info-soft: #13213d;
-  --c-nav: #080d1a;
-  --c-nav-line: #1b2540;
+  --c-nav: var(--c-panel);
+  --c-nav-ink: var(--c-muted);
+  --c-nav-muted: var(--c-faint);
+  --c-nav-line: var(--c-line);
   --c-shadow: none;
 }
 

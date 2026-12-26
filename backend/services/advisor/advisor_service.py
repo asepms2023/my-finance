@@ -16,7 +16,7 @@ from core.money import dZERO, out, to_dec
 from services.period import period_service as prd
 from services.budget.budget_service import expense_cap, plan_values
 from services.goal.goal_service import goal_balances, goal_need_by_period, share_of
-from services.installment.installment_common import debt_plan, outstanding
+from services.installment.installment_common import debt_typical, outstanding
 from services.budget.plan_metrics import average_surplus
 from services.transaction.txn_common import partner_of
 from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
@@ -121,8 +121,13 @@ def money_now(pDb, pUser: dict) -> dict:
         else:
             dLater += outstanding(v)
     dCards = sum((-min(dZERO, vBal[w["IWALLETID"]]) for w in aAll if w["VWALLETTYP"] == "CREDIT"), dZERO)
-    return {"Wallets": dWallets, "Goals": dGoals, "FreeInWallets": dWallets - dGoals, "Bills": dBills,
-            "LaterBills": dLater, "CardDebt": dCards, "FreeCash": dWallets - dGoals - dBills - dCards}
+    # Uang di dompet Tabungan yang belum ditandai ke goal: tetap milik kita (Total & kekayaan bersih),
+    # tapi bukan uang bebas, karena dompet Tabungan tidak dipakai untuk belanja (hanya Bank Fee)
+    dSavUntag = sum((max(dZERO, vBal[w["IWALLETID"]] - vRes.get(w["IWALLETID"], dZERO))
+                     for w in aCash if w.get("BSAVINGS") == "Y"), dZERO)
+    dFreeIn = dWallets - dGoals - dSavUntag
+    return {"Wallets": dWallets, "Goals": dGoals, "SavingsUntagged": dSavUntag, "FreeInWallets": dFreeIn,
+            "Bills": dBills, "LaterBills": dLater, "CardDebt": dCards, "FreeCash": dFreeIn - dBills - dCards}
 
 
 aEF_MONTHS = (3, 6, 9, 12)
@@ -136,11 +141,11 @@ def ef_months(pDb) -> int:
 
 
 def ef_monthly(pDb, pUserId: int, pAvgRoutine) -> Decimal | None:
-    """Pengeluaran wajib per bulan = rata-rata belanja rutin + cicilan periode berjalan
-    (cicilan tetap harus dibayar walau penghasilan berhenti)."""
+    """Pengeluaran wajib per bulan = rata-rata belanja rutin + cicilan per bulan yang biasa
+    (rata-rata periode ini + 2 berikutnya; cicilan tetap harus dibayar walau penghasilan berhenti)."""
     if pAvgRoutine is None:
         return None
-    return pAvgRoutine + debt_plan(pDb, pUserId, prd.current_period(pDb)["VPERIODCD"])
+    return pAvgRoutine + debt_typical(pDb, pUserId, prd.current_period(pDb)["VPERIODCD"])
 
 
 def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
@@ -176,9 +181,21 @@ def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:
 # =========================
 def _ending_in(pDb, pUserId: int) -> dict:
     """Kontrak yang lunas (jadwal terakhir) per periode."""
-    vLast = {}
-    for v in pDb[sCOL_S].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE"}, {"IINSTLID": 1, "VPERIODCD": 1}):
+    vLast, vOpen, vSchedOf = {}, set(), {}
+    for v in pDb[sCOL_S].find({"IUSERID": pUserId, "VSTATUS": "ACTIVE"},
+                              {"IINSTLID": 1, "VPERIODCD": 1, "VPAYSTAT": 1, "ISCHEDID": 1}):
         vLast[v["IINSTLID"]] = max(vLast.get(v["IINSTLID"], ""), v["VPERIODCD"])
+        vSchedOf[v["ISCHEDID"]] = v["IINSTLID"]
+        if v.get("VPAYSTAT") != "PAID":
+            vOpen.add(v["IINSTLID"])
+    # Kontrak yang sudah dibayar lunas lebih awal: lunasnya di periode pembayaran terakhir, bukan jatuh tempo terakhir
+    vPaidAt = {}
+    for p in pDb[sCOL_P].find({"ISCHEDID": {"$in": list(vSchedOf)}, "VSTATUS": "VALID"}, {"ISCHEDID": 1, "VPERIODCD": 1}):
+        iC = vSchedOf[p["ISCHEDID"]]
+        vPaidAt[iC] = max(vPaidAt.get(iC, ""), p["VPERIODCD"])
+    for iC in vLast:
+        if iC not in vOpen and vPaidAt.get(iC):
+            vLast[iC] = vPaidAt[iC]
     vNames = {c["IINSTLID"]: c["VPROVIDER"] for c in pDb["MYFFAFIN_MSTINSTALLS"].find(
         {"IINSTLID": {"$in": list(vLast)}, "VSTATUS": {"$ne": "CANCELLED"}})}
     vOut = {}

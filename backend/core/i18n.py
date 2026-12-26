@@ -427,6 +427,8 @@ vID = {
     'ID counters': 'Penghitung ID',
     'Automatic every day: email reminder log older than {0} days and activity log older than 2 years. Expired login codes are removed every hour.': 'Otomatis tiap hari: log pengingat email lebih dari {0} hari dan log aktivitas lebih dari 2 tahun. Kode login kedaluwarsa dihapus tiap jam.',
     'Almost full': 'Hampir penuh',
+    'Healthy': 'Sehat',
+
     'Getting full': 'Mulai penuh',
     'Expired login codes (OTP)': 'Kode login kedaluwarsa (OTP)',
     'No effect: these codes can no longer be used. They are also removed automatically every hour.': 'Tidak berpengaruh: kode ini sudah tidak bisa dipakai. Kode juga dihapus otomatis tiap jam.',
@@ -481,7 +483,7 @@ _aPATTERNS.sort(key=lambda x: -x[0])  # pola paling spesifik (teks tetap terpanj
 
 # Kolom yang diisi pengguna sendiri: tidak pernah diterjemahkan
 _sKEEP = {"Name", "DisplayName", "Username", "EmailPrimary", "EmailSecondary", "Email", "Category", "Provider",
-          "Wallet", "ToWallet", "FromWallet", "Partner", "PartnerName", "Creator", "Phrase", "VoidReason",
+          "ToWallet", "FromWallet", "Partner", "PartnerName", "Creator", "Phrase", "VoidReason",
           "AdjReason", "Code", "Database", "By"}
 
 
@@ -498,7 +500,7 @@ def _walk(v, sLang):
         return {k: (x if k in _sKEEP else _walk(x, sLang)) for k, x in v.items()}
     if isinstance(v, list):
         return [_walk(x, sLang) for x in v]
-    if isinstance(v, str) and " " in v and len(v) < 600:
+    if isinstance(v, str) and len(v) < 600 and (" " in v or v in vID):
         return _tr_cached(v, sLang)
     return v
 

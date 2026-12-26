@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
-import { sLOCALE, t } from '../../i18n/index.js'
+import { sLOCALE, t, pl } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm mt-1 block w-full'
 
@@ -110,7 +110,7 @@ export default function ArchiveCard() {
             <>
               <div className="rounded-lg border border-line p-3">
                 <p>
-                  {t('archive')} <b>{v.Range}</b> ({v.Periods.length} {t('period2')}{v.Periods.length > 1 ? 's' : ''}{t('freesAbout')}{' '}
+                  {t('archive')} <b>{v.Range}</b> ({v.Periods.length} {t('period2')}{pl(v.Periods.length)}{t('freesAbout')}{' '}
                   <b>{fmtBytes(v.ApproxBytes)}</b>.
                 </p>
                 <ul className="mt-1 grid grid-cols-1 gap-x-4 text-xs text-muted sm:grid-cols-2">

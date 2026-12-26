@@ -74,6 +74,18 @@ function Row({ r, onSaved }) {
               {r.Type === 'INCOME' ? t('regular') : t('fixed')}
             </label>
           )}
+          {r.Type === 'INCOME' && (
+            <label className="flex items-center gap-1 text-xs text-muted" title={t('refundFlagHint')}>
+              <input
+                type="checkbox"
+                disabled={bBusy}
+                checked={Boolean(r.Refund)}
+                onChange={(e) => call(`/categories/${r.CategoryId}/flag`, 'POST', { flag: 'refund', value: e.target.checked })}
+                className="h-4 w-4"
+              />
+              {t('refundFlag')}
+            </label>
+          )}
           {!r.Locked && (
             <>
               <button type="button" onClick={() => setEdit(true)} className="text-link hover:underline">
@@ -143,7 +155,7 @@ export default function CategoryManager() {
           <p className="text-xs font-semibold tracking-wide text-muted uppercase">
             {sTitle} ({aRows.length})
           </p>
-          <PagedList aItems={aRows} renderItem={(r) => <Row key={`${r.CategoryId}-${r.Name}-${r.Active}-${r.Regular}-${r.Fixed}`} r={r} onSaved={setData} />} />
+          <PagedList aItems={aRows} renderItem={(r) => <Row key={`${r.CategoryId}-${r.Name}-${r.Active}-${r.Regular}-${r.Fixed}-${r.Refund}`} r={r} onSaved={setData} />} />
         </div>
       ))}
     </div>

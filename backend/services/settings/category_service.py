@@ -8,6 +8,7 @@
 #     BREGULAR (INCOME)  : penghasilan tetap. Dipakai Expected income, rata-rata Advisor, proyeksi.
 #                          Kosong = hanya menambah cap di bulan diterima (THR, allowance, insentif).
 #     BFIXED   (EXPENSE) : pengeluaran tetap. Tidak ikut dipotong saat "Fit to cap".
+#     BREFUND  (INCOME)  : pengembalian (mis. Reimbursement): bukan pemasukan, mengurangi belanja kategori yang diganti.
 # =========================
 import re
 
@@ -19,7 +20,7 @@ from services.transaction.txn_common import TxnError
 sCOL = "MYFFAFIN_MSTCATEGRS"
 aTYPES = ("EXPENSE", "INCOME")
 aSYSTEM = {("Bank Fee", "EXPENSE")}
-vFLAGS = {"regular": ("BREGULAR", "INCOME"), "fixed": ("BFIXED", "EXPENSE")}
+vFLAGS = {"regular": ("BREGULAR", "INCOME"), "fixed": ("BFIXED", "EXPENSE"), "refund": ("BREFUND", "INCOME")}
 
 
 def _locked(pCat: dict) -> bool:
@@ -58,7 +59,7 @@ def list_view(pDb) -> dict:
     aRows = [{"CategoryId": c["ICATID"], "Name": c["VCATNM"], "Type": c["VCATTYPE"],
               "Active": c.get("BACTIVE") == "Y", "Used": vUse.get(c["ICATID"], 0),
               "Recurring": vRecur.get(c["ICATID"], 0), "Locked": _locked(c),
-              "Regular": c.get("BREGULAR") == "Y", "Fixed": c.get("BFIXED") == "Y"}
+              "Regular": c.get("BREGULAR") == "Y", "Fixed": c.get("BFIXED") == "Y", "Refund": c.get("BREFUND") == "Y"}
              for c in pDb[sCOL].find({"VCATTYPE": {"$in": list(aTYPES)}}).sort([("VCATNM", 1)])]
     return {"Expense": [r for r in aRows if r["Type"] == "EXPENSE"],
             "Income": [r for r in aRows if r["Type"] == "INCOME"]}
@@ -114,14 +115,19 @@ def set_active(pDb, pUser: dict, pId: int, pActive: bool) -> None:
 def set_flag(pDb, pUser: dict, pId: int, pFlag: str, pValue: bool) -> None:
     """Regular (INCOME) / Fixed (EXPENSE). Boleh juga untuk kategori sistem (Bank Fee) karena tidak mengubah nama/tipe."""
     if pFlag not in vFLAGS:
-        raise TxnError(422, "Flag must be regular or fixed")
+        raise TxnError(422, "Flag must be regular, fixed or refund")
     sField, sType = vFLAGS[pFlag]
     vC = pDb[sCOL].find_one({"ICATID": pId})
     if not vC:
         raise TxnError(404, "Category not found")
     if vC["VCATTYPE"] != sType:
         raise TxnError(422, f"{pFlag.capitalize()} is only for {sType.lower()} categories")
-    pDb[sCOL].update_one({"ICATID": pId}, {"$set": {sField: "Y" if pValue else None, "DUPDATED": now_utc()}})
+    vSet = {sField: "Y" if pValue else None, "DUPDATED": now_utc()}
+    if pValue and pFlag == "refund":
+        vSet["BREGULAR"] = None  # pengembalian bukan pemasukan, jadi tidak mungkin pemasukan tetap
+    elif pValue and pFlag == "regular":
+        vSet["BREFUND"] = None
+    pDb[sCOL].update_one({"ICATID": pId}, {"$set": vSet})
     write_audit(pDb, pUser["IUSERID"], "CATEGORY_FLAG", "CATEGORY", pId,
                 {"Name": vC["VCATNM"], "Flag": pFlag, "Value": bool(pValue)})
 

@@ -37,7 +37,9 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
         ? t('availableOnceYourFirstPeriodAfter')
         : Number(v.Leftover) <= 0
           ? nOver > 0
-            ? t('fromlabelWentOverTheLimitBy', { fromLabel: v.FromLabel, v2: formatRp(nOver) })
+            ? Number(v.Penalty) > 0 && Number(v.Penalty) < nOver
+              ? t('overLimitPenaltyV1', { fromLabel: v.FromLabel, v2: formatRp(nOver), v3: formatRp(v.Penalty), v4: formatRp(nOver - Number(v.Penalty)) })
+              : t('fromlabelWentOverTheLimitBy', { fromLabel: v.FromLabel, v2: formatRp(nOver) })
             : t('fromlabelUsedTheWholeLimit', { fromLabel: v.FromLabel })
           : t('allV1FromFromlabelHasAlready', { v1: formatRp(v.Leftover), fromLabel: v.FromLabel })
     return (

@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from html import escape
 
 from core.audit import write_audit
+from core.i18n import tr, vLangCtx
 from core.mailer import MailError, send_mail
 from core.settings import aALLOWED_DB, get_settings
 from core.timeutil import now_utc, today_wib
@@ -36,6 +37,15 @@ vNAMES = {
     "MYFFAFIN_MSTINSTALLS": "Installment contracts", "MYFFAFIN_MSTRECURS": "Recurring templates",
     "MYFFAFIN_MSTUSERS": "Users", "MYFFAFIN_MSTCONFIGS": "Settings", "MYFFAFIN_MSTSEQS": "ID counters",
 }
+
+
+# nama data satu kata (tidak diterjemahkan otomatis karena bisa sama dengan nama modul)
+vNAMES_ID = {"Transfers": "Transfer", "Categories": "Kategori", "Periods": "Periode", "Wallets": "Dompet",
+             "Users": "Pengguna", "Settings": "Pengaturan"}
+
+
+def _name_id(sName: str) -> str:
+    return vNAMES_ID.get(sName, tr(sName)) if vLangCtx.get() == "ID" else sName
 
 
 def status_of(nPct: float) -> dict:
@@ -144,7 +154,7 @@ def view(pDb) -> dict:
     return {"UsedBytes": nUsed, "LimitBytes": nLIMIT_BYTES, "Pct": nPct, **status_of(nPct),
             "Database": pDb.name, "DatabaseBytes": vCl["Mine"], "OtherDatabases": vCl["Other"],
             "GrowthPerMonth": _growth_per_month(vCfg.get("ASTORSAMP") or [], nUsed),
-            "Top": [{k: x[k] for k in ("Name", "Bytes", "Docs")} for x in aSizes[:5]],
+            "Top": [{"Name": _name_id(x["Name"]), "Bytes": x["Bytes"], "Docs": x["Docs"]} for x in aSizes[:5]],
             "Cleanup": _cleanup_options(pDb, aSizes),
             "AlertSent": vCfg.get("VSTORALERT") or None,
             "AutoClean": f"Automatic every day: email reminder log older than {nNOTIF_KEEP_DAYS} days and activity log "

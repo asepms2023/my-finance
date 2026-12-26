@@ -91,16 +91,20 @@
     @apply h-2 overflow-hidden rounded-full bg-sunken;
   }
   .nav-item {
-    @apply flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-nav-ink transition hover:bg-white/5;
+    @apply flex items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-sm font-medium text-nav-ink transition hover:bg-sunken hover:text-ink;
   }
+  /* aktif: latar aksen muda + garis tipis 3px warna aksen di kiri (ikut warna aksen & tema) */
   .nav-item-active {
-    @apply bg-accent/20 font-semibold text-white;
+    @apply bg-accent-soft font-semibold text-ink shadow-[inset_3px_0_0_var(--c-accent)] hover:bg-accent-soft;
   }
   .nav-no {
-    @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-nav-line text-nav-ink;
+    @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg text-nav-ink;
+  }
+  .nav-item:hover .nav-no {
+    @apply text-ink;
   }
   .nav-item-active .nav-no {
-    @apply bg-accent text-on-accent;
+    @apply text-link;
   }
 }
 

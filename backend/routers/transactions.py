@@ -29,6 +29,7 @@ class TransIn(BaseModel):
     amount: tAmount = None
     note: str | None = Field(default=None, max_length=300)
     oneOff: bool = False  # pengeluaran sekali bayar: tidak ikut rata-rata
+    refCategoryId: int | None = None  # pengembalian (Reimbursement): kategori belanja yang diganti
     parts: list[PartIn] = Field(default_factory=list, max_length=4)  # bayar sisanya dari dompet lain
 
 

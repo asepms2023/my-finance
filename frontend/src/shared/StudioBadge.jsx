@@ -14,7 +14,7 @@ export default function StudioBadge({ bFull = false, bMarkOnly = false, classNam
       <div className={className}>
         <p className="mb-1.5 text-[11px] tracking-wide text-nav-muted">{servicePrefix()}</p>
         {/* SVG langsung di halaman: tulisan "Antias" & "STUDIO" ikut warna teks (terang di latar gelap) */}
-        <span className="block h-9 text-white [&>svg]:h-full [&>svg]:w-auto" role="img" aria-label={t('antiastechStudio')} dangerouslySetInnerHTML={{ __html: sLogo }} />
+        <span className="block h-9 text-ink [&>svg]:h-full [&>svg]:w-auto" role="img" aria-label={t('antiastechStudio')} dangerouslySetInnerHTML={{ __html: sLogo }} />
       </div>
     )
   return (

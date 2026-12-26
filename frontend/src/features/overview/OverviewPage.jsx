@@ -13,7 +13,7 @@ import TransactionForm from '../transactions/TransactionForm.jsx'
 import { rp } from './chartFormat.js'
 import ClosingBanner from './ClosingBanner.jsx'
 import MoneyCard from './MoneyCard.jsx'
-import { t as tr } from '../../i18n/index.js'
+import { t as tr, pl } from '../../i18n/index.js'
 
 const AnalysisSection = lazy(() => import('./AnalysisSection.jsx')) // grafik (Recharts) dimuat belakangan
 
@@ -38,8 +38,18 @@ function PaceRing({ t }) {
   const C1 = 2 * Math.PI * 72
   const C2 = 2 * Math.PI * 52
   const bOver = t.OverBy > 0
-  const bFast = !bOver && nSpent > (t.TimePct ?? 0)
-  const [sPill, sTone] = bOver ? [tr('overTheCap'), 'bg-danger-soft text-danger'] : bFast ? [tr('spendingFast'), 'bg-warning-soft text-warning'] : [tr('onTrack'), 'bg-success-soft text-success']
+  // Belanja tidak pernah rata per hari: peringatan baru muncul bila terpakai > waktu + 10 poin.
+  // Di antara waktu dan +10 poin hanya keterangan netral (bukan peringatan).
+  const nTime = t.TimePct ?? 0
+  const bFast = !bOver && nSpent > nTime + 10
+  const bAbove = !bOver && !bFast && nSpent > nTime
+  const [sPill, sTone] = bOver
+    ? [tr('overTheCap'), 'bg-danger-soft text-danger']
+    : bFast
+      ? [tr('spendingFast'), 'bg-warning-soft text-warning']
+      : bAbove
+        ? [tr('slightlyAbovePace'), 'bg-sunken text-muted']
+        : [tr('onTrack'), 'bg-success-soft text-success']
   return (
     <div className="relative mx-auto h-40 w-40 shrink-0 sm:mx-0 sm:ml-auto sm:h-44 sm:w-44" title={tr('daysleftDaysLeftV2OfThe', { daysLeft: t.DaysLeft, v2: Math.round(t.SpentPct ?? 0) })}>
       <svg viewBox="0 0 170 170" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -196,7 +206,7 @@ function Attention({ a }) {
         {a.Bills.length > 0 && (
           <div className={sBox}>
             <p className="font-semibold text-ink">
-              {a.Bills.length} {tr('bill')}{a.Bills.length > 1 ? 's' : ''} {tr('due7Days')}
+              {a.Bills.length} {tr('bill')}{pl(a.Bills.length)} {tr('due7Days')}
             </p>
             <ul className="mt-1 space-y-0.5 text-xs text-muted">
               {a.Bills.slice(0, 4).map((b) => (

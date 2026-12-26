@@ -80,14 +80,14 @@ function SideMenu({ vUser, onPick, onLogout, bSlim, onToggleSlim, bDesk }) {
   return (
     <div className={`flex min-h-full flex-col py-4 ${bSlim ? 'items-center px-2' : 'px-3'}`}>
       <div className={`flex gap-2 pb-4 ${bSlim ? 'flex-col items-center' : 'items-start px-2'}`}>
-        <Logo sTone="light" bTagline={!bSlim} bMark={bSlim} className={bSlim ? '' : 'min-w-0 flex-1'} />
+        <Logo bTagline={!bSlim} bMark={bSlim} className={bSlim ? '' : 'min-w-0 flex-1'} />
         {bDesk && (
           <button
             type="button"
             onClick={onToggleSlim}
             title={t(bSlim ? 'sideWide' : 'sideSlim')}
             aria-label={t(bSlim ? 'sideWide' : 'sideSlim')}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-nav-muted hover:bg-white/5 hover:text-white"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-nav-muted hover:bg-sunken hover:text-ink"
           >
             <Icon sName="panel" className={`h-[18px] w-[18px] transition-transform ${bSlim ? 'rotate-180' : ''}`} />
           </button>
@@ -123,11 +123,11 @@ function SideMenu({ vUser, onPick, onLogout, bSlim, onToggleSlim, bDesk }) {
           </span>
           {!bSlim && (
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-white">{vUser?.DisplayName}</span>
+            <span className="block truncate text-sm font-semibold text-ink">{vUser?.DisplayName}</span>
             <span className="block truncate text-[11px] text-nav-muted">@{vUser?.Username}</span>
           </span>
           )}
-          <button type="button" onClick={onLogout} title={t('signOut')} aria-label={t('signOut')} className="rounded-lg p-2 text-nav-muted hover:bg-white/5 hover:text-white">
+          <button type="button" onClick={onLogout} title={t('signOut')} aria-label={t('signOut')} className="rounded-lg p-2 text-nav-muted hover:bg-sunken hover:text-ink">
             <Icon sName="logout" />
           </button>
         </div>
@@ -223,7 +223,7 @@ export default function AppLayout() {
       {/* Menu geser (HP) */}
       {bMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenuOpen(false)} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 shrink-0 overflow-y-auto bg-nav transition-[transform,width] lg:static lg:z-auto lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 shrink-0 overflow-y-auto border-r border-nav-line bg-nav transition-[transform,width] lg:static lg:z-auto lg:translate-x-0 ${
           bMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${bSlim ? 'w-16' : 'w-64'}`}
       >

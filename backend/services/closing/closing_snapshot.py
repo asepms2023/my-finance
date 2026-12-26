@@ -17,6 +17,7 @@ from core.timeutil import now_utc, wib_date, wib_end_exclusive
 from services.budget.budget_service import expense_cap
 from services.installment.installment_common import outstanding
 from services.budget.plan_metrics import period_metrics
+from services.wallet.wallet_asof import init_date
 from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
 
 sCOL_SNAPS = "MYFFAFIN_HISSNAPS"
@@ -45,7 +46,9 @@ def installments_left_at(pDb, pUserId: int, pCode: str, pEndExcl) -> object:
 def user_values(pDb, pUserId: int, pPeriod: dict) -> dict:
     sCode = pPeriod["VPERIODCD"]
     dEndExcl = wib_end_exclusive(wib_date(pPeriod["DEND"]))
-    aW = list(pDb["MYFFAFIN_MSTWALLETS"].find({"IUSERID": pUserId, "DOPENDATE": {"$lt": dEndExcl}}))
+    # dompet yang didaftarkan sesudah go-live dianggap sudah ada sejak go-live (wallet_asof.init_date)
+    dEndDay = wib_date(pPeriod["DEND"])
+    aW = [w for w in pDb["MYFFAFIN_MSTWALLETS"].find({"IUSERID": pUserId}) if init_date(pDb, w) <= dEndDay]
     vBal = wallet_balances(pDb, aW, sCode)
     dCash = sum((vBal[w["IWALLETID"]] for w in aW if w["VWALLETTYP"] == "CASH"), dZERO)
     dCashless = sum((vBal[w["IWALLETID"]] for w in aW if w["VWALLETTYP"] == "CASHLESS"), dZERO)

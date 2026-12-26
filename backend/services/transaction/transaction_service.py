@@ -60,12 +60,20 @@ def _clean(vDb, vUser: dict, vIn: dict) -> tuple[dict, dict, dict]:
 
     dDate = parse_date(vIn.get("date"))
     sPeriod = check_date(vDb, dDate, [vW])
+    # Pengembalian (kategori income bertanda Pengembalian): catat kategori belanja yang diganti
+    iRef = None
+    if sType == "INCOME" and vCat.get("BREFUND") == "Y" and vIn.get("refCategoryId"):
+        vRef = vDb[sCOL_C].find_one({"ICATID": int(vIn["refCategoryId"]), "VCATTYPE": "EXPENSE"})
+        if not vRef:
+            raise TxnError(422, "Choose the expense category that is being paid back")
+        iRef = vRef["ICATID"]
     return {
         "DTRANSDT": wib_start(dDate), "VPERIODCD": sPeriod, "IWALLETID": vW["IWALLETID"],
         "ICATID": vCat["ICATID"], "VTRANSTYPE": sType, "MAMOUNT": to_d128(dAmount),
         "VNOTE": clean_note(vIn.get("note")),
         # One-off: tetap dihitung di Actual & cap periode ini, tapi tidak ikut rata-rata / usulan batas
         "BONEOFF": "Y" if sType == "EXPENSE" and vIn.get("oneOff") else None,
+        "ICATREF": iRef,
     }, vW, vCat
 
 
@@ -249,7 +257,7 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
                          if v["VTRANSTYPE"] == "ADVANCE"
                          else (vCats[v["ICATID"]]["VCATNM"] if v.get("ICATID") in vCats else None)),
             "Note": v.get("VNOTE"), "Source": v.get("VSOURCE"), "Status": v["VSTATUS"],
-            "OneOff": v.get("BONEOFF") == "Y",
+            "OneOff": v.get("BONEOFF") == "Y", "RefCategoryId": v.get("ICATREF"),
             "VoidReason": v.get("VVOIDRSN"),
             "CanEdit": bMine and v.get("VSOURCE") == "MANUAL" and v["VSTATUS"] == "ACTIVE",
             "Link": link(v),
@@ -270,10 +278,15 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         aItems = sorted(aItems + aTrf, key=lambda x: x["Date"], reverse=True)
 
     # Ringkasan periode (aktif saja): Income, Routine Expense, Debt Expense
-    dIncome = dRoutine = dDebt = dSavings = dAdvance = dByPartner = dZERO
+    dIncome = dRoutine = dDebt = dSavings = dAdvance = dByPartner = dRefund = dZERO
+    from services.budget.plan_metrics import refund_ids  # hindari import melingkar
+    vRefundCats = refund_ids(vDb)
     for v in vDb[sCOL].find({"IUSERID": iOwner, "VPERIODCD": sPeriod, "VSTATUS": "ACTIVE"}):
         dAmt = to_dec(v["MAMOUNT"])
-        if v["VTRANSTYPE"] == "INCOME":
+        if v["VTRANSTYPE"] == "INCOME" and v.get("ICATID") in vRefundCats:
+            dRefund += dAmt  # pengembalian: mengurangi belanja, bukan pemasukan
+            dRoutine -= dAmt
+        elif v["VTRANSTYPE"] == "INCOME":
             dIncome += dAmt
         elif v["VTRANSTYPE"] == "EXPENSE":
             if v.get("VSOURCE") in ("INSTALLMENT", "INSTALLPAY"):
@@ -303,7 +316,7 @@ def list_view(vDb, vUser: dict, sOwner: str, sPeriod: str | None, sType: str | N
         "PeriodInfo": {"Start": wib_date(vPeriodDoc["DSTART"]).isoformat(), "End": wib_date(vPeriodDoc["DEND"]).isoformat(),
                        "Status": vPeriodDoc["VSTATUS"], "Label": vPeriodDoc["VLABEL"]} if vPeriodDoc else None,
         "Periods": aPeriods,
-        "Summary": {"Income": out(dIncome), "RoutineExpense": out(dRoutine), "DebtExpense": out(dDebt),
+        "Summary": {"Income": out(dIncome), "Refund": out(dRefund), "RoutineExpense": out(dRoutine), "DebtExpense": out(dDebt),
                     "FromSavings": out(dSavings), "TotalExpense": out(dRoutine + dDebt + dSavings), "Net": out(dIncome - dRoutine - dDebt - dSavings),
                     # Tampilan personal: kiriman ke pasangan = uang keluar, terimaan = uang masuk
                     # Talangan split bill keluar, pelunasannya masuk kembali

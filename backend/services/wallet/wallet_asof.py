@@ -10,9 +10,18 @@ from core.timeutil import wib_date, wib_end_exclusive
 from services.wallet.wallet_service import aWALLET_EXPENSE
 
 
+def init_date(pDb, pWallet: dict) -> date:
+    """Tanggal saldo awal dompet dianggap ada. Dompet yang didaftarkan SESUDAH go-live dianggap sudah ada sejak
+    go-live: mendaftarkan rekening lama bukan berarti mendapat uang baru (uang baru dicatat sebagai Pemasukan)."""
+    from services.period.period_core import get_global_config  # hindari import melingkar
+    dOpen = wib_date(pWallet["DOPENDATE"])
+    vGoLive = get_global_config(pDb).get("DGOLIVE")
+    return min(dOpen, wib_date(vGoLive)) if vGoLive else dOpen
+
+
 def balances_on(pDb, aWallets: list[dict], dDate: date) -> dict:
     aIds = [v["IWALLETID"] for v in aWallets]
-    vBal = {v["IWALLETID"]: (to_dec(v.get("MINITBAL")) if wib_date(v["DOPENDATE"]) <= dDate else dZERO)
+    vBal = {v["IWALLETID"]: (to_dec(v.get("MINITBAL")) if init_date(pDb, v) <= dDate else dZERO)
             for v in aWallets}
     if not aIds:
         return vBal
@@ -72,7 +81,7 @@ def totals_on(pDb, pUserIds: list[int], aDates: list[date]) -> dict:
     dLast = wib_end_exclusive(aDates[-1])
     aMoves = []  # (tanggal, dompet, nominal bertanda)
     for w in aW:
-        aMoves.append((wib_date(w["DOPENDATE"]), w["IWALLETID"], to_dec(w.get("MINITBAL"))))
+        aMoves.append((init_date(pDb, w), w["IWALLETID"], to_dec(w.get("MINITBAL"))))
     for v in pDb["MYFFAFIN_TXNTRANS"].find({"IWALLETID": {"$in": aIds}, "VSTATUS": "ACTIVE", "DTRANSDT": {"$lt": dLast}},
                                            {"IWALLETID": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "DTRANSDT": 1}):
         if v["VTRANSTYPE"] == "INCOME":

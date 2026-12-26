@@ -5,7 +5,7 @@ import { formatRp } from '../../shared/money.js'
 import NoteText from '../../shared/NoteText.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
 import { ConfirmForm, PayForm } from './BillActions.jsx'
-import { t } from '../../i18n/index.js'
+import { t, pl } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 
 function Badge({ sCls, children, sTitle }) {
@@ -53,8 +53,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
                 sCls={v.PayStatus === 'PAID' ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}
                 sTitle={v.PaidEarly ? t('paidBeforeTheDuePeriodCounted') : undefined}
               >
-                {v.PayStatus === 'PAID' ? t('paid') : t('partial')}
-                {v.PaidEarly ? ' early' : ''}
+                {v.PayStatus === 'PAID' ? (v.PaidEarly ? t('paidEarly') : t('paid')) : v.PaidEarly ? t('partialEarly') : t('partial')}
               </Badge>
             )}
           </div>
@@ -149,7 +148,7 @@ export default function BillRow({ vBill, aWallets, onChanged, bShowProvider = tr
       )}
       {nVoidPay > 0 && (
         <button type="button" onClick={() => setShowVoid(!bShowVoid)} className="mt-1 pl-3 text-xs text-faint hover:underline">
-          {bShowVoid ? t('hideVoidedPayments') : t('showVoidpayVoidedPaymentV2', { voidPay: nVoidPay, v2: nVoidPay > 1 ? 's' : '' })}
+          {bShowVoid ? t('hideVoidedPayments') : t('showVoidpayVoidedPaymentV2', { voidPay: nVoidPay, v2: pl(nVoidPay) })}
         </button>
       )}
     </li>

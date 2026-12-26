@@ -36,7 +36,7 @@ from services.period import period_service as prd
 from services.transaction.txn_common import TxnError, partner_of
 
 aCOUNTS = (3, 6, 12)
-nAHEAD = 11      # periode berjalan + 11 ke depan
+nAHEAD = 3       # periode berjalan + 3 ke depan (permintaan user, Des 2026)
 nMAX_SPAN = 24   # maks. kolom sekali tampil
 
 
@@ -279,9 +279,14 @@ def _goal_projection(pDb, pUid: int, pCur: str, aPeriods: list[dict]) -> dict | 
             return sLast
         if dLastSave <= 0:
             return None
-        return prd.add_months(sLast, int((dLeft / dLastSave).to_integral_value(rounding="ROUND_CEILING")))
+        nMonths = int((dLeft / dLastSave).to_integral_value(rounding="ROUND_CEILING"))
+        # lebih dari 30 tahun: tanggal sejauh itu tidak berarti, tampilkan "lebih dari 30 tahun" saja
+        return "OVER30" if nMonths > 360 else prd.add_months(sLast, nMonths)
 
-    return {"Balance": out(dBal), "Target": out(dTarget), "ReachBy": sReach or after(dTarget - dRun),
+    sReachBy = sReach or after(dTarget - dRun)
+    return {"Balance": out(dBal), "Target": out(dTarget), "ReachBy": sReachBy,
+            # informasi saja: setoran per bulan agar sisa target tercapai dalam 25 tahun
+            "Need25y": out((max(dZERO, dTarget - dBal) / 300).quantize(Decimal(1))) if sReachBy == "OVER30" else None,
             "ReachInView": sReach is not None, "EfBalance": out(dEfBal) if aEF else None,
             "EfTarget": out(dEfTarget) if aEF else None,
             "EfReachBy": (sEfReach or after(dEfTarget - dEfRun)) if aEF else None, "EfReachInView": sEfReach is not None}

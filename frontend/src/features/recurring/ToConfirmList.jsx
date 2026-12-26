@@ -121,7 +121,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-ink">{v.Name}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>
-                    {v.Type === 'TRANSFER' ? t('transferTrftype', { trfType: v.TrfType }) : v.Type}
+                    {v.Type === 'TRANSFER' ? t('transferTrftype', { trfType: v.TrfType }) : v.Type === 'INCOME' ? t('income2') : t('expense')}
                   </span>
                   {v.Mode === 'ADJUSTMENT' && (
                     <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('varies')}</span>

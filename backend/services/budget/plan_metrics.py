@@ -39,12 +39,26 @@ def regular_ids(pDb) -> set | None:
         {"VCATTYPE": "INCOME", "BREGULAR": "Y"}, {"ICATID": 1})} or None)
 
 
+def refund_ids(pDb) -> set:
+    """ICATID income bertanda Pengembalian (mis. Reimbursement): bukan pemasukan, melainkan mengurangi belanja."""
+    return cached(("refund-ids",), lambda: {c["ICATID"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find(
+        {"VCATTYPE": "INCOME", "BREFUND": "Y"}, {"ICATID": 1})})
+
+
+def refund_target(pDb, pTrans: dict):
+    """Kategori belanja yang diganti oleh pengembalian ini; kosong = Other Expense (bila ada)."""
+    if pTrans.get("ICATREF"):
+        return pTrans["ICATREF"]
+    return cached(("other-expense",), lambda: (pDb["MYFFAFIN_MSTCATEGRS"].find_one(
+        {"VCATTYPE": "EXPENSE", "VCATNM": "Other Expense"}, {"ICATID": 1}) or {}).get("ICATID"))
+
+
 # =========================
 # BACA SEKALI PER REQUEST GET: transaksi/transfer/goal user untuk ±14 periode terakhir dibaca dengan 1 query
 # per koleksi lalu dikelompokkan per periode (dulu: 3 query × tiap periode). Di luar GET / periode lebih lama → query biasa.
 # =========================
 nWINDOW = 14
-vTRX_FIELDS = {"VPERIODCD": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "ICATID": 1, "BONEOFF": 1}
+vTRX_FIELDS = {"VPERIODCD": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "ICATID": 1, "BONEOFF": 1, "ICATREF": 1}
 
 
 def _window(pDb) -> str:
@@ -90,9 +104,15 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
     vM = {k: dZERO for k in ("Income", "PartnerNet", "RoutineExpense", "DebtExpense", "FromSavings", "Saved",
                              "Deposited", "UsedPlanned", "IncomeRegular", "OneOff")}
     vReg = regular_ids(pDb)
+    vRefund = refund_ids(pDb)
+    vM["Refund"] = dZERO
     for v in _rows(pDb, pUserId, pCode, "trans"):
         dAmt = to_dec(v["MAMOUNT"])
-        if v["VTRANSTYPE"] == "INCOME":
+        if v["VTRANSTYPE"] == "INCOME" and v.get("ICATID") in vRefund:
+            # pengembalian (Reimbursement): mengurangi belanja sehari-hari, bukan menambah pemasukan
+            vM["RoutineExpense"] -= dAmt
+            vM["Refund"] += dAmt
+        elif v["VTRANSTYPE"] == "INCOME":
             vM["Income"] += dAmt
             if vReg is None or v.get("ICATID") in vReg:
                 vM["IncomeRegular"] += dAmt
@@ -112,6 +132,7 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
             vM["PartnerNet"] += dAmt
         if v["IUSERID"] == pUserId:
             vM["PartnerNet"] -= dAmt
+    dBack = dZERO  # ditarik kembali (Pindahkan / Lepas): uangnya kembali bebas, jadi bukan tabungan
     for v in _rows(pDb, pUserId, pCode, "goal"):
         dAmt = to_dec(v["MAMOUNT"])
         vM["Saved"] += dAmt * (1 if v["VDIRECTION"] == "IN" else -1)
@@ -119,6 +140,12 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
             vM["Deposited"] += dAmt
         elif v.get("VOUTMODE") == "SPENT":
             vM["UsedPlanned"] += dAmt
+        else:
+            dBack += dAmt
+    # Realisasi tabungan = setoran − yang ditarik kembali di periode yang sama (paling kecil 0).
+    # Penarikan "Dipakai" (SPENT) tidak mengurangi: itu pemakaian yang direncanakan, ditampilkan terpisah.
+    vM["DepositedGross"] = vM["Deposited"]
+    vM["Deposited"] = max(dZERO, vM["Deposited"] - dBack)
     return vM
 
 
@@ -126,7 +153,13 @@ def routine_by_category(pDb, pUserId: int, pCode: str, pCore: bool = False) -> d
     """Belanja rutin per kategori. pCore=True: tanpa transaksi one-off (untuk rata-rata & usulan batas)."""
     def calc() -> dict:
         vOut, vCore = {}, {}
+        vRefund = refund_ids(pDb)
         for v in _rows(pDb, pUserId, pCode, "trans"):
+            if v["VTRANSTYPE"] == "INCOME" and v.get("ICATID") in vRefund:
+                iCat = refund_target(pDb, v)  # pengembalian mengurangi belanja kategori yang diganti
+                vOut[iCat] = vOut.get(iCat, dZERO) - to_dec(v["MAMOUNT"])
+                vCore[iCat] = vCore.get(iCat, dZERO) - to_dec(v["MAMOUNT"])
+                continue
             if v["VTRANSTYPE"] != "EXPENSE" or v.get("VSOURCE") not in aROUTINE:
                 continue
             dAmt = to_dec(v["MAMOUNT"])

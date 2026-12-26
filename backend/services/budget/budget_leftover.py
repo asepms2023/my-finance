@@ -45,7 +45,9 @@ def leftover_info(pDb, pUser: dict, pCode: str) -> dict:
     dAvail = max(dZERO, dLeft - dSaved - dCarried)
     return {**vBase, "Status": "OK" if vDoc else "PLAN_NOT_SAVED", "Cap": out(dCap), "Spent": out(dSpent),
             "Leftover": out(dLeft), "Saved": out(dSaved), "Carried": out(dCarried), "Available": out(dAvail),
-            "FreeCash": out(money_now(pDb, pUser)["FreeCash"])}
+            "FreeCash": out(money_now(pDb, pUser)["FreeCash"]),
+            # kekurangan yang benar-benar diambil dari periode ini (tanpa target tabungan yang tidak disetor)
+            "Penalty": out(bs.expense_cap(pDb, iMe, pCode)["Penalty"])}
 
 
 def apply_leftover(pDb, pUser: dict, pCode: str, pIn: dict) -> dict:

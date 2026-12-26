@@ -269,13 +269,14 @@ export default function AppSettings({ Section }) {
     setVersion((n) => n + 1)
   }
 
-  if (sError) return <Notice>{sError}</Notice>
-  if (!vData) return <p className="text-sm text-muted">{t('loadingSettings')}</p>
+  // Judul semua bagian langsung tampil (tidak menunggu /settings). Isi bagian dimuat saat bagian itu dibuka;
+  // hanya bagian yang butuh /settings yang menunggu datanya.
+  const vWait = sError ? <Notice>{sError}</Notice> : <p className="text-sm text-muted">{t('loadingSettings')}</p>
 
   return (
     <>
       {/* Initial Setup hanya tampil sebelum selesai; sesudahnya tinggal "Pre-go-live summary" di bagian bawah */}
-      {!vData.Global.SetupDone && (
+      {vData && !vData.Global.SetupDone && (
         <Section sTitle={t('initialSetup')}>
           <InitialSetup
             nVersion={nVersion}
@@ -286,10 +287,10 @@ export default function AppSettings({ Section }) {
         </Section>
       )}
       <Section sTitle={t('myPreferences')}>
-        <MeForm key={`m${nVersion}`} vMe={vData.Me} onSaved={onSaved} />
+        {vData ? <MeForm key={`m${nVersion}`} vMe={vData.Me} onSaved={onSaved} /> : vWait}
       </Section>
       <Section sTitle={t('sharedSettingsBothOfYou')}>
-        <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} />
+        {vData ? <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} /> : vWait}
       </Section>
       <Section sTitle={t('categories')}>
         <CategoryManager />
@@ -300,7 +301,7 @@ export default function AppSettings({ Section }) {
       <Section sTitle={t('exportToExcel')}>
         <ExportExcel />
       </Section>
-      {vData.Global.SetupDone && (
+      {vData?.Global.SetupDone && (
         <Section sTitle={t('preGoLiveSummary')}>
           <InitialSetup nVersion={nVersion} GoLiveForm={null} bSummaryOnly bUseHistory={vData.Global.UseHistory} />
         </Section>

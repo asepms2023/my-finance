@@ -12,7 +12,7 @@ const fmt = (n, o) => formatRp(n == null ? n : Math.round(Number(n)), o)
 import EmergencyNote from './EmergencyNote.jsx'
 import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
-import { lazy, t } from '../../i18n/index.js'
+import { lazy, t, pl } from '../../i18n/index.js'
 
 const vSAVE_FROM = lazy(() => ({ plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }))
 
@@ -116,7 +116,7 @@ export default function AdvisorPage() {
       ) : (
         <>
           <p className="text-xs text-muted">
-            {t('basedOnTheAverageOf')} {vData.Count} {t('completePeriod')}{vData.Count > 1 ? 's' : ''} ({vData.Periods.join('; ')})
+            {t('basedOnTheAverageOf')} {vData.Count} {t('completePeriod')}{pl(vData.Count)} ({vData.Periods.join('; ')})
             {vData.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">{t('limitedData')}</span>}
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

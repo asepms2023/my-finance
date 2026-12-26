@@ -20,7 +20,7 @@ aFREQ_SOURCES = ["MANUAL", "RECUR", "SPLIT"]  # dipilih sendiri oleh user
 
 
 def categories(pDb) -> list[dict]:
-    return [{"CategoryId": v["ICATID"], "Name": v["VCATNM"], "Type": v["VCATTYPE"]}
+    return [{"CategoryId": v["ICATID"], "Name": v["VCATNM"], "Type": v["VCATTYPE"], "Refund": v.get("BREFUND") == "Y"}
             for v in pDb[sCOL_C].find({"BACTIVE": "Y"}).sort([("VCATTYPE", 1), ("VCATNM", 1)])]
 
 

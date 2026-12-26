@@ -24,12 +24,29 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
     )
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted">
-        {t('averageOf')} {a.Count} {t('period2')}{a.Count > 1 ? 's' : ''}
-        {a.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">{t('limitedData')}</span>}{t('income3')}{' '}
-        {formatRp(a.AvgIncome)} {t('routine')} {formatRp(a.AvgRoutine)} {t('surplus')} {formatRp(a.AvgSurplus)} {t('installmentsThisPeriod')}{' '}
-        {formatRp(a.DebtPlan)} = <b>{formatRp(a.Base)}</b> {t('youCanSave')}
-      </p>
+      <div className="space-y-0.5 text-xs text-muted">
+        <p>
+          {t('ssAverageOfN', { n: a.Count })}
+          {a.Limited && <span className="ml-1 rounded bg-warning-soft px-1 text-warning">{t('limitedData')}</span>}
+        </p>
+        <p>
+          {t('ssIncomeV1', { v1: formatRp(a.AvgIncome) })}{' '}
+          <span className="text-faint">
+            {a.IncomeFrom === 'expected'
+              ? t('ssIncomeFromPlan', { v1: formatRp(a.AvgRegular) })
+              : t('ssIncomeFromAvg', { v1: formatRp(a.Expected) })}
+          </span>
+        </p>
+        {Number(a.AvgPartner) < 0 && <p>{t('ssPartnerV1', { v1: formatRp(-a.AvgPartner) })}</p>}
+        <p>{t('ssRoutineV1', { v1: formatRp(a.AvgRoutine) })}</p>
+        <p>
+          {t('ssDebtV1', { v1: formatRp(a.DebtPlan) })}{' '}
+          <span className="text-faint">({(a.Debt3 || []).map((x) => `${x.Period} ${formatRp(x.Amount)}`).join(' · ')})</span>
+        </p>
+        <p>
+          = <b>{formatRp(a.Base)}</b> {t('youCanSave')}
+        </p>
+      </div>
       <div className="grid gap-2 sm:grid-cols-3">
         {a.Options.map((o) => (
           <button
@@ -59,10 +76,14 @@ function PlanCheck({ vData, sIncome, sSave }) {
   const c = vData.Cap
   const nPartner = Number(c.PartnerBasis || 0) // otomatis: rata-rata 3 periode (kirim) / aktual (terima)
   const nCarry = Number(c.CarryIn || 0)
-  const nLeft = Number(sIncome || 0) + nPartner - c.DebtPlan - Number(sSave || 0) - c.Penalty + nCarry
+  // Batas belanja memakai pemasukan yang LEBIH BESAR: rencana atau yang sudah benar-benar masuk periode ini
+  const nActual = Number(c.ActualIncome || 0)
+  const bActual = !vData.PeriodInfo?.IsFuture && nActual > Number(sIncome || 0)
+  const nIncome = bActual ? nActual : Number(sIncome || 0)
+  const nLeft = nIncome + nPartner - c.DebtPlan - Number(sSave || 0) - c.Penalty + nCarry
   const sWho = vData.PartnerName || 'partner'
   const aParts = [
-    t('incomeV1', { v1: formatRp(Number(sIncome || 0)) }),
+    bActual ? t('incomeActualV1', { v1: formatRp(nActual) }) : t('incomeV1', { v1: formatRp(nIncome) }),
     nPartner !== 0 && `${nPartner < 0 ? t('to2') : t('from2')} ${sWho} ${formatRp(Math.abs(nPartner))}`,
     c.DebtPlan > 0 && t('installmentsV1', { v1: formatRp(c.DebtPlan) }),
     Number(sSave || 0) > 0 && t('savingsV1', { v1: formatRp(Number(sSave)) }),
@@ -122,7 +143,10 @@ export default function PlanForm({ vData, onSaved }) {
     <form onSubmit={submit} noValidate className="card space-y-4 p-5">
       <h3 className="text-base font-semibold text-heading">{t('planFor')} {vData.PeriodInfo.Label}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
-        <MoneyInput sLabel={t('expectedIncome')} sValue={sIncome} onChange={setIncome} disabled={!bEdit} sHint={vINCOME_FROM[p.IncomeFrom]} />
+        <div>
+          <MoneyInput sLabel={t('expectedIncome')} sValue={sIncome} onChange={setIncome} disabled={!bEdit} sHint={vINCOME_FROM[p.IncomeFrom]} />
+          <span className="mt-1 block text-xs text-muted">{t('expectedIncomeFixedOnlyHint')}</span>
+        </div>
         <div>
           <span className="text-sm font-medium text-body">
             {t('transferWith')} {vData.Owner === 'me' ? vData.PartnerName || 'partner' : 'partner'} {t('automatic')}

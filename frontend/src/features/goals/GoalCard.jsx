@@ -8,7 +8,7 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import GoalForm from './GoalForm.jsx'
 import GoalMoveForm from './GoalMoveForm.jsx'
 import NoteText from '../../shared/NoteText.jsx'
-import { t } from '../../i18n/index.js'
+import { t, pl } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 
 function moveLabel(x) {
@@ -65,7 +65,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
           </div>
           <p className="text-xs text-muted">
             {t('target')} {formatRp(g.Target)}
-            {g.Deadline && t('byDeadlineMonthsleftMonthV3Left', { deadline: g.Deadline, monthsLeft: g.MonthsLeft, v3: g.MonthsLeft > 1 ? 's' : '' })}
+            {g.Deadline && t('byDeadlineMonthsleftMonthV3Left', { deadline: g.Deadline, monthsLeft: g.MonthsLeft, v3: pl(g.MonthsLeft) })}
             {g.Scope === 'JOINT' && ` · ${g.Shares.map((s) => `${s.Name} ${s.Pct}%`).join(' / ')}`}
           </p>
         </div>
