@@ -497,7 +497,7 @@ _aPATTERNS.sort(key=lambda x: -x[0])  # pola paling spesifik (teks tetap terpanj
 
 
 # Kolom yang diisi pengguna sendiri: tidak pernah diterjemahkan
-_sKEEP = {"Name", "DisplayName", "Username", "EmailPrimary", "EmailSecondary", "Email", "Category", "Provider",
+_sKEEP = {"Name", "DisplayName", "Username", "EmailPrimary", "EmailSecondary", "Email", "Category", "Categories", "Provider",
           "ToWallet", "FromWallet", "Partner", "PartnerName", "Creator", "Phrase", "VoidReason",
           "AdjReason", "Code", "Database", "By"}
 

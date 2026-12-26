@@ -292,9 +292,7 @@ export default function AppSettings({ Section }) {
       <Section sTitle={t('sharedSettingsBothOfYou')}>
         {vData ? <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} /> : vWait}
       </Section>
-      <Section sTitle={t('categories')}>
-        <CategoryManager />
-      </Section>
+      <CategoryManager />
       <Section sTitle={t('emailRemindersToday')}>
         <ReminderPreview nVersion={nVersion} />
       </Section>

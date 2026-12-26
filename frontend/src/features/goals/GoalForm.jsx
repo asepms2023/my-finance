@@ -9,14 +9,41 @@ import { sLOCALE, t } from '../../i18n/index.js'
 
 const mon = (sCode) => new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
 
-// Rincian saran dana darurat per orang: belanja rutin rata-rata (per periode) + cicilan rata-rata 3 periode
-function EFParts({ v }) {
-  if (!v || v.AvgRoutine == null) return null
+// Rincian saran dana darurat: per orang kebutuhan pokok (rata-rata periode tercatat) + cicilan rata-rata 3 periode
+function EFParts({ vS, bJoint }) {
+  const aP = [vS.PartsMine, bJoint ? vS.PartsPartner : null].filter((v) => v && v.Essential != null)
+  if (!aP.length) return null
+  const aPer = aP[0].Periods.map((p) => mon(p.Period))
   return (
-    <span className="mt-1 block">
-      <b className="text-body">{v.Name}</b>: {t('efRoutineAvg')} {formatRp(v.AvgRoutine)} (
-      {v.Periods.map((p) => `${mon(p.Period)} ${formatRp(p.Routine)}${p.Source === 'history' ? ` ${t('efFromSummary')}` : ''}`).join(' · ')}) + {t('efDebtAvg')} {formatRp(v.DebtAvg)} (
-      {v.Debt.map((d) => `${mon(d.Period)} ${formatRp(d.Amount)}`).join(' · ')})
+    <span className="mt-2 block rounded-xl border border-line bg-panel p-3">
+      <table className="w-full text-xs">
+        <thead className="text-muted">
+          <tr>
+            <th />
+            <th className="text-right font-medium">{t('efEssential')}</th>
+            <th className="text-right font-medium">{t('efInstallments')}</th>
+            <th className="text-right font-medium">{t('efPerMonth')}</th>
+          </tr>
+        </thead>
+        <tbody className="text-body">
+          {aP.map((v) => (
+            <tr key={v.Name}>
+              <td className="py-1 pr-2 font-semibold">{v.Name}</td>
+              <td className="text-right tabular-nums">{formatRp(v.Essential)}</td>
+              <td className="text-right tabular-nums">{formatRp(v.DebtAvg)}</td>
+              <td className="text-right font-semibold tabular-nums">{formatRp(v.Monthly)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <span className="mt-2 block">
+        {t('efEssentialFrom', { n: aPer.length, periods: aPer.join(', ') })} {t('efCatsCounted')} {vS.Categories.join(', ') || '-'}.
+      </span>
+      <span className="mt-1 block">
+        {t('efDebtFrom')} {aP[0].Debt.map((d) => `${mon(d.Period)} ${formatRp(d.Amount)}`).join(' · ')}
+        {bJoint && aP.length > 1 ? ` ${t('efDebtOwn')}` : ''}.
+      </span>
+      <span className="mt-1 block">{t('efChangeCats')}</span>
     </span>
   )
 }
@@ -126,7 +153,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
         <p className="text-xs text-muted">
           {nSuggest > 0 ? (
             <>
-              {t('suggestedTarget')} {formatRp(nSuggest)} = {vEFSuggest.Months} {t('months3')} {formatRp(nMonthly)} {t('everydaySpendingInstallmentsPerMonth')}{' '}
+              {t('suggestedTarget')} {formatRp(nSuggest)} = {vEFSuggest.Months} {t('months3')} {formatRp(nMonthly)} {t('efMustPayPerMonth')}{' '}
               {String(nSuggest) !== vF.target && (
                 <button type="button" onClick={() => setF((o) => ({ ...o, target: String(nSuggest) }))} className="font-semibold text-link underline">
                   {t('useThis')}
@@ -136,13 +163,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           ) : (
             t('aSuggestedTargetAppearsAfter1')
           )}
-          {nSuggest > 0 && (
-            <>
-              <EFParts v={vEFSuggest.PartsMine} />
-              {vF.scope === 'JOINT' && <EFParts v={vEFSuggest.PartsPartner} />}
-              <span className="mt-1 block">{t('efExplain')}</span>
-            </>
-          )}
+          {nSuggest > 0 && <EFParts vS={vEFSuggest} bJoint={vF.scope === 'JOINT'} />}
           <span className="mt-1 block text-muted">{t('onlyForEmergenciesJobLossIllness')}</span>
         </p>
       )}

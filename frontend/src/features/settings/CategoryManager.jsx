@@ -1,163 +1,197 @@
-// Kategori (dipakai berdua): tambah, ganti nama, nonaktifkan / aktifkan. Tidak ada hapus agar laporan lama utuh.
-// Tanda: Regular (income tetap, dipakai untuk rencana & rata-rata) dan Fixed (pengeluaran tetap, tidak dipotong Fit to cap).
+// =========================
+// KATEGORI (dipakai berdua) - kartu ringkas + pop-up "Kelola kategori" berisi matrix tanda
+// Pengeluaran: Tetap (tidak dipotong "Sesuaikan ke batas") · Kebutuhan pokok (dasar target dana darurat)
+// Pemasukan  : Rutin (penghasilan tetap, untuk rata-rata) · Pengembalian (uang kembali, mengurangi belanja)
+// Tambah, ganti nama, nonaktifkan / aktifkan. Tidak ada hapus agar laporan lama utuh. Centang langsung tersimpan.
+// =========================
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
-import { PagedList } from '../../shared/Collapsible.jsx'
+import InfoTip from '../../shared/InfoTip.jsx'
+import Segmented from '../../shared/Segmented.jsx'
+import Sheet from '../../shared/Sheet.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm'
-
-function Row({ r, onSaved }) {
-  const toast = useToast()
-  const [bEdit, setEdit] = useState(false)
-  const [sName, setName] = useState(r.Name)
-  const [bBusy, setBusy] = useState(false)
-  async function call(sPath, sMethod, vBody) {
-    setBusy(true)
-    try {
-      const d = await apiFetch(sPath, { sMethod, vBody })
-      onSaved(d)
-      setEdit(false)
-    } catch (e) {
-      toast.error(e.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className={`flex flex-wrap items-center gap-2 py-2 text-sm ${r.Active ? '' : 'opacity-60'}`}>
-      {bEdit ? (
-        <form
-          onSubmit={(e) => (e.preventDefault(), call(`/categories/${r.CategoryId}`, 'PUT', { name: sName }))}
-          className="flex flex-1 flex-wrap gap-2"
-        >
-          <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} className={`${sINPUT} min-w-0 flex-1`} autoFocus />
-          <button type="submit" disabled={bBusy} className="btn btn-primary btn-sm">
-            {t('save')}
-          </button>
-          <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="btn btn-sm">
-            {t('cancel')}
-          </button>
-        </form>
-      ) : (
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="font-medium text-ink">{r.Name}</span>
-            <span className="ml-2 text-xs text-muted">
-              {r.Used} {t('transactionS')}{r.Recurring ? t('recurringRecurring2', { recurring: r.Recurring }) : ''}
-              {!r.Active && t('inactive')}
-              {r.Locked && t('system')}
-            </span>
-          </span>
-          {(r.Type === 'INCOME' || r.Type === 'EXPENSE') && (
-            <label
-              className="flex items-center gap-1 text-xs text-muted"
-              title={
-                r.Type === 'INCOME'
-                  ? t('yesRegularIncomeSalaryUsedFor')
-                  : t('yesFixedExpenseFamilySubscriptionsBills')
-              }
-            >
-              <input
-                type="checkbox"
-                disabled={bBusy}
-                checked={r.Type === 'INCOME' ? r.Regular : r.Fixed}
-                onChange={(e) =>
-                  call(`/categories/${r.CategoryId}/flag`, 'POST', {
-                    flag: r.Type === 'INCOME' ? 'regular' : 'fixed',
-                    value: e.target.checked,
-                  })
-                }
-                className="h-4 w-4"
-              />
-              {r.Type === 'INCOME' ? t('regular') : t('fixed')}
-            </label>
-          )}
-          {r.Type === 'INCOME' && (
-            <label className="flex items-center gap-1 text-xs text-muted" title={t('refundFlagHint')}>
-              <input
-                type="checkbox"
-                disabled={bBusy}
-                checked={Boolean(r.Refund)}
-                onChange={(e) => call(`/categories/${r.CategoryId}/flag`, 'POST', { flag: 'refund', value: e.target.checked })}
-                className="h-4 w-4"
-              />
-              {t('refundFlag')}
-            </label>
-          )}
-          {!r.Locked && (
-            <>
-              <button type="button" onClick={() => setEdit(true)} className="text-link hover:underline">
-                {t('rename')}
-              </button>
-              <button
-                type="button"
-                disabled={bBusy}
-                onClick={() => call(`/categories/${r.CategoryId}/active`, 'POST', { active: !r.Active })}
-                className={r.Active ? 'text-muted hover:underline' : 'text-link hover:underline'}
-              >
-                {r.Active ? t('deactivate') : t('activate')}
-              </button>
-            </>
-          )}
-        </>
-      )}
-    </div>
-  )
+// [tanda, judul kolom, judul penjelasan, isi penjelasan]
+const vCOLS = {
+  EXPENSE: [
+    ['fixed', 'Fixed', 'catFixedT', 'catFixedB'],
+    ['essential', 'Essential', 'catEssentialT', 'catEssentialB'],
+  ],
+  INCOME: [
+    ['regular', 'Regular', 'catRegularT', 'catRegularB'],
+    ['refund', 'Refund', 'catRefundT', 'catRefundB'],
+  ],
 }
+const sFIELD = { fixed: 'Fixed', essential: 'Essential', regular: 'Regular', refund: 'Refund' }
 
 export default function CategoryManager() {
-  const toast = useToast()
   const [vData, setData] = useState(null)
-  const [sName, setName] = useState('')
-  const [sType, setType] = useState('EXPENSE')
-  const [bBusy, setBusy] = useState(false)
+  const [bOpen, setOpen] = useState(false)
   useEffect(() => {
     apiFetch('/categories').then(setData).catch(() => setData({ Expense: [], Income: [] }))
   }, [])
-  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
+  return (
+    <section className="card flex flex-wrap items-center gap-3 px-5 py-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-heading">{t('categories')}</p>
+        <p className="text-xs text-muted">
+          {vData ? t('catCount', { exp: vData.Expense.length, inc: vData.Income.length }) : t('loading')}
+        </p>
+      </div>
+      <button type="button" className="btn" onClick={() => setOpen(true)} disabled={!vData}>
+        {t('manageCategories')}
+      </button>
+      {bOpen && vData && <ManageSheet vData={vData} setData={setData} onClose={() => setOpen(false)} />}
+    </section>
+  )
+}
 
-  async function add(e) {
-    e.preventDefault()
+function ManageSheet({ vData, setData, onClose }) {
+  const toast = useToast()
+  const [sType, setType] = useState('EXPENSE')
+  const [sName, setName] = useState('')
+  const [bBusy, setBusy] = useState(false)
+  const aRows = sType === 'EXPENSE' ? vData.Expense : vData.Income
+  const aCols = vCOLS[sType]
+
+  async function call(sPath, sMethod, vBody, sOk) {
     setBusy(true)
     try {
-      setData(await apiFetch('/categories', { sMethod: 'POST', vBody: { name: sName, type: sType } }))
-      toast.success(t('v1Added', { v1: sName.trim() }))
-      setName('')
-    } catch (vErr) {
-      toast.error(vErr.message)
+      setData(await apiFetch(sPath, { sMethod, vBody }))
+      if (sOk) toast.success(sOk)
+      return true
+    } catch (e) {
+      toast.error(e.message)
+      return false
     } finally {
       setBusy(false)
     }
   }
+  async function add(e) {
+    e.preventDefault()
+    if (await call('/categories', 'POST', { name: sName, type: sType }, t('v1Added', { v1: sName.trim() }))) setName('')
+  }
+  const flag = (r, k, b) => call(`/categories/${r.CategoryId}/flag`, 'POST', { flag: k, value: b })
+  // Rutin & Pengembalian tidak bisa bersamaan
+  const blocked = (r, k) => (k === 'regular' && r.Refund) || (k === 'refund' && r.Regular)
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">
-        {t('sharedByBothOfYouA')} <b>{t('regular')}</b> {t('forFixedIncomeSalaryAnd')} <b>{t('fixed')}</b> {t('forFixedExpensesFamilySubscriptionsBills')}
-      </p>
-      <form onSubmit={add} noValidate className="flex flex-wrap gap-2">
-        <select value={sType} onChange={(e) => setType(e.target.value)} className={sINPUT} aria-label={t('categoryType')}>
-          <option value="EXPENSE">{t('expense')}</option>
-          <option value="INCOME">{t('income2')}</option>
-        </select>
-        <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t('eGPersonalCare')} className={`${sINPUT} min-w-0 flex-1`} />
-        <button type="submit" disabled={bBusy || sName.trim().length < 2} className="btn btn-primary">
-          {t('addCategory')}
-        </button>
-      </form>
-      {[
-        [t('expense'), vData.Expense],
-        [t('income2'), vData.Income],
-      ].map(([sTitle, aRows]) => (
-        <div key={sTitle}>
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-            {sTitle} ({aRows.length})
+    <Sheet sTitle={t('manageCategories')} onClose={onClose} sWidth="sm:max-w-3xl">
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          aOptions={[
+            ['EXPENSE', t('expense')],
+            ['INCOME', t('income2')],
+          ]}
+          sValue={sType}
+          onChange={setType}
+          sLabel={t('categoryType')}
+        />
+        <form onSubmit={add} noValidate className="flex min-w-0 flex-1 basis-56 gap-2">
+          <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t('newCategoryName')} className={`${sINPUT} min-w-0 flex-1`} />
+          <button type="submit" disabled={bBusy || sName.trim().length < 2} className="btn btn-primary btn-sm">
+            + {t('add')}
+          </button>
+        </form>
+      </div>
+
+      <div className="mt-3 overflow-hidden rounded-xl border border-line">
+        <table className="w-full text-sm">
+          <thead className="bg-sunken text-left text-xs text-muted">
+            <tr>
+              <th className="px-3 py-2 font-semibold">{t('category')}</th>
+              {aCols.map(([k, , sT, sB]) => (
+                <th key={k} className="w-20 px-1 py-2 text-center font-semibold sm:w-32">
+                  <InfoTip sTitle={t(sT)} aLines={[t(sB)]}>
+                    {t(sT)}
+                  </InfoTip>
+                </th>
+              ))}
+              <th className="hidden px-3 py-2 text-right font-semibold sm:table-cell">{t('used')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {aRows.map((r) => (
+              <Row key={`${r.CategoryId}-${r.Name}`} r={r} aCols={aCols} bBusy={bBusy} flag={flag} blocked={blocked} call={call} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 space-y-1 text-xs text-muted">
+        {aCols.map(([k, , sT, sB]) => (
+          <p key={k}>
+            <b className="text-body">{t(sT)}</b> = {t(sB)}
           </p>
-          <PagedList aItems={aRows} renderItem={(r) => <Row key={`${r.CategoryId}-${r.Name}-${r.Active}-${r.Regular}-${r.Fixed}-${r.Refund}`} r={r} onSaved={setData} />} />
-        </div>
+        ))}
+        {sType === 'INCOME' && <p>{t('catOneOfTwo')}</p>}
+        <p>{t('catAutoSave')}</p>
+      </div>
+    </Sheet>
+  )
+}
+
+function Row({ r, aCols, bBusy, flag, blocked, call }) {
+  const [bEdit, setEdit] = useState(false)
+  const [sName, setName] = useState(r.Name)
+  return (
+    <tr className={`border-t border-line align-top ${r.Active ? '' : 'opacity-60'}`}>
+      <td className="px-3 py-2.5">
+        {bEdit ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (await call(`/categories/${r.CategoryId}`, 'PUT', { name: sName })) setEdit(false)
+            }}
+            className="flex flex-wrap gap-2"
+          >
+            <input value={sName} onChange={(e) => setName(e.target.value)} maxLength={40} className={`${sINPUT} min-w-0 flex-1`} autoFocus />
+            <button type="submit" disabled={bBusy} className="btn btn-primary btn-sm">{t('save')}</button>
+            <button type="button" onClick={() => (setEdit(false), setName(r.Name))} className="btn btn-sm">{t('cancel')}</button>
+          </form>
+        ) : (
+          <>
+            <span className="font-medium text-ink">{r.Name}</span>
+            <span className="block text-xs text-muted">
+              <span className="sm:hidden">{r.Used} {t('transactionS')} · </span>
+              {!r.Active && `${t('inactive')} · `}
+              {r.Locked ? (
+                t('system').replace(/^[\s·]+/, '')
+              ) : (
+                <>
+                  <button type="button" onClick={() => setEdit(true)} className="cursor-pointer text-link hover:underline">
+                    {t('rename')}
+                  </button>
+                  {' · '}
+                  <button
+                    type="button"
+                    disabled={bBusy}
+                    onClick={() => call(`/categories/${r.CategoryId}/active`, 'POST', { active: !r.Active })}
+                    className="cursor-pointer hover:underline"
+                  >
+                    {r.Active ? t('deactivate') : t('activate')}
+                  </button>
+                </>
+              )}
+            </span>
+          </>
+        )}
+      </td>
+      {aCols.map(([k]) => (
+        <td key={k} className="px-1 py-2.5 text-center">
+          <input
+            type="checkbox"
+            aria-label={`${r.Name} · ${k}`}
+            checked={Boolean(r[sFIELD[k]])}
+            disabled={bBusy || blocked(r, k)}
+            onChange={(e) => flag(r, k, e.target.checked)}
+            className="h-4 w-4 cursor-pointer accent-[var(--c-accent)] disabled:cursor-not-allowed disabled:opacity-30"
+          />
+        </td>
       ))}
-    </div>
+      <td className="hidden px-3 py-2.5 text-right text-muted tabular-nums sm:table-cell">{r.Used}</td>
+    </tr>
   )
 }

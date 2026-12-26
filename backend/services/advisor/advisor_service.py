@@ -140,12 +140,38 @@ def ef_months(pDb) -> int:
     return n if n in aEF_MONTHS else nEF_DEFAULT
 
 
-def ef_monthly(pDb, pUserId: int, pAvgRoutine) -> Decimal | None:
-    """Pengeluaran wajib per bulan = rata-rata belanja rutin + cicilan per bulan yang biasa
-    (rata-rata periode ini + 2 berikutnya; cicilan tetap harus dibayar walau penghasilan berhenti)."""
-    if pAvgRoutine is None:
+def ef_basis(pDb, pUserId: int) -> dict | None:
+    """Dasar dana darurat (Des 2026): pengeluaran WAJIB per bulan =
+    rata-rata belanja kategori Kebutuhan pokok (tanpa one-off) di periode tercatat yang sudah selesai
+    (sejak go-live, maks. 3: 1 periode -> rata-rata 1, lalu 2, lalu 3; ringkasan sebelum go-live tidak dipakai
+    karena tidak punya rincian kategori) + cicilan per bulan yang biasa (periode ini + 2 berikutnya)."""
+    from services.budget.plan_metrics import go_live_code, routine_by_category
+    from services.installment.installment_common import debt_plan
+    from services.settings.category_service import essential_ids
+    sCur = prd.current_period(pDb)["VPERIODCD"]
+    sGoLive = go_live_code(pDb)
+    if not sGoLive:
         return None
-    return pAvgRoutine + debt_typical(pDb, pUserId, prd.current_period(pDb)["VPERIODCD"])
+    aEss = essential_ids(pDb)
+    aPer = []
+    for k in range(1, 4):
+        sPrev = prd.add_months(sCur, -k)
+        if sPrev < sGoLive:
+            break
+        vCat = routine_by_category(pDb, pUserId, sPrev, pCore=True)
+        aPer.append({"Period": sPrev, "Amount": max(dZERO, sum((d for i, d in vCat.items() if i in aEss), dZERO))})
+    if not aPer:
+        return None
+    dEss = (sum((p["Amount"] for p in aPer), dZERO) / len(aPer)).quantize(Decimal(1))
+    aDebt = [{"Period": c, "Amount": debt_plan(pDb, pUserId, c)} for c in (sCur, prd.add_months(sCur, 1), prd.add_months(sCur, 2))]
+    dDebt = debt_typical(pDb, pUserId, sCur)
+    return {"Essential": dEss, "Periods": aPer, "Debt": aDebt, "DebtAvg": dDebt, "Monthly": dEss + dDebt}
+
+
+def ef_monthly(pDb, pUserId: int, pAvgRoutine=None) -> Decimal | None:
+    """Pengeluaran wajib per bulan untuk dana darurat (lihat ef_basis). pAvgRoutine tidak dipakai lagi."""
+    vB = ef_basis(pDb, pUserId)
+    return vB["Monthly"] if vB else None
 
 
 def emergency_fund(pDb, pUser: dict, pAvgRoutine) -> dict:

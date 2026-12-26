@@ -44,6 +44,12 @@ def cash_outlook(pDb, pUser: dict, pPeriod: str, pWallets: list, pBalances: dict
 # =========================
 # DAFTAR GOAL & RINGKASAN
 # =========================
+def _essential_names(pDb) -> list:
+    from services.settings.category_service import essential_ids
+    aIds = essential_ids(pDb)
+    return [c["VCATNM"] for c in pDb["MYFFAFIN_MSTCATEGRS"].find({"ICATID": {"$in": list(aIds)}}).sort("VCATNM", 1)]
+
+
 def _ef_suggest(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
     """Saran target goal Dana Darurat: N bulan × (rata-rata belanja rutin + cicilan) - milik saya & berdua."""
     from services.advisor.advisor_service import ef_monthly, ef_months  # hindari import melingkar
@@ -62,20 +68,20 @@ def _ef_suggest(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
     dKita = dMe + dPartner if dMe is not None and dPartner is not None else None
 
     def parts(u):
-        # Rincian agar angka saran bisa diperiksa: belanja rutin per periode (tanpa one-off) + cicilan 3 periode
-        from services.installment.installment_common import debt_plan, debt_typical
-        vAvg = average_surplus(pDb, u["IUSERID"], sCur)
-        aDebt = [{"Period": c, "Amount": out(debt_plan(pDb, u["IUSERID"], c))}
-                 for c in (sCur, prd.add_months(sCur, 1), prd.add_months(sCur, 2))]
-        return {"Name": u.get("VDISPNAME") or u["VUSERNAME"],
-                "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
-                "Periods": [{"Period": r["Period"], "Routine": out(r["RoutineCore"]), "Source": r["Source"]}
-                            for r in vAvg["Periods"]],
-                "Debt": aDebt, "DebtAvg": out(debt_typical(pDb, u["IUSERID"], sCur))}
+        # Rincian agar angka saran bisa diperiksa: kebutuhan pokok per periode + cicilan 3 periode
+        from services.advisor.advisor_service import ef_basis
+        vB = ef_basis(pDb, u["IUSERID"])
+        if not vB:
+            return {"Name": u.get("VDISPNAME") or u["VUSERNAME"], "Essential": None}
+        return {"Name": u.get("VDISPNAME") or u["VUSERNAME"], "Essential": out(vB["Essential"]),
+                "Periods": [{"Period": x["Period"], "Amount": out(x["Amount"])} for x in vB["Periods"]],
+                "Debt": [{"Period": x["Period"], "Amount": out(x["Amount"])} for x in vB["Debt"]],
+                "DebtAvg": out(vB["DebtAvg"]), "Monthly": out(vB["Monthly"])}
 
     return {"Months": nMonths,
             "PartsMine": parts(pUser),
             "PartsPartner": parts(vPartner) if vPartner else None,
+            "Categories": _essential_names(pDb),
             "MonthlyMine": out(dMe) if dMe is not None else None,
             "TargetMine": out((nMonths * dMe).quantize(to_dec("1"))) if dMe is not None else None,
             "MonthlyKita": out(dKita) if dKita is not None else None,
