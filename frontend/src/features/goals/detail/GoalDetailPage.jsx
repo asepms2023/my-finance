@@ -99,7 +99,8 @@ export default function GoalDetailPage() {
   const sViewKey = bPhone ? 'myf.goalView.phone' : 'myf.goalView.desk'
   const [vViews, setViews] = useState(() => ({
     'myf.goalView.phone': readView('myf.goalView.phone', 'cards'),
-    'myf.goalView.desk': readView('myf.goalView.desk', 'tree'),
+    // tablet tegak (< 1024 px): awal Kartu, karena tabel Pohon lebih lebar dari layar
+    'myf.goalView.desk': readView('myf.goalView.desk', window.matchMedia('(max-width: 1023px)').matches ? 'cards' : 'tree'),
   }))
   const sView = vViews[sViewKey]
   const setView = (s) => (saveView(sViewKey, s), setViews((o) => ({ ...o, [sViewKey]: s })))
