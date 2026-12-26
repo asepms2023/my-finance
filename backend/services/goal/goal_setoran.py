@@ -14,13 +14,13 @@
 # - Saran        : satu angka rata untuk periode yang rencananya kosong, terkecil yang membuat tidak ada periode
 #                  minus (dibulatkan ke atas Rp 1.000). Periode yang sudah diisi tidak diubah.
 # =========================
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_CEILING, Decimal
 
 from core.audit import write_audit
 from core.money import MoneyError, dZERO, out, parse_amount, to_d128, to_dec
 from core.reqcache import cached
-from core.timeutil import now_utc, today_wib, wib_start
+from core.timeutil import now_utc, today_wib, wib_date, wib_start
 from services.goal import goal_items as gi
 from services.goal.goal_progress import item_state
 from services.goal.goal_service import (
@@ -44,6 +44,14 @@ def _code_for(pDb, pDate: date, pStartDay: int) -> str:
                                                 {"VPERIODCD": 1})
         return v["VPERIODCD"] if v else pc.natural_code_for(pDate, pStartDay)
     return cached(("prd-code", pDate), calc)
+
+
+def _range(pDb, pCode: str, pStartDay: int) -> tuple[date, date]:
+    """Tanggal awal & akhir periode (periode yang sudah ada di DB, selain itu periode alami)."""
+    v = pDb["MYFFAFIN_MSTPERIODS"].find_one({"VPERIODCD": pCode}, {"DSTART": 1, "DEND": 1})
+    if v:
+        return wib_date(v["DSTART"]), wib_date(v["DEND"])
+    return pc.natural_start(pCode, pStartDay), pc.natural_start(pc.add_months(pCode, 1), pStartDay) - timedelta(days=1)
 
 
 def _plans(pGoal: dict) -> dict:
@@ -151,7 +159,8 @@ def view(pDb, pUser: dict, pGoalId: int) -> dict:
         dUse = (max(dZERO, (dPlan or dZERO) - dDone) if i == 0 else (dPlan or dZERO))
         dBefore = dRun + dUse
         dRun = dBefore - dDue
-        aRows.append({"Period": k, "Label": pc.make_label(k), "Kind": "current" if i == 0 else ("event" if k == sEnd and vGoal.get("VEVENTDT") else "future"),
+        dS, dE = _range(pDb, k, nStartDay)
+        aRows.append({"Period": k, "Label": pc.make_label(k), "From": dS.isoformat(), "To": dE.isoformat(), "Kind": "current" if i == 0 else ("event" if k == sEnd and vGoal.get("VEVENTDT") else "future"),
                       "Plan": out(dPlan) if dPlan is not None else None, "Note": vP["Note"] if vP else "",
                       "Done": out(dDone) if i == 0 else None, "Start": out(dBal) if i == 0 else None,
                       "Funds": out(dBefore), "Due": out(dDue), "Running": out(dRun),

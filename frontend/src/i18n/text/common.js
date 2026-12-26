@@ -290,6 +290,7 @@ export default {
   splitBillPayback: ['Split bill payback', 'Pembayaran kembali patungan'],
   splitBills: ['Split bills', 'Patungan'],
   stOpenTab: ['Open Deposits', 'Buka Setoran'],
+  stSuggestV1: ['suggested {v1}', 'saran {v1}'],
   stWarnItem: ['{item} {amount} is due {date}. Money up to the {period} period is only {funds}, short {short}.', '{item} {amount} jatuh tempo {date}. Dana s.d. periode {period} baru {funds}, kurang {short}.'],
   stWarnPlain: ['Money runs short in the {period} period by {short}.', 'Dana periode {period} kurang {short}.'],
   status: ['Status', 'Status'],

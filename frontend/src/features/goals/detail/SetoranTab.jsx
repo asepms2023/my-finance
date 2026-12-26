@@ -3,19 +3,20 @@
 // - Ringkasan: masih harus dibayar · total rencana dana · termin berikutnya (H-n)
 // - Peringatan merah: kekurangan terdekat (+ Isi saran otomatis / Atur ulang jadwal termin)
 // - Peringatan kuning: item belum punya tanggal (dihitung di periode Hari-H)
-// - Tabel standar (judul aksen & menempel, filter status, footer baris); semua periode tampil (barisnya sedikit)
+// - Tabel standar (judul aksen & menempel, filter status); tampil 12 periode, lebih banyak / sedikit per 12
+// - Jatuh tempo ringkas (jumlah + 2 terbesar), rincian lengkap lewat "Lihat detail"
 // - HP: satu kartu per periode
 // Yang diisi hanya Rencana dana (+ catatan); lainnya dihitung dari Anggaran & Persiapan.
 // =========================
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import FilterBar from '../../../shared/FilterBar.jsx'
 import MoneyInput from '../../../shared/MoneyInput.jsx'
-import { usePaged } from '../../../shared/Collapsible.jsx'
 import { apiFetch } from '../../../shared/api.service.js'
 import { fmtDate } from '../../../shared/dates.js'
 import { formatRp } from '../../../shared/money.js'
 import { useToast } from '../../../shared/Toast.jsx'
-import { t } from '../../../i18n/index.js'
+import { sLOCALE, t } from '../../../i18n/index.js'
 
 const vSRC = { TERM: 'stSrcTerm', AGENDA: 'stSrcAgenda', NODATE: 'stSrcNoDate', UNALLOC: 'stSrcUnalloc' }
 
@@ -29,15 +30,30 @@ function Card({ sTitle, sValue, sTone = '', children }) {
   )
 }
 
+const nPAGE = 12
+const dm = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString(sLOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const kindLabel = (r) => (r.Kind === 'current' ? t('stCurrent') : r.Kind === 'event' ? t('eventDay') : t('stUpcoming'))
 
-function DueList({ r }) {
-  if (!r.Items.length) return <span className="text-faint">—</span>
+// nama item = tautan ke item itu di tab Anggaran (pindah tab, jalur dibuka, baris disorot)
+function ItemLink({ i, onGo }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onGo(i.ItemId)}
+      title={i.Path}
+      className={`cursor-pointer text-left underline decoration-dotted underline-offset-2 hover:decoration-solid ${i.Late ? 'font-semibold text-danger' : 'text-link'}`}
+    >
+      {i.Name}
+    </button>
+  )
+}
+
+function DueItems({ aItems, onGo }) {
   return (
     <ul className="space-y-0.5">
-      {r.Items.map((i) => (
+      {aItems.map((i) => (
         <li key={i.Key} className="leading-snug">
-          <span className={i.Late ? 'font-semibold text-danger' : 'text-body'}>{i.Name}</span>{' '}
+          <ItemLink i={i} onGo={onGo} />{' '}
           <span className="tabular-nums">{formatRp(i.Amount)}</span>
           <span className="ml-1 text-[11px] text-muted">
             {i.Date ? `${fmtDate(i.Date)} · ` : ''}
@@ -49,6 +65,39 @@ function DueList({ r }) {
   )
 }
 
+// ringkas: jumlah item + total, 2 terbesar; "Lihat detail" membuka semuanya
+function DueList({ r, bOpen, onToggle, onGo }) {
+  if (!r.Items.length) return <span className="text-faint">—</span>
+  const aTop = [...r.Items].sort((a, b) => b.Amount - a.Amount).slice(0, 2)
+  const bMore = r.Items.length > 2
+  const nLate = r.Items.filter((i) => i.Late).length
+  return (
+    <div>
+      <p className="font-semibold text-body">
+        {t('stDueCount', { n: r.Items.length, v1: formatRp(r.Due) })}
+        {nLate > 0 && <span className="ml-1 text-danger">· {t('stLateN', { n: nLate })}</span>}
+      </p>
+      {bOpen || !bMore ? (
+        <DueItems aItems={r.Items} onGo={onGo} />
+      ) : (
+        <p className="text-muted">
+          {aTop.map((i) => (
+            <span key={i.Key}>
+              <ItemLink i={i} onGo={onGo} /> {formatRp(i.Amount)} ·{' '}
+            </span>
+          ))}
+          {t('stAndMore', { n: r.Items.length - 2 })}
+        </p>
+      )}
+      {bMore && (
+        <button type="button" className="mt-0.5 cursor-pointer font-semibold text-link hover:underline" onClick={onToggle} aria-expanded={bOpen}>
+          {bOpen ? t('stHideDetail') : t('stSeeDetail', { n: r.Items.length })}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Status({ r }) {
   if (r.Running < 0) return <span className="font-semibold text-danger">{t('stShort', { v1: formatRp(-r.Running) })}</span>
   return <span className="text-success">{t('stSafe')}</span>
@@ -56,6 +105,8 @@ function Status({ r }) {
 
 export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
   const toast = useToast()
+  const navigate = useNavigate()
+  const goItem = (iId) => navigate(`/savings/${vS.GoalId}?focus=item-${iId}&n=${Date.now()}`)
   const [vDraft, setDraft] = useState({}) // periode -> { amount, note } yang belum disimpan
   const [bBusy, setBusy] = useState(false)
   const [vF, setF] = useState({ sText: '', aStatus: [] })
@@ -70,7 +121,26 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
       ),
     [vS, vF],
   )
-  const { aPage, footer } = usePaged(aRows, 3, JSON.stringify(vF), { bStartAll: true, sKey: `setoran${vS.GoalId}` })
+  const [nShow, setShow] = useState(nPAGE)
+  const [vOpen, setOpen] = useState({}) // periode -> rincian jatuh tempo terbuka
+  const aPage = aRows.slice(0, nShow)
+  const toggleDue = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }))
+  const footer =
+    aRows.length > nPAGE ? (
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-line pt-2 text-xs">
+        {nShow < aRows.length && (
+          <button type="button" className="font-semibold text-link hover:underline" onClick={() => setShow(nShow + nPAGE)}>
+            {t('showMoreN', { n: Math.min(nPAGE, aRows.length - nShow) })}
+          </button>
+        )}
+        {nShow > nPAGE && (
+          <button type="button" className="font-semibold text-link hover:underline" onClick={() => setShow(Math.max(nPAGE, nShow - nPAGE))}>
+            {t('showLess')}
+          </button>
+        )}
+        <span className="ml-auto text-muted tabular-nums">1–{aPage.length} {t('of')} {aRows.length}</span>
+      </div>
+    ) : null
 
   const val = (r, k) => (vDraft[r.Period]?.[k] !== undefined ? vDraft[r.Period][k] : k === 'amount' ? (r.Plan == null ? '' : String(r.Plan)) : r.Note || '')
   const setVal = (r, k, v) =>
@@ -107,7 +177,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
     if (!bEdit) return <span className="tabular-nums">{r.Plan == null ? '—' : formatRp(r.Plan)}</span>
     return (
       <div className="space-y-1">
-        <MoneyInput sValue={val(r, 'amount')} onChange={(v) => setVal(r, 'amount', v)} placeholder="0" aria-label={t('stPlanFor', { v1: r.Label })} />
+        <MoneyInput sValue={val(r, 'amount')} onChange={(v) => setVal(r, 'amount', v)} placeholder={t('stEmptyPh')} aria-label={t('stPlanFor', { v1: r.Label })} />
         <input
           type="text"
           maxLength={60}
@@ -118,7 +188,9 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
           className="input input-sm w-full text-xs"
         />
         {r.Plan == null && r.Suggest != null && !vDraft[r.Period] && (
-          <span className="block text-[11px] text-muted">{t('stSuggestV1', { v1: formatRp(r.Suggest) })}</span>
+          <button type="button" className="block cursor-pointer text-[11px] font-semibold text-link hover:underline" onClick={() => setVal(r, 'amount', String(r.Suggest))}>
+            {t('stUseSuggest', { v1: formatRp(r.Suggest) })}
+          </button>
         )}
         {aParts.length > 1 && Number(val(r, 'amount')) > 0 && (
           <span className="block text-[11px] text-muted">
@@ -204,13 +276,13 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
             {aPage.map((r) => (
               <li key={r.Period} className={`rounded-xl border border-t-4 border-line px-3 py-2.5 ${r.Running < 0 ? 'border-t-danger' : 'border-t-accent'}`}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-bold text-heading">{r.Label}</span>
+                  <span className="font-bold text-heading">{r.Label} <span className="text-[11px] font-normal text-muted">{dm(r.From)} – {dm(r.To)}</span></span>
                   <span className="text-[11px] text-muted">{kindLabel(r)}</span>
                 </div>
                 <div className="mt-2">{planCell(r)}</div>
                 <div className="mt-2 text-xs">
-                  <p className="mb-0.5 font-semibold text-muted">{t('stDue')} · {formatRp(r.Due)}</p>
-                  <DueList r={r} />
+                  <p className="mb-0.5 text-[11px] font-semibold tracking-wide text-muted uppercase">{t('stDue')}</p>
+                  <DueList r={r} bOpen={vOpen[r.Period]} onToggle={() => toggleDue(r.Period)} onGo={goItem} />
                 </div>
                 <div className="mt-2 flex items-baseline justify-between border-t border-line pt-2 text-sm">
                   <span className="text-xs text-muted">{t('stRunning')}</span>
@@ -241,10 +313,11 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
                       <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${r.Kind === 'event' ? 'bg-success-soft text-success' : r.Kind === 'current' ? 'bg-accent-soft text-link' : 'bg-sunken text-muted'}`}>
                         {kindLabel(r)}
                       </span>
+                      <span className="mt-0.5 block text-[11px] text-muted">{dm(r.From)} – {dm(r.To)}</span>
                     </td>
                     <td className="px-3 py-2.5">{planCell(r)}</td>
                     <td className="px-3 py-2.5 text-xs">
-                      <DueList r={r} />
+                      <DueList r={r} bOpen={vOpen[r.Period]} onToggle={() => toggleDue(r.Period)} onGo={goItem} />
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">
                       {formatRp(r.Funds)}
