@@ -232,13 +232,11 @@ export function TermsForm({ v, vData, onClose, onSaved }) {
 
         {aMissing.length > 0 && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('termMissing')} {aMissing.join(' · ')}</p>}
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+          <button type="button" className="btn btn-primary" disabled={bBusy || !bOk || bOver} onClick={() => save(aRows)}>{bBusy ? t('saving') : t('save')}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
           {v.Terms?.length > 0 && (
-            <button type="button" className="btn text-danger" disabled={bBusy} onClick={() => save([])}>{t('termsClear')}</button>
+            <button type="button" className="btn ml-auto text-danger" disabled={bBusy} onClick={() => save([])}>{t('termsClear')}</button>
           )}
-          <span className="ml-auto flex gap-2">
-            <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
-            <button type="button" className="btn btn-primary" disabled={bBusy || !bOk || bOver} onClick={() => save(aRows)}>{bBusy ? t('saving') : t('save')}</button>
-          </span>
         </div>
       </div>
     </Sheet>

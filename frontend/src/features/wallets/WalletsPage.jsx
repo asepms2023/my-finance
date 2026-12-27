@@ -63,7 +63,8 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           {vW.Type === 'CREDIT' && vW.DueDay && t('dueDayDueday', { dueDay: vW.DueDay })}
         </p>
       </div>
-      <span className="text-right">
+      {/* kolom saldo dibatasi lebarnya supaya keterangan di kiri tidak terjepit di HP kecil */}
+      <span className="max-w-[48%] shrink-0 text-right">
         <span className={`block font-semibold ${vW.Balance < 0 ? 'text-danger' : 'text-ink'}`}>{formatRp(vW.Balance)}</span>
         {vW.Reserved !== 0 && (
           <span className={`block text-xs ${vW.Free < 0 ? 'text-danger' : 'text-muted'}`}>

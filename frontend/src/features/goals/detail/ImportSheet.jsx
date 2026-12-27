@@ -365,24 +365,24 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
         )}
 
         {sErr && <p className="text-sm text-danger">{sErr}</p>}
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <div className="flex flex-wrap gap-2 pt-1">
           {sStep === 'upload' && (
             <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
           )}
           {sStep === 'map' && (
             <>
-              <button type="button" className="btn" onClick={() => (setStep('upload'), setIns(null), setFile(''))}>{t('back')}</button>
               <button type="button" className="btn btn-primary" disabled={bBusy || !bHasName || aDup.length > 0 || !aRows.length} onClick={check}>
                 {bBusy ? t('impChecking') : t('impToCheck', { n: aRows.length })}
               </button>
+              <button type="button" className="btn" onClick={() => (setStep('upload'), setIns(null), setFile(''))}>{t('back')}</button>
             </>
           )}
           {sStep === 'check' && (
             <>
-              <button type="button" className="btn" onClick={() => setStep('map')} disabled={bBusy}>{t('back')}</button>
               <button type="button" className="btn btn-primary" disabled={bBusy || nSave === 0} onClick={save}>
                 {bBusy ? t('saving') : nSave ? t('impSaveN', { n: nSave }) : t('impNothing')}
               </button>
+              <button type="button" className="btn" onClick={() => setStep('map')} disabled={bBusy}>{t('back')}</button>
             </>
           )}
         </div>

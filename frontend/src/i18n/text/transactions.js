@@ -77,7 +77,7 @@ export default {
   refundDefaultOther: ['Other Expense (default)', 'Other Expense (bawaan)'],
   refundForCategory: ['Pays back which expense category?', 'Mengganti kategori belanja apa?'],
   refundHint: ['A payback is not income: it lowers spending in this category.', 'Pengembalian bukan pemasukan: mengurangi belanja di kategori ini.'],
-  saveAddAnother: ['Save & add another', 'Simpan & tambah lagi'],
+  saveAddAnother: ['Save & add more', 'Simpan & tambah'],
   savedTheDateIsKeptFor: ['saved. The date is kept for the next one; choose the wallet again.', 'tersimpan. Tanggal dipertahankan untuk yang berikutnya; pilih dompetnya lagi.'],
   savedV1: ['Saved · {v1}', 'Tersimpan · {v1}'],
   savings2: [' · savings', ' · tabungan'],

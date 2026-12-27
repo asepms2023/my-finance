@@ -29,7 +29,7 @@ export function Collapsible({ sTitle, sSub, aside, children, bForceOpen = false,
           type="button"
           onClick={() => setOpen(!bOpen)}
           aria-expanded={bOpen}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          className={`flex min-w-0 flex-1 items-center gap-2 text-left ${bPlain ? '-my-2 py-2' : '-my-3.5 py-3.5'}`}
         >
           <Chevron bOpen={bOpen} />
           <span className="min-w-0">

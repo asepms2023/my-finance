@@ -277,7 +277,7 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
           <button
             type="submit"
             disabled={bBusy || !bReady}
-            className="btn btn-primary"
+            className="btn btn-primary max-sm:px-3"
           >
             {bBusy ? t('saving') : t('save')}
           </button>
@@ -287,15 +287,16 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
             type="button"
             disabled={bBusy || !bReady}
             onClick={(e) => submit(e, true)}
-            className="btn btn-outline"
+            className="btn btn-outline max-sm:px-3"
           >
             {t('saveAddAnother')}
           </button>
         )}
-        {!bReady && <span className="self-center text-xs text-muted">{t('fillInAmountCategoryAndWallet')}</span>}
-        <button type="button" onClick={onCancel} className="btn">
+        <button type="button" onClick={onCancel} className="btn max-sm:px-3">
           {nCount > 0 ? t('done') : t('cancel')}
         </button>
+        {/* petunjuk di baris sendiri, di bawah tombol, agar urutan tombol tidak bergeser */}
+        {!bReady && <p className="basis-full text-xs text-muted">{t('fillInAmountCategoryAndWallet')}</p>}
       </div>
     </form>
   )

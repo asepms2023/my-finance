@@ -140,13 +140,11 @@ export default function AgendaForm({ vList, aFlat, vAgenda, onClose, onSaved }) 
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {bEdit && <button type="button" className="btn text-danger" onClick={() => setAskDel(true)}>{t('delete')}</button>}
-            <span className="ml-auto flex gap-2">
-              <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
-              <button type="button" className="btn btn-primary" disabled={bBusy || !vF.title.trim() || !vF.target || (bLater && !vF.reason.trim())} onClick={save}>
-                {bBusy ? t('saving') : t('save')}
-              </button>
-            </span>
+            <button type="button" className="btn btn-primary" disabled={bBusy || !vF.title.trim() || !vF.target || (bLater && !vF.reason.trim())} onClick={save}>
+              {bBusy ? t('saving') : t('save')}
+            </button>
+            <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+            {bEdit && <button type="button" className="btn ml-auto text-danger" onClick={() => setAskDel(true)}>{t('delete')}</button>}
           </div>
         )}
       </div>

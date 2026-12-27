@@ -79,11 +79,11 @@ export default function LinkSheet({ vData, aFlat, iTarget, onClose, onSaved }) {
         })}
       </div>
       <p className="mt-2 text-xs text-muted">{t('linkOnlyHint')}</p>
-      <div className="mt-3 flex justify-end gap-2">
-        <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+      <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className="btn btn-primary" disabled={bBusy || !aPicked.length || !sTarget} onClick={save}>
           {t('linkNTrans', { n: aPicked.length })}
         </button>
+        <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
       </div>
     </Sheet>
   )

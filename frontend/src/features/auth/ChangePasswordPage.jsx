@@ -82,7 +82,7 @@ export default function ChangePasswordPage() {
         <button
           type="button"
           onClick={() => (bForced ? logout() : vNavigate(-1))}
-          className="w-full text-center text-sm text-muted hover:underline"
+          className="btn w-full"
         >
           {bForced ? t('signOut') : t('cancel')}
         </button>

@@ -170,20 +170,25 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
           placeholder={nSuggest > 0 ? t('suggestedV1', { v1: formatRp(nSuggest).replace('Rp ', '') }) : ''}
           sHint={sAmountHint}
         />
+        {/* isi cepat nominal: dekat kolom nominal, bukan di baris tombol Simpan/Batal */}
+        {((nSuggest > 0 && !sAmount) || (!bDeposit && vHeld && !sAmount)) && (
+          <div className="-mt-1 flex flex-wrap gap-2">
+            {nSuggest > 0 && !sAmount && (
+              <button type="button" onClick={() => setAmount(String(nSuggest))} className="btn btn-outline btn-sm">
+                {t('useSuggestion')}
+              </button>
+            )}
+            {!bDeposit && vHeld && !sAmount && (
+              <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="btn btn-sm">
+                {t('all')} {formatRp(vHeld.Amount)}
+              </button>
+            )}
+          </div>
+        )}
         <FormField sLabel={t('date')} type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
         <FormField sLabel={t('noteOptional')} value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </div>
       <div className="flex flex-wrap gap-2">
-        {nSuggest > 0 && !sAmount && (
-          <button type="button" onClick={() => setAmount(String(nSuggest))} className="btn btn-outline">
-            {t('useSuggestion')}
-          </button>
-        )}
-        {!bDeposit && vHeld && !sAmount && (
-          <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="btn">
-            {t('all')} {formatRp(vHeld.Amount)}
-          </button>
-        )}
         <button type="submit" disabled={bBusy || bBlock} className="btn btn-primary">
           {bBusy ? t('saving') : t('save')}
         </button>

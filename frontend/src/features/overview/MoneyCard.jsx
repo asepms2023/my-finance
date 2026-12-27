@@ -139,7 +139,8 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
           <ChangeLines c={m.Change} />
         </div>
         {m.People.map((p, i) => (
-          <div key={p.Name} className="tile">
+          // HP sangat kecil (< 360px): satu kartu per baris supaya angka perubahan tidak terjepit
+          <div key={p.Name} className="tile col-span-2 min-[360px]:col-span-1">
             <p className="flex items-center gap-2 text-xs text-muted">
               <span className={`avatar h-5 w-5 text-[9px] ${i ? 'bg-pink-600' : 'bg-brand-blue'}`}>{initials(p.Name)}</span>
               {p.Name}

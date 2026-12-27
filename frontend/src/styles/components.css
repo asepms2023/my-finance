@@ -208,3 +208,13 @@
 .tbl-scroll thead th[class*='left-'] {
   z-index: 3; /* kolom beku (left-*) di atas kolom judul lain saat digulir kiri-kanan */
 }
+
+/* Layar sentuh: tombol berbentuk teks (Edit, Void, Show more, ...) diberi area tekan lebih tinggi tanpa mengubah
+   tata letak (padding + margin negatif) */
+@media (pointer: coarse) {
+  button[class*='hover:underline'],
+  a[class*='hover:underline'] {
+    padding-block: 0.4rem;
+    margin-block: -0.4rem;
+  }
+}

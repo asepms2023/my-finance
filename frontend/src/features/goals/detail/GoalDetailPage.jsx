@@ -448,13 +448,11 @@ function EventSheet({ vData, onClose, onSaved }) {
       <div className="space-y-3">
         <FormField sLabel={t('eventDay')} type="date" value={sDate} min={vData.EventDate ? undefined : vData.Today} onChange={(e) => setDate(e.target.value)} sHint={t('eventDateHint')} />
         <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary" disabled={bBusy || !sDate} onClick={() => save(sDate)}>{t('save')}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
           {vData.EventDate && (
-            <button type="button" className="btn text-danger" disabled={bBusy} onClick={() => save(null)}>{t('eventClear')}</button>
+            <button type="button" className="btn ml-auto text-danger" disabled={bBusy} onClick={() => save(null)}>{t('eventClear')}</button>
           )}
-          <span className="ml-auto flex gap-2">
-            <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
-            <button type="button" className="btn btn-primary" disabled={bBusy || !sDate} onClick={() => save(sDate)}>{t('save')}</button>
-          </span>
         </div>
       </div>
     </Sheet>

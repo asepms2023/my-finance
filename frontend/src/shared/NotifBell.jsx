@@ -125,7 +125,14 @@ export default function NotifBell() {
       .catch(() => {})
   }, [])
 
-  useEffect(() => refreshCount(), [vLocation.pathname, refreshCount])
+  // saat aplikasi baru dibuka, hitung notifikasi ditunda 2,5 detik supaya halaman utama dimuat lebih dulu
+  const vFirst = useRef(true)
+  useEffect(() => {
+    if (!vFirst.current) return refreshCount()
+    vFirst.current = false
+    const id = setTimeout(() => refreshCount(true), 2500)
+    return () => clearTimeout(id)
+  }, [vLocation.pathname, refreshCount])
   useEffect(() => {
     const fn = () => document.visibilityState === 'visible' && refreshCount()
     document.addEventListener('visibilitychange', fn)

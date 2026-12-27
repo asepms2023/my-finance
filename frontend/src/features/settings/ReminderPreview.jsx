@@ -45,12 +45,15 @@ export default function ReminderPreview({ nVersion }) {
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line">
           {vData.Items.map((x, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-2 px-3 py-2">
-              <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vKIND[x.Kind]}</span>
-              <Link to={x.Path || '/overview'} className="min-w-0 flex-1 text-body hover:text-link">
+            <li key={i} className="space-y-1 px-3 py-2.5">
+              {/* baris 1: jenis + status; baris 2: isi selebar kartu (di HP tidak terjepit) */}
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vKIND[x.Kind]}</span>
+                <span className={`text-xs ${x.Sent ? 'text-faint' : 'font-semibold text-link'}`}>{x.Sent ? t('alreadyEmailed') : t('inNextEmail')}</span>
+              </span>
+              <Link to={x.Path || '/overview'} className="block text-body hover:text-link">
                 <b className="font-semibold">{x.Title}</b> · {x.Text}
               </Link>
-              <span className={`text-xs ${x.Sent ? 'text-faint' : 'font-semibold text-link'}`}>{x.Sent ? t('alreadyEmailed') : t('inNextEmail')}</span>
             </li>
           ))}
         </ul>

@@ -36,20 +36,19 @@ function CleanupRow({ o, onDone }) {
   return (
     <li className="py-2.5">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-body">{o.Title}</p>
           <p className="text-xs text-muted">
             {o.Count} {t('recordSAbout')} {fmtBytes(o.Bytes)}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={o.Count === 0}
-          onClick={() => setAsk(true)}
-          className="shrink-0 btn btn-sm"
-        >
-          {o.Count === 0 ? t('nothingToClean') : t('cleanUp')}
-        </button>
+        {o.Count === 0 ? (
+          <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">{t('alreadyClean')}</span>
+        ) : (
+          <button type="button" onClick={() => setAsk(true)} className="btn btn-sm shrink-0">
+            {t('cleanUp')}
+          </button>
+        )}
       </div>
       <p className="mt-1 text-xs text-muted">
         <span className="font-semibold">{t('ifYouRunThis')} </span>

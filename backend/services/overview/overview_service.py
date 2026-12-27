@@ -211,7 +211,6 @@ def overview(pDb, pUser: dict) -> dict:
     dAvgRoutine = average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"]
     return {
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat(),
-        "GoalAlerts": goal_alerts(pDb, pUser),
         "Me": _name(pUser), "PartnerName": _name(vPartner) if vPartner else None,
         "Today": _today(pDb, pUser, sCur),
         "Recent": _recent(pDb, pUser["IUSERID"]),

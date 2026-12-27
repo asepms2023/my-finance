@@ -26,6 +26,12 @@ def overview(vUser: dict = Depends(get_current_user)):
     return _run(lambda: ovs.overview(get_db(), vUser), "OK")
 
 
+@router.get("/goal-alerts")
+def goal_alerts(vUser: dict = Depends(get_current_user)):
+    """Peringatan 'dana kurang' (Setoran) dipisah dari /overview supaya ringkasan utama tampil lebih dulu."""
+    return _run(lambda: {"GoalAlerts": ovs.goal_alerts(get_db(), vUser)}, "OK")
+
+
 @router.get("/analysis")
 def analysis(scope: str = "me", periods: int = 12, vUser: dict = Depends(get_current_user)):
     return _run(lambda: ova.analysis(get_db(), vUser, scope, periods), "OK")

@@ -167,7 +167,7 @@ export default function ItemForm({ vData, vNode, vNew, aFlat = [], onClose, onSa
               </div>
             ))}
             {vF.links.length < 5 && (
-              <button type="button" className="text-sm font-semibold text-link" onClick={() => setF((o) => ({ ...o, links: [...o.links, ''] }))}>
+              <button type="button" className="text-sm font-semibold text-link hover:underline" onClick={() => setF((o) => ({ ...o, links: [...o.links, ''] }))}>
                 + {t('addLink')}
               </button>
             )}
@@ -228,12 +228,12 @@ export default function ItemForm({ vData, vNode, vNew, aFlat = [], onClose, onSa
             </div>
           </div>
         )}
-        <div className="flex justify-end gap-2">
-          {vNode && !bAskDel && (
-            <button type="button" className="btn btn-danger-outline mr-auto" onClick={() => setAskDel(true)}>{t('delete')}</button>
-          )}
-          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+        <div className="flex flex-wrap gap-2">
           <button type="submit" className="btn btn-primary" disabled={bBusy || !vF.name.trim() || bNeedBudget}>{bBusy ? t('saving') : t('save')}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+          {vNode && !bAskDel && (
+            <button type="button" className="btn btn-danger-outline ml-auto" onClick={() => setAskDel(true)}>{t('delete')}</button>
+          )}
         </div>
       </form>
     </Sheet>

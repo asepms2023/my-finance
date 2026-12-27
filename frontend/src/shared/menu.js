@@ -22,7 +22,7 @@ export const aMENU_GROUPS = [
     aItems: [
       { sCode: 'MYFFAFIN004', sPath: '/installments', sIcon: 'card', sLabel: 'Installments & Bills' },
       { sCode: 'MYFFAFIN008', sPath: '/savings', sIcon: 'target', sLabel: 'Savings Goals' },
-      { sCode: 'MYFFAFIN007', sPath: '/budgets', sIcon: 'pie', sLabel: 'Budgets & Expense Cap' },
+      { sCode: 'MYFFAFIN007', sPath: '/budgets', sIcon: 'pie', sLabel: 'Budgets & Expense Cap', sShort: 'Budgets' },
     ],
   },
   {

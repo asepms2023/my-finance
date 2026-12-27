@@ -272,9 +272,9 @@ function PinSheet({ bChange, onClose, onDone }) {
         >
           <FormField sLabel={t('confirmWithYourPassword')} type="password" autoComplete="current-password" value={sPw} onChange={(e) => setPw(e.target.value)} required />
           <Notice>{sError}</Notice>
-          <div className="flex justify-end gap-2">
-            <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+          <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn btn-primary" disabled={!sPw}>{t('next')}</button>
+            <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
           </div>
         </form>
       ) : (
@@ -314,11 +314,12 @@ function PasswordSheet({ sTitle, sNote, sAction, bDanger, fnSubmit, onClose, onD
         {sNote && <p className="text-sm text-muted">{sNote}</p>}
         <FormField sLabel={t('confirmWithYourPassword')} type="password" autoComplete="current-password" value={sPw} onChange={(e) => setPw(e.target.value)} required />
         <Notice>{sError}</Notice>
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+        {/* form biasa: [Aksi] [Batal] rata kiri; tindakan berisiko (merah): [Batal] [Aksi] rata kanan */}
+        <div className={`flex flex-wrap gap-2 ${bDanger ? 'flex-row-reverse justify-start' : ''}`}>
           <button type="submit" className={`btn ${bDanger ? 'btn-danger' : 'btn-primary'}`} disabled={bBusy || !sPw}>
             {bBusy ? t('pleaseWait') : sAction}
           </button>
+          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
         </div>
       </form>
     </Sheet>

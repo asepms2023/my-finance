@@ -6,6 +6,7 @@ import Sheet from '../../shared/Sheet.jsx'
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
+import { fetchFresh, peek } from '../../shared/swr.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { fmtDate } from '../../shared/dates.js'
 import { sDATA_CHANGED } from '../../shared/events.js'
@@ -252,15 +253,25 @@ function Attention({ a }) {
 }
 
 export default function OverviewPage() {
-  const [vData, setData] = useState(null)
+  // data terakhir (di memori tab ini) langsung tampil saat kembali ke Overview, lalu diperbarui di belakang
+  const [vData, setData] = useState(() => peek('/overview'))
+  const [aAlerts, setAlerts] = useState(() => peek('/overview/goal-alerts')?.GoalAlerts ?? [])
   const [vOptions, setOptions] = useState(null)
   const [sError, setError] = useState('')
   const [nVer, setVer] = useState(0)
 
+  // urutan: ringkasan utama dulu, baru peringatan Setoran & pilihan form (tidak berebut server saat baru dibuka)
   const load = useCallback(() => {
-    apiFetch('/overview')
-      .then((d) => (setData(d), setError('')))
-      .catch((e) => setError(e.message))
+    fetchFresh(
+      '/overview',
+      (d) => {
+        setData(d)
+        setError('')
+        fetchFresh('/overview/goal-alerts', (a) => setAlerts(a.GoalAlerts))
+        apiFetch('/transactions/options').then(setOptions).catch(() => {})
+      },
+      (e) => setError(e.message),
+    )
   }, [])
   useEffect(load, [load])
   // data berubah dari tombol ⊕ (HP) -> muat ulang
@@ -269,9 +280,6 @@ export default function OverviewPage() {
     window.addEventListener(sDATA_CHANGED, fn)
     return () => window.removeEventListener(sDATA_CHANGED, fn)
   }, [load])
-  useEffect(() => {
-    apiFetch('/transactions/options').then(setOptions).catch(() => {})
-  }, [nVer])
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-muted">{tr('loading')}</p>
@@ -290,7 +298,7 @@ export default function OverviewPage() {
         <Recent aRecent={vData.Recent} />
       </div>
       <ClosingBanner c={vData.Attention.Closing} onChanged={refresh} />
-      {vData.GoalAlerts?.map((g) => (
+      {aAlerts.map((g) => (
         <p key={g.GoalId} className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-sm text-danger">
           <b>{g.Goal}:</b>{' '}
           {g.Item

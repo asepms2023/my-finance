@@ -3,7 +3,7 @@
 // - Laptop: menu kiri (bisa disembunyikan, diingat browser) + bar atas
 // - HP: bar atas ringkas + menu bawah (Overview, Transactions, ⊕, Budgets, More); More = menu geser lengkap
 // =========================
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
 import { useAuth } from './AuthContext.jsx'
@@ -18,7 +18,7 @@ import { aMENU, aMENU_GROUPS } from './menu.js'
 import StudioBadge from './StudioBadge.jsx'
 import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
-import { t } from '../i18n/index.js'
+import { t, useLang } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
 
@@ -93,6 +93,11 @@ function SideMenu({ vUser, onPick, onLogout, bSlim, onToggleSlim, bDesk }) {
             <Icon sName="panel" className={`h-[18px] w-[18px] transition-transform ${bSlim ? 'rotate-180' : ''}`} />
           </button>
         )}
+        {!bDesk && (
+          <button type="button" onClick={onPick} title={t('closeMenu')} aria-label={t('closeMenu')} className="icon-btn shrink-0">
+            <Icon sName="close" />
+          </button>
+        )}
       </div>
       <nav className={`space-y-0.5 ${bSlim ? 'w-full' : ''}`}>
         {aMENU_GROUPS.map((vGroup) => {
@@ -147,7 +152,12 @@ function PeriodChip({ vPeriod, bShort }) {
   return (
     <span className="chip" title={t('periodLabelRange', { label: vPeriod.Label, range: sRange })}>
       {!bShort && t('period5')}
-      <b className="font-semibold text-ink">{vPeriod.Label}</b> {t('day')} {vPeriod.Day}
+      <b className="font-semibold text-ink">{vPeriod.Label}</b>
+      {/* HP sempit (< 400px): hanya bulan, supaya judul halaman tidak terpotong; rentang tanggal ada di tooltip */}
+      <span className={bShort ? 'hidden min-[400px]:inline' : ''}>
+        {' '}
+        {t('day')} {vPeriod.Day}
+      </span>
       {!bShort && t('ofDays', { days: vPeriod.Days })}
     </span>
   )
@@ -199,11 +209,19 @@ function BottomNav({ onAdd, onMore }) {
 
 export default function AppLayout() {
   const { vUser, logout } = useAuth()
+  const sLang = useLang()
   const vLocation = useLocation()
   const [bMenuOpen, setMenuOpen] = useState(false)
   const [bSlimPref, setSlimPref] = useState(() => readJson(sKEY, false) === true)
   const bDesk = useDesktop()
   const bSlim = bDesk && bSlimPref // di HP menu geser selalu lebar
+  // HP: menu geser ditutup dengan tombol ✕, ketuk area gelap, atau tombol Esc
+  useEffect(() => {
+    if (!bMenuOpen) return undefined
+    const fn = (e) => e.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', fn)
+    return () => window.removeEventListener('keydown', fn)
+  }, [bMenuOpen])
   const [bAdd, setAdd] = useState(false)
   const [vPeriod, setPeriod] = useState(null)
   const vActive = aMENU.find((vItem) => vLocation.pathname.startsWith(vItem.sPath))
@@ -232,11 +250,21 @@ export default function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 lg:px-7">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-panel px-4 sm:gap-3 lg:px-7">
           <span className="shrink-0 lg:hidden">
             <Logo bMark />
           </span>
-          <h1 className="line-clamp-2 min-w-0 text-[15px] leading-tight font-semibold text-heading sm:text-base lg:text-lg">{vActive?.sLabel ?? 'myfinaa'}</h1>
+          <h1 className="line-clamp-2 min-w-0 text-[15px] leading-tight font-semibold break-words text-heading max-[359px]:text-[13px] sm:text-base lg:text-lg">
+            {/* HP sangat kecil: judul panjang memakai versi pendek bila ada */}
+            {vActive?.sShort ? (
+              <>
+                <span className="max-[359px]:hidden">{vActive.sLabel}</span>
+                <span className="hidden max-[359px]:inline">{vActive.sShort}</span>
+              </>
+            ) : (
+              (vActive?.sLabel ?? 'myfinaa')
+            )}
+          </h1>
           <span className="hidden md:inline-flex">
             <PeriodChip vPeriod={vPeriod} />
           </span>
@@ -255,7 +283,10 @@ export default function AppLayout() {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
-          <Outlet />
+          {/* ganti bahasa = halaman dimuat ulang, supaya data dari server (nama, keterangan) ikut bahasa baru */}
+          <Fragment key={sLang}>
+            <Outlet />
+          </Fragment>
           <p className="mt-8 text-center text-[11px] text-faint lg:hidden">
             <StudioBadge />
           </p>

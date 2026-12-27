@@ -1,6 +1,6 @@
 // Analisa: 5 kartu grafik. Ketuk kartu -> layar penuh (zoom & geser dengan Brush, rentang periode, tabel).
-import { useEffect, useState } from 'react'
-import { apiFetch } from '../../shared/api.service.js'
+import { useEffect, useRef, useState } from 'react'
+import { fetchFresh, peek } from '../../shared/swr.js'
 import { CategoryChart, DebtChart, IncomeExpenseChart, PaceChart, WealthChart } from './Charts.jsx'
 import { rp } from './chartFormat.js'
 import Icon from '../../shared/Icon.jsx'
@@ -123,13 +123,31 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
   const [sCompare, setCompare] = useState('same')
   const [bTable, setTable] = useState(false)
 
+  // grafik baru dimuat saat bagiannya hampir terlihat (di HP letaknya di bawah) -> Overview tampil lebih cepat
+  const vRef = useRef(null)
+  const [bSeen, setSeen] = useState(() => Boolean(peek(`/overview/analysis?scope=${sScope}&periods=24`)))
   useEffect(() => {
+    if (bSeen || !vRef.current) return undefined
+    if (!('IntersectionObserver' in window)) {
+      setSeen(true)
+      return undefined
+    }
+    const vObs = new IntersectionObserver((a) => a.some((x) => x.isIntersecting) && setSeen(true), { rootMargin: '400px' })
+    vObs.observe(vRef.current)
+    return () => vObs.disconnect()
+  }, [bSeen, d])
+  useEffect(() => {
+    if (!bSeen) return
+    const sPath = `/overview/analysis?scope=${sScope}&periods=24`
+    const vOld = peek(sPath)
+    if (vOld) setD(vOld)
     setBusy(true)
-    apiFetch(`/overview/analysis?scope=${sScope}&periods=24`)
-      .then((r) => (setD(r), setError('')))
-      .catch((e) => setError(e.message))
-      .finally(() => setBusy(false))
-  }, [sScope, nVersion])
+    fetchFresh(
+      sPath,
+      (r) => (setD(r), setError(''), setBusy(false)),
+      (e) => (setError(e.message), setBusy(false)),
+    )
+  }, [sScope, nVersion, bSeen])
   useEffect(() => {
     if (!sOpen) return undefined
     const sPrev = document.body.style.overflow
@@ -140,7 +158,12 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
   }, [sOpen])
 
   if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
-  if (!d) return <p className="card card-pad text-sm text-muted">{tr('loadingCharts')}</p>
+  if (!d)
+    return (
+      <p ref={vRef} className="card card-pad text-sm text-muted">
+        {tr('loadingCharts')}
+      </p>
+    )
   const vMeta = Object.fromEntries(aCHARTS.map(([k, t, s]) => [k, { t, s }]))
 
   return (
