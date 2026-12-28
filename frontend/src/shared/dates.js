@@ -14,3 +14,9 @@ export function fmtDate(sIso, bWithDay = false) {
     year: 'numeric',
   })
 }
+
+// Kode periode "2026-12" → "Des 2026" (nama bulan mengikuti bahasa)
+export function periodLabel(sCode) {
+  if (!/^\d{4}-\d{2}$/.test(String(sCode || ''))) return sCode || ''
+  return new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: 'numeric' })
+}

@@ -249,14 +249,17 @@ def savings_options(pDb, pUserId: int, pCode: str, pMinSave: Decimal) -> dict:
         aOpts.append({"Key": sKey, "Pct": int(dPct * 100), "Amount": out(dVal), "BelowGoals": dVal < pMinSave})
     return {
         "Count": vAvg["Count"], "Limited": vAvg["Limited"],
-        "Periods": [{"Period": r["Period"], "Income": out(r["IncomeRegular"] + r["PartnerNet"]),
-                     "Routine": out(r["RoutineCore"]), "Source": r["Source"]} for r in vAvg["Periods"]],
+        "Periods": [{"Period": r["Period"], "Income": out(r["IncomeRegular"] + r["PartnerNet"]), "Regular": out(r["IncomeRegular"]),
+                     "Partner": out(r["PartnerNet"]), "Routine": out(r["RoutineCore"]), "Source": r["Source"]}
+                    for r in vAvg["Periods"]],
         "AvgIncome": out(dIncome) if dIncome is not None else None, "IncomeFrom": sIncomeFrom,
         "AvgRegular": out(vAvg["AvgRegular"]) if vAvg["Count"] else None, "Expected": out(dExpected),
         "AvgPartner": out(min(dZERO, vAvg["AvgPartner"])) if vAvg["Count"] else None,
         "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
         "AvgSurplus": out(dSurplus) if dSurplus is not None else None,
         "DebtPlan": out(dDebt), "Debt3": aDebt3, "Base": out(dBase),
+        # sebelum dibatasi 0: minus = pemasukan rata-rata tidak cukup menutup belanja & cicilan (ditampilkan sebagai peringatan)
+        "BaseRaw": out((dSurplus or dZERO) - dDebt) if dSurplus is not None else None,
         "MinSave": out(pMinSave), "Options": aOpts if vAvg["Count"] else [],
     }
 

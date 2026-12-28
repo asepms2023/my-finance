@@ -11,6 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { sLOCALE, t } from '../../i18n/index.js'
 import SmartSelect from '../../shared/SmartSelect.jsx'
+import { Calc, InfoIcon } from '../../shared/Explain.jsx'
 
 const shortCode = (sCode) =>
   new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
@@ -141,13 +142,21 @@ export default function CategoryBudgets({ vData, onSaved }) {
     >
       <form onSubmit={submit} noValidate className="space-y-2">
         <p className="text-xs text-muted">
-          {t('onlyForWatchingWhereMoneyGoes')}
           {nGap < 0 ? (
-            <b className="text-danger"> {t('overBy')} {formatRp(-nGap)}</b>
+            <b className="text-danger">{t('catBudOverV1', { v1: formatRp(-nGap) })}</b>
           ) : (
-            <span> · {formatRp(nGap)} {t('notAssigned2')}</span>
+            <span>{t('catBudLeftV1', { v1: formatRp(nGap) })}</span>
           )}
-          .
+          <InfoIcon sTitle={t('calcCategoryBudgets')}>
+            <Calc
+              aRows={[
+                { sLabel: t('expenseCap'), nValue: nCap },
+                { sSign: '−', sLabel: t('calcCatTotal'), nValue: nTotal },
+              ]}
+              vTotal={{ sLabel: nGap < 0 ? t('calcOverCap') : t('notAssigned2'), nValue: nGap, bWarn: nGap < 0 }}
+              sNote={t('onlyForWatchingWhereMoneyGoes')}
+            />
+          </InfoIcon>
         </p>
         {bEdit && (
           <div className="flex flex-wrap gap-3 text-xs">

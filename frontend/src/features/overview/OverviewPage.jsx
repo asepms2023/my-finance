@@ -2,6 +2,7 @@
 // MYFFAFIN001 - OVERVIEW
 // Hari ini (aman belanja + cincin laju, tambah cepat) · Aktivitas terakhir · Perlu diurus · Uang kita · Analisa (grafik, dimuat terpisah)
 // =========================
+import { Calc, InfoIcon } from '../../shared/Explain.jsx'
 import Sheet from '../../shared/Sheet.jsx'
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -82,10 +83,13 @@ function PaceRing({ t }) {
   )
 }
 
-function Stat({ sLabel, sValue, sTone = 'text-ink' }) {
+function Stat({ sLabel, sValue, sTone = 'text-ink', tip }) {
   return (
     <div className="min-w-0">
-      <span className="block truncate text-xs text-muted">{sLabel}</span>
+      <span className="block truncate text-xs text-muted">
+        {sLabel}
+        {tip}
+      </span>
       <b className={`block truncate text-sm font-semibold sm:text-base ${sTone}`}>{sValue}</b>
     </div>
   )
@@ -98,7 +102,19 @@ function Today({ t, vOptions, onAdded }) {
     <Section className="lg:col-span-7">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">{tr('todaySafeToSpend')}</p>
+          <p className="eyebrow">
+            {tr('todaySafeToSpend')}
+            <InfoIcon sTitle={tr('todaySafeToSpend')}>
+              <Calc
+                aRows={[
+                  { sLabel: tr('expenseCap'), nValue: t.Cap },
+                  { sSign: '−', sLabel: tr('spentSoFar'), nValue: t.Spent },
+                ]}
+                vTotal={{ sLabel: bOver ? tr('overTheCapBy') : tr('calcRemainLeft'), nValue: t.Remain, bWarn: bOver }}
+                sNote={tr('calcDailySafe', { v1: rp(t.Remain), n: t.DaysLeft, v2: rp(t.DailySafe) })}
+              />
+            </InfoIcon>
+          </p>
           <p className={`mt-2 text-4xl font-bold tracking-tight sm:text-5xl ${bOver ? 'text-danger' : 'text-ink'}`}>{rp(t.DailySafe)}</p>
           <p className="mt-1 text-sm text-muted">
             {bOver ? (
@@ -122,9 +138,56 @@ function Today({ t, vOptions, onAdded }) {
             </div>
           )}
           <div className="mt-5 grid grid-cols-3 gap-3 border-t border-dashed border-line pt-4">
-            <Stat sLabel={tr('expenseCap')} sValue={rp(t.Cap)} />
-            <Stat sLabel={tr('spentSoFar')} sValue={rp(t.Spent)} />
-            <Stat sLabel={tr('dayDayOfDays', { day: t.Day, days: t.Days })} sValue={tr('v1OfPeriod', { v1: Math.round(t.TimePct) })} />
+            <Stat
+                sLabel={tr('expenseCap')}
+                sValue={rp(t.Cap)}
+                tip={
+                  t.CapParts && (
+                    <InfoIcon sTitle={tr('expenseCap')}>
+                      <Calc
+                        aRows={[
+                          {
+                            sLabel: Number(t.CapParts.ActualIncome) > Number(t.CapParts.Planned) ? tr('calcIncomeActual') : tr('calcIncomePlan'),
+                            nValue: t.CapParts.Income,
+                            sTo: '/budgets',
+                          },
+                          Number(t.CapParts.Partner) !== 0 && { sSign: Number(t.CapParts.Partner) < 0 ? '−' : '+', sLabel: tr('transfersWithPartnerReceivedSent'), nValue: Math.abs(Number(t.CapParts.Partner)), sTo: '/transfers' },
+                          Number(t.CapParts.Debt) > 0 && { sSign: '−', sLabel: tr('calcDebtThisPeriod'), nValue: t.CapParts.Debt, sTo: '/installments' },
+                          Number(t.CapParts.Save) > 0 && { sSign: '−', sLabel: tr('savingsTarget2'), nValue: t.CapParts.Save, sTo: '/budgets' },
+                          Number(t.CapParts.Penalty) > 0 && { sSign: '−', sLabel: tr('overspentLastPeriod'), nValue: t.CapParts.Penalty, bWarn: true },
+                          Number(t.CapParts.Carry) > 0 && { sSign: '+', sLabel: tr('leftoverAddedFromLastPeriod'), nValue: t.CapParts.Carry },
+                        ]}
+                        vTotal={{ sLabel: tr('expenseCap'), nValue: t.Cap }}
+                        aFrom={[{ sLabel: 'Budgets › ' + tr('howTheExpenseCapIsCalculated'), sTo: '/budgets' }]}
+                        aUsed={[{ sLabel: tr('todaySafeToSpend') }, { sLabel: tr('calcCategoryBudgets'), sTo: '/budgets' }]}
+                      />
+                    </InfoIcon>
+                  )
+                }
+            />
+            <Stat
+                sLabel={tr('spentSoFar')}
+                sValue={rp(t.Spent)}
+                tip={
+                  t.SpentParts && (
+                    <InfoIcon sTitle={tr('spentSoFar')}>
+                      <Calc
+                        aRows={[
+                          { sLabel: tr('calcRoutineSpent'), nValue: t.SpentParts.Routine, sTo: '/transactions' },
+                          Number(t.SpentParts.GoalOver) > 0 && { sSign: '+', sLabel: tr('calcGoalOver'), nValue: t.SpentParts.GoalOver, sTo: '/savings' },
+                        ]}
+                        vTotal={{ sLabel: tr('spentSoFar'), nValue: t.Spent }}
+                        sNote={tr('calcSpentNote')}
+                      />
+                    </InfoIcon>
+                  )
+                }
+            />
+            <Stat
+                sLabel={tr('dayDayOfDays', { day: t.Day, days: t.Days })}
+                sValue={tr('v1OfPeriod', { v1: Math.round(t.TimePct) })}
+                tip={<InfoIcon sTitle={tr('calcDayTitle')} aLines={[tr('calcDayTip', { day: t.Day, days: t.Days, pct: Math.round(t.TimePct), spent: t.SpentPct != null ? Math.round(t.SpentPct) : '–' })]} bAlsoFull />}
+            />
           </div>
         </div>
         {t.SpentPct != null && <PaceRing t={t} />}

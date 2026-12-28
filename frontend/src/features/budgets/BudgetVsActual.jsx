@@ -14,7 +14,7 @@ import { formatRp } from '../../shared/money.js'
 import { lazy, sLOCALE, t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useColTable } from '../../shared/table/useColTable.jsx'
-import { Note as ExNote } from '../../shared/Explain.jsx'
+import { InfoIcon, Note as ExNote } from '../../shared/Explain.jsx'
 
 const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
@@ -347,21 +347,39 @@ function Note({ vData }) {
 }
 
 // Kapan semua goal / dana darurat tercapai (bagian Anda), dari proyeksi target tabungan
+// Kapan semua goal / dana darurat tercapai (bagian Anda), dari proyeksi target tabungan.
+// Data (saldo, target, bulan tercapai) selalu tampil; asumsi & cara hitung di balik ikon ⓘ.
+// Target tabungan 0 = tidak bisa diperkirakan → tampil sebagai peringatan (kuning), bukan kalimat rumus.
 function GoalLine({ g }) {
   if (!g) return <p className="mt-1 text-xs text-muted">{t('noActiveSavingsGoalsYetCreate')}</p>
-  const when = (sCode, bIn) =>
-    sCode === 'OVER30' ? t('moreThan30YearsAtCurrentRate') : sCode ? `${bIn ? '' : t('aroundWord') + ' '}${shortCode(sCode)}` : t('notReachedSavingsTargetIs0')
+  const reach = (sCode, bIn) =>
+    !sCode ? (
+      <span className="font-semibold text-warning">{t('reachUnknownTarget0')}</span>
+    ) : sCode === 'OVER30' ? (
+      <b>{t('moreThan30YearsAtCurrentRate')}</b>
+    ) : (
+      <>
+        {t('reachedAround')} <b>{`${bIn ? '' : t('aroundWord') + ' '}${shortCode(sCode)}`}</b>
+      </>
+    )
   return (
     <p className="mt-1 text-xs text-muted">
-      {t('goalsYourPart')} {formatRp(g.Balance)} {t('of')} {formatRp(g.Target)} {t('allReached')} <b>{when(g.ReachBy, g.ReachInView)}</b>
+      {t('goalsYourPart')}
+      <InfoIcon
+        sTitle={t('reachTipTitle')}
+        aLines={[t('reachTip1'), t('reachTip2'), g.Need25y != null && t('need25yV1', { v1: formatRp(g.Need25y) })]}
+      />{' '}
+      {formatRp(g.Balance)} {t('of')} {formatRp(g.Target)} · {reach(g.ReachBy, g.ReachInView)}
       {g.EfTarget != null && (
         <>
           {' '}
-          {t('emergencyFund')} {formatRp(g.EfBalance)} {t('of')} {formatRp(g.EfTarget)} → <b>{when(g.EfReachBy, g.EfReachInView)}</b>
+          {t('emergencyFund')} {formatRp(g.EfBalance)} {t('of')} {formatRp(g.EfTarget)} · {reach(g.EfReachBy, g.EfReachInView)}
         </>
-      )}{' '}
-      <span className="text-faint">{t('ifEverySavingsTargetIsDeposited')}</span>
-      {g.Need25y != null && <span className="text-faint"> · {t('need25yV1', { v1: formatRp(g.Need25y) })}</span>}
+      )}
+      <ExNote bIcon className="text-faint">
+        {t('ifEverySavingsTargetIsDeposited')}
+        {g.Need25y != null && ` · ${t('need25yV1', { v1: formatRp(g.Need25y) })}`}
+      </ExNote>
     </p>
   )
 }

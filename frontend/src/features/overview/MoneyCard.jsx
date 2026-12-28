@@ -1,4 +1,5 @@
 // Uang kita: Total Kita, per orang, Net, rincian uang bebas, dana darurat
+import { Calc, InfoIcon } from '../../shared/Explain.jsx'
 import { Link } from 'react-router-dom'
 import { rp } from './chartFormat.js'
 import InfoTip from '../../shared/InfoTip.jsx'
@@ -171,16 +172,22 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
 
       {m.Surplus && (
         <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl bg-sunken px-3 py-2 text-sm">
-          <InfoTip sTitle={t('surplusThisPeriod')} aLines={[t('surplusHelp')]}>
-            <span className="text-muted">{t('surplusThisPeriod')}</span>
-          </InfoTip>
+          <span className="text-muted">{t('surplusThisPeriod')}</span>
           <b className={Number(m.Surplus.Amount) < 0 ? 'text-danger' : 'text-success'}>
             {Number(m.Surplus.Amount) > 0 ? '+' : ''}
             {rp(m.Surplus.Amount)}
           </b>
-          <span className="text-xs text-faint">
-            {t('surplusFormulaV1', { inc: rp(m.Surplus.Income), spend: rp(m.Surplus.Spending), inst: rp(m.Surplus.Installments) })}
-          </span>
+          <InfoIcon sTitle={t('surplusThisPeriod')}>
+            <Calc
+              aRows={[
+                { sLabel: t('income2'), nValue: m.Surplus.Income, sTo: '/transactions' },
+                { sSign: '−', sLabel: t('calcRoutineSpent'), nValue: m.Surplus.Spending, sTo: '/transactions' },
+                { sSign: '−', sLabel: t('calcDebtPaid'), nValue: m.Surplus.Installments, sTo: '/installments' },
+              ]}
+              vTotal={{ sLabel: t('surplusThisPeriod'), nValue: m.Surplus.Amount, bWarn: Number(m.Surplus.Amount) < 0 }}
+              sNote={t('surplusHelp')}
+            />
+          </InfoIcon>
         </div>
       )}
 

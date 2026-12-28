@@ -116,7 +116,13 @@ def _today(pDb, pUser: dict, sCur: str) -> dict:
             "Spent": out(c["RoutineExpense"] + c["GoalOver"]), "ForGoal": out(c["GoalDirect"]), "Remain": out(c["Remain"]), "OverBy": out(c["OverBy"]),
             "DailySafe": out(c["DailySafe"]), "DaysLeft": c["DaysLeft"], "PlanSaved": c["Plan"]["Saved"],
             "SpentPct": float(min(Decimal(999), (c["RoutineExpense"] + c["GoalOver"]) / c["Cap"] * 100)) if c["Cap"] > 0 else None,
-            "TimePct": round(nDay / nTotal * 100, 1), "IncomeShort": income_short(c)}
+            "TimePct": round(nDay / nTotal * 100, 1), "IncomeShort": income_short(c),
+            # rincian untuk penjelasan ⓘ (Batas Belanja & Terpakai): sama dengan Budgets › Cara batas belanja dihitung
+            "CapParts": {"Income": out(c["IncomeBasis"]), "ActualIncome": out(c["ActualIncome"]),
+                         "Planned": out(c["Plan"]["ExpectedIncome"]), "Partner": out(c["PartnerBasis"]),
+                         "Debt": out(c["DebtPlan"]), "Save": out(c["SaveTarget"]), "Penalty": out(c["Penalty"]),
+                         "Carry": out(c["CarryIn"])},
+            "SpentParts": {"Routine": out(c["RoutineExpense"]), "GoalOver": out(c["GoalOver"])}}
 
 
 def _recent(pDb, pUserId: int) -> list:

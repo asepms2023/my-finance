@@ -172,9 +172,9 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
       <div className="flex flex-wrap items-center gap-3 px-1">
         <div className="flex-1">
           <p className="eyebrow-acc">{tr('analysis')}</p>
-          <Note className="text-xs text-muted">
+          <p className="text-xs text-muted">
             {d.Scope === 'kita' ? tr('mePartnerCombinedTransfersBetweenYou', { me: sMe, partner: sPartner }) : tr('onlyMyIncomeSpending')}
-          </Note>
+          </p>
         </div>
         {sPartner && (
           <Segmented aOptions={[['me', tr('me')], ['kita', tr('kita')]]} sValue={sScope} onChange={(k) => setScope(k)} sLabel={tr('analysisScope')} />
