@@ -40,8 +40,8 @@ function sortLabels(vCol) {
   return [t('sortAZ'), t('sortZA')]
 }
 
-function ListBody({ aValues, aDraft, setDraft }) {
-  const [sFind, setFind] = useState('')
+// sFind (kata cari) disimpan di draft: saat OK, yang dipakai hanya nilai tercentang YANG TERLIHAT (seperti Excel)
+function ListBody({ aValues, aDraft, setDraft, sFind = '', setFind }) {
   const aVisible = aValues.filter(([, s]) => String(s).toLowerCase().includes(sFind.toLowerCase()))
   const aChecked = aDraft ?? aValues.map(([x]) => x)
   const bAll = aVisible.length > 0 && aVisible.every(([x]) => aChecked.includes(x))
@@ -101,7 +101,7 @@ export default function ColHead({ vCol, vFilter, vSort, aValues = [], onApply, o
     return { nLeft, nBottom: nH - r.top + 4, nMaxH: Math.max(160, nAbove) }
   }
   const open = () => {
-    setDraft({ ...(vFilter || {}) })
+    setDraft({ ...(vFilter || {}), sFind: '' })
     setPos(place())
   }
   const close = () => setPos(null)
@@ -139,7 +139,15 @@ export default function ColHead({ vCol, vFilter, vSort, aValues = [], onApply, o
   const cycleSort = () => onSort(sDir === null ? { sKey: vCol.sKey, sDir: 'asc' } : sDir === 'asc' ? { sKey: vCol.sKey, sDir: 'desc' } : null)
   const apply = () => {
     const v = {}
-    if (vCol.sKind === 'list' && vDraft.aSel && vDraft.aSel.length < aValues.length) v.aSel = vDraft.aSel
+    if (vCol.sKind === 'list') {
+      let aSel = vDraft.aSel ?? aValues.map(([x]) => x)
+      if (vDraft.sFind) {
+        const sF = vDraft.sFind.toLowerCase()
+        const aVis = aValues.filter(([, s]) => String(s).toLowerCase().includes(sF)).map(([x]) => x)
+        aSel = aSel.filter((x) => aVis.includes(x))
+      }
+      if (aSel.length < aValues.length) v.aSel = aSel
+    }
     if (vCol.sKind === 'text' && vDraft.sText) v.sText = vDraft.sText
     if (vCol.sKind === 'num') {
       if (vDraft.sMin) v.sMin = vDraft.sMin
@@ -147,6 +155,12 @@ export default function ColHead({ vCol, vFilter, vSort, aValues = [], onApply, o
     }
     onApply(Object.keys(v).length ? v : null)
     close()
+  }
+  // OK nonaktif bila tidak ada yang tercentang di antara yang terlihat
+  const listEmpty = () => {
+    const aSel = vDraft.aSel ?? aValues.map(([x]) => x)
+    const sF = (vDraft.sFind || '').toLowerCase()
+    return !aValues.some(([x, s]) => aSel.includes(x) && String(s).toLowerCase().includes(sF))
   }
   const onEnter = (e) => e.key === 'Enter' && (e.preventDefault(), apply())
   const setText = (sText) => {
@@ -196,7 +210,15 @@ export default function ColHead({ vCol, vFilter, vSort, aValues = [], onApply, o
           ))}
         </div>
       )}
-      {vCol.sKind === 'list' && <ListBody aValues={aValues} aDraft={vDraft.aSel} setDraft={(a) => setDraft({ ...vDraft, aSel: a })} />}
+      {vCol.sKind === 'list' && (
+        <ListBody
+          aValues={aValues}
+          aDraft={vDraft.aSel}
+          setDraft={(a) => setDraft((o) => ({ ...o, aSel: a }))}
+          sFind={vDraft.sFind}
+          setFind={(x) => setDraft((o) => ({ ...o, sFind: x }))}
+        />
+      )}
       {vCol.sKind === 'text' && (
         <input
           type="search"
@@ -228,7 +250,7 @@ export default function ColHead({ vCol, vFilter, vSort, aValues = [], onApply, o
         <button
           type="button"
           onClick={vCol.sKind === 'text' ? close : apply}
-          disabled={vCol.sKind === 'list' && vDraft.aSel?.length === 0}
+          disabled={vCol.sKind === 'list' && listEmpty()}
           className={`${sBTN} ${vCol.sKind === 'text' ? 'ml-auto' : ''} btn-primary disabled:opacity-40`}
         >
           {vCol.sKind === 'text' ? t('done') : 'OK'}

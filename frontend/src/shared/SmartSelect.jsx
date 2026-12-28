@@ -77,6 +77,7 @@ function Combo({ aAll, value, onChange, className, disabled, name, id, sAria }) 
   const refInput = useRef(null)
   const refList = useRef(null)
   const sListId = useId()
+  const refPicked = useRef(0) // waktu terakhir memilih: klik lanjutan (mis. dari <label>) tidak membuka daftar lagi
 
   const aShown = aAll.filter((o) => !o.bDisabled && (!sQuery || norm(o.sLabel).includes(norm(sQuery))))
 
@@ -97,7 +98,7 @@ function Combo({ aAll, value, onChange, className, disabled, name, id, sAria }) 
   }, [nHi])
 
   function openList() {
-    if (disabled || bOpen) return
+    if (disabled || bOpen || Date.now() - refPicked.current < 400) return
     setQuery('')
     const i = aAll.filter((o) => !o.bDisabled).findIndex((o) => o.sValue === sValue)
     setHi(Math.max(0, i))
@@ -110,6 +111,7 @@ function Combo({ aAll, value, onChange, className, disabled, name, id, sAria }) 
     setQuery('')
   }
   function pick(o) {
+    refPicked.current = Date.now()
     onChange?.({ target: { value: o.sValue, name }, currentTarget: { value: o.sValue, name } })
     close()
     refInput.current?.blur()
@@ -139,7 +141,15 @@ function Combo({ aAll, value, onChange, className, disabled, name, id, sAria }) 
 
   return (
     <div ref={refWrap} className="relative">
-      <div className={`flex items-center gap-1 ${className} ${disabled ? 'opacity-60' : ''}`} onClick={() => (openList(), refInput.current?.focus())}>
+      <div
+        className={`flex items-center gap-1 ${className} ${disabled ? 'opacity-60' : ''}`}
+        onClick={(e) => {
+          e.preventDefault()
+          if (Date.now() - refPicked.current < 400) return
+          openList()
+          refInput.current?.focus()
+        }}
+      >
         <input
           ref={refInput}
           id={id}
@@ -177,8 +187,13 @@ function Combo({ aAll, value, onChange, className, disabled, name, id, sAria }) 
                 role="option"
                 aria-selected={o.sValue === sValue}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(o)}
-                onMouseEnter={() => setHi(i)}
+                onClick={(e) => {
+                  // cegah <label> pembungkus meneruskan klik ke kotak (yang membuka daftar lagi & tampak belum terpilih)
+                  e.preventDefault()
+                  e.stopPropagation()
+                  pick(o)
+                }}
+                onPointerMove={(e) => e.pointerType === 'mouse' && setHi(i)}
                 className={`cursor-pointer px-3 py-2 ${i === nHi ? 'bg-accent-soft text-link' : 'text-body'} ${o.sValue === sValue ? 'font-semibold' : ''}`}
               >
                 <Mark sText={o.sLabel} sQuery={sQuery} />
