@@ -115,11 +115,18 @@ export function InfoIcon({ sTitle, aLines = [], children, className = '', bAlsoF
   )
 }
 
-export function Note({ className = 'text-xs text-muted', sTitle, bIcon = false, children }) {
+// ex = contoh hitungan (elemen <Calc aRows… />) yang tampil di bawah penjelasan sebagai "Lihat contoh hitungan"
+export function Note({ className = 'text-xs text-muted', sTitle, bIcon = false, ex, children }) {
   const sMode = useNotesMode()
   const [bOpen, setOpen] = useState(false)
   if (sMode === 'HIDE' || (sMode === 'ICON' && bIcon)) return null
-  if (sMode === 'FULL') return <div className={className}>{children}</div>
+  if (sMode === 'FULL')
+    return (
+      <div className={className}>
+        {children}
+        {ex && <div className="mt-1.5">{ex}</div>}
+      </div>
+    )
   // ICON: margin dari className tetap dipakai agar jarak halaman sama
   const sMargin = className
     .split(' ')
@@ -136,7 +143,12 @@ export function Note({ className = 'text-xs text-muted', sTitle, bIcon = false, 
           ▾
         </span>
       </button>
-      {bOpen && <div className="mt-1.5 rounded-none border-l-2 border-accent/40 pl-2.5 leading-relaxed text-muted">{children}</div>}
+      {bOpen && (
+        <div className="mt-1.5 rounded-none border-l-2 border-accent/40 pl-2.5 leading-relaxed text-muted">
+          {children}
+          {ex && <div className="mt-2">{ex}</div>}
+        </div>
+      )}
     </div>
   )
 }

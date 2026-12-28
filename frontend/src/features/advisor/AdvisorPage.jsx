@@ -260,7 +260,24 @@ export default function AdvisorPage() {
             </p>
           )}
           <TimelineTable aRows={vData.Timeline} />
-          <Note sTitle={t('howCalculated')} className="mt-2 text-xs text-muted">
+          <Note
+            sTitle={t('howCalculated')}
+            className="mt-2 text-xs text-muted"
+            ex={
+              vData.Timeline[0] && (
+                <Calc
+                  aRows={[
+                    { sLabel: `${t('avgSurplus')}`, nValue: vData.AvgSurplus },
+                    { sSign: '−', sLabel: t('savingsSetAside'), nValue: vData.Timeline[0].Reserve },
+                    { sLabel: t('debtCeiling'), nValue: vData.Timeline[0].Ceiling, sSub: Number(vData.AvgSurplus) - Number(vData.Timeline[0].Reserve) < 0 ? t('advMinusIsZero') : null },
+                    { sSign: '−', sLabel: t('advDebtNow'), nValue: vData.Timeline[0].DebtPlan, sTo: '/installments' },
+                    Number(vData.Timeline[0].Penalty) > 0 && { sSign: '−', sLabel: t('overspentLastPeriod'), nValue: vData.Timeline[0].Penalty, bWarn: true },
+                  ]}
+                  vTotal={{ sLabel: `${t('safeLimit')} · ${vData.Timeline[0].Label}`, nValue: vData.Timeline[0].SafeLimit }}
+                />
+              )
+            }
+          >
             {t('safeLimitSurplusSavingsTargetOr')}
             {vData.Timeline[0]?.Penalty > 0 ? t('overspendingLastPeriod') : ''}{t('goalsStopCountingAfterTheirDeadline')}
           </Note>
