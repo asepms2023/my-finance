@@ -27,7 +27,10 @@ const aSubs = new Set()
 
 function readLang() {
   try {
-    return window.localStorage.getItem(sKEY) === 'ID' ? 'ID' : 'EN'
+    const sSaved = window.localStorage.getItem(sKEY)
+    if (sSaved === 'ID' || sSaved === 'EN') return sSaved
+    // perangkat baru (belum pernah memilih): ikuti bahasa HP/browser, mis. id-ID -> Bahasa Indonesia
+    return /^(id|in)\b/i.test(navigator.language || '') ? 'ID' : 'EN'
   } catch {
     return 'EN'
   }

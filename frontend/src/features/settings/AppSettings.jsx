@@ -17,6 +17,7 @@ import NotifSettings from './NotifSettings.jsx'
 import { Section } from './SettingsHub.jsx'
 import { sLOCALE, t } from '../../i18n/index.js'
 import { Note } from '../../shared/Explain.jsx'
+import { fmtDate } from '../../shared/dates.js'
 
 
 function SaveBar({ bBusy }) {
@@ -186,7 +187,7 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
   const vSaver = useSaver(onSaved, t('goLiveDateSaved'))
 
   if (vGlobal.SetupDone) {
-    return <p className="text-sm text-muted">{t('goLiveDate')} <b>{vGlobal.GoLive}</b> {t('initialSetupFinished')}</p>
+    return <p className="text-sm text-muted">{t('goLiveDate')} <b>{fmtDate(vGlobal.GoLive)}</b> {t('initialSetupFinished')}</p>
   }
   const vSel = aOptions.find((v) => v.Code === sCode)
   const fmt = (s) =>

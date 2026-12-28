@@ -5,6 +5,7 @@ import { fmtDate } from './dates.js'
 import InfoTip from './InfoTip.jsx'
 import Icon from './Icon.jsx'
 import { t } from '../i18n/index.js'
+import { codeLabel } from './codeLabel.js'
 
 export const periodRange = (v) => (v?.Start && v?.End ? `${fmtDate(v.Start)} – ${fmtDate(v.End)}` : '')
 
@@ -25,7 +26,7 @@ export default function PeriodSelect({ aPeriods, sValue, onChange, sFutureLabel 
             {v.Label}
             {v.IsCurrent ? t('currentSuffix') : ''}
             {v.IsFuture ? ` (${sFutureLabel})` : ''}
-            {v.Status && v.Status !== 'OPEN' ? ` · ${v.Status}` : ''}
+            {v.Status && v.Status !== 'OPEN' ? ` · ${codeLabel(v.Status)}` : ''}
           </option>
         ))}
       </select>

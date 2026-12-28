@@ -13,6 +13,7 @@ import GoalMoveForm from './GoalMoveForm.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import { t, pl } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
+import { codeLabel } from '../../shared/codeLabel.js'
 
 function moveLabel(x) {
   const sHold = x.HoldWallet || '?'
@@ -67,7 +68,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
             {g.Scope === 'JOINT' ? t('joint') : t('personalOwner', { owner: g.Owner })}
           </span>
           {g.Emergency && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">{t('emergencyFund3')}</span>}
-          {g.Status !== 'ACTIVE' && <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-muted">{g.Status}</span>}
+          {g.Status !== 'ACTIVE' && <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-muted">{codeLabel(g.Status)}</span>}
           {g.EventDate && <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">{t('eventDay')} {fmtDate(g.EventDate)}</span>}
         </div>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-3">

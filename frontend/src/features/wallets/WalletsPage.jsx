@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { formatRp } from '../../shared/money.js'
+import { fmtDate } from '../../shared/dates.js'
 import { Note } from '../../shared/Explain.jsx'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
@@ -55,7 +56,7 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           )}
         </div>
         <p className="text-xs text-muted">
-          {t('opened')} {vW.OpenDate} {t('initial')} {formatRp(vW.InitialBalance)}
+          {t('opened')} {fmtDate(vW.OpenDate)} {t('initial')} {formatRp(vW.InitialBalance)}
           {vW.Balance !== vW.InitialBalance && (
             <span className={vW.Balance > vW.InitialBalance ? 'text-success' : 'text-danger'}>
               {' '}

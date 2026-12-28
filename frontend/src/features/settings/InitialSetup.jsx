@@ -12,6 +12,7 @@ import { usePaged } from '../../shared/Collapsible.jsx'
 import FinishSetup, { FinishInfo } from './FinishSetup.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
+import { fmtDate } from '../../shared/dates.js'
 
 function Step({ nNo, sTitle, bDone, children }) {
   return (
@@ -136,7 +137,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted">
-          {t('goLive')} <b>{vSetup.GoLive}</b>{t('theseRoughTotalsOfThePeriods')}{' '}
+          {t('goLive')} <b>{fmtDate(vSetup.GoLive)}</b>{t('theseRoughTotalsOfThePeriods')}{' '}
           {bUseHistory ? (
             <b>{t('usedInAverages')}</b>
           ) : (
@@ -173,7 +174,7 @@ export default function InitialSetup({ GoLiveForm, nVersion, bSummaryOnly = fals
               , {vSetup.PartnerName} {t('has')} <b>{vSetup.Wallets.Partner}</b>
             </>
           )}
-          {t('enterTheRealBalanceOfEvery')} {vSetup.GoLive}.{' '}
+          {t('enterTheRealBalanceOfEvery')} {fmtDate(vSetup.GoLive)}.{' '}
           <Link to="/wallets" className="font-semibold text-link hover:underline">
             {t('openWallets')}
           </Link>

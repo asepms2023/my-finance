@@ -204,10 +204,10 @@ export default function SettingsPage() {
               {t('useThisIf')} <b>{vPartner.DisplayName}</b> {t('forgotTheirPasswordAndCannotUse')} {vPartner.DisplayName} {t('willBeSignedOutOnAll')}
             </p>
             <button type="button" onClick={() => setConfirm(true)} className="btn btn-danger-outline">
-              {t('reset')} {vPartner.DisplayName}{t('sPassword')}
+              {t('resetPwOf', { name: vPartner.DisplayName })}
             </button>
             {bConfirm && (
-              <Sheet sTitle={`${t('reset')} ${vPartner.DisplayName}${t('sPassword')}`} onClose={() => (setConfirm(false), setMyPassword(''))}>
+              <Sheet sTitle={t('resetPwOf', { name: vPartner.DisplayName })} onClose={() => (setConfirm(false), setMyPassword(''))}>
                 <form onSubmit={resetPartner} className="space-y-3">
                   <FormField
                     sLabel={t('confirmWithYourPassword')}

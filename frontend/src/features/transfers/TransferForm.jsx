@@ -75,7 +75,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
       <div className="flex gap-2">
         {[
           ['SELF', t('betweenMyWallets')],
-          ['PARTNER', `To ${vData.PartnerName || 'partner'}`],
+          ['PARTNER', t('calcToName', { name: vData.PartnerName || t('partnerWord') })],
           ['SETTLE', t('payBackSplitBill')],
         ].map(([k, s]) => (
           <button

@@ -35,7 +35,7 @@ function monthTag(m) {
 }
 
 // Hasil dibuat ringkas: kesimpulan selalu terlihat, rincian (bunga, per bulan, cek kas) bisa dibuka-tutup
-function Result({ r }) {
+function Result({ r, nBufferPct = 0 }) {
   const i = r.Interest
   const { aPage, footer } = usePaged(r.Months, 3, '', { sKey: 'whatif' })
   const aOver = r.Months.filter((m) => m.Status === 'OVER')
@@ -45,7 +45,7 @@ function Result({ r }) {
   return (
     <div className="space-y-3">
       <div className={`rounded-xl p-3 text-sm ${sBox}`}>
-        <p className="text-base font-bold">{r.Safe ? 'PASS' : bSlight ? 'SLIGHTLY OVER' : 'OVER'}</p>
+        <p className="text-base font-bold">{r.Safe ? tr('advSafe') : bSlight ? tr('advSlight') : tr('advOver')}</p>
         <p className="text-body">
           {r.Safe
             ? tr('fitsWithinYourSafeLimitEvery', { v1: fmt(r.WorstDiff) })
@@ -105,8 +105,8 @@ function Result({ r }) {
           ex={
             <Calc
               aRows={[
-                { sLabel: tr('wiBaseInstallment'), nValue: Math.round(Number(r.PlanPerMonth) / (1 + (vAdvisor.BufferPct || 0) / 100)) },
-                { sSign: '+', sLabel: tr('wiBuffer', { pct: vAdvisor.BufferPct || 0 }), nValue: Number(r.PlanPerMonth) - Math.round(Number(r.PlanPerMonth) / (1 + (vAdvisor.BufferPct || 0) / 100)) },
+                { sLabel: tr('wiBaseInstallment'), nValue: Math.round(Number(r.PlanPerMonth) / (1 + (nBufferPct || 0) / 100)) },
+                { sSign: '+', sLabel: tr('wiBuffer', { pct: nBufferPct || 0 }), nValue: Number(r.PlanPerMonth) - Math.round(Number(r.PlanPerMonth) / (1 + (nBufferPct || 0) / 100)) },
               ]}
               vTotal={{ sLabel: tr('wiCounted'), nValue: r.PlanPerMonth }}
             />
@@ -295,7 +295,7 @@ export default function WhatIf({ vAdvisor }) {
       </form>
       {vRes && (
         <div className="mt-4">
-          <Result key={JSON.stringify(vF)} r={vRes} />
+          <Result key={JSON.stringify(vF)} r={vRes} nBufferPct={vAdvisor.BufferPct} />
         </div>
       )}
     </Collapsible>

@@ -5,6 +5,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
+import { fmtDate } from '../../shared/dates.js'
 
 export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive, bSetupDone, onSaved, onCancel }) {
   const toast = useToast()
@@ -65,7 +66,7 @@ export default function WalletForm({ vInitial, iWalletId, bHasActivity, sGoLive,
         sHint={
           bCredit
             ? t('totalCardBillNotYetPaid')
-            : t('realBalanceOnTheOpenDate', { v1: bSetupDone ? '' : t('goLiveGolive', { goLive: sGoLive }) })
+            : t('realBalanceOnTheOpenDate', { v1: bSetupDone ? '' : t('goLiveGolive', { goLive: fmtDate(sGoLive) }) })
         }
       />
       {bSetupDone && !bCredit && (

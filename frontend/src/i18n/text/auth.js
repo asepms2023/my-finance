@@ -21,6 +21,7 @@ export default {
   registeredEmailPrimaryOrSecondary: ['Registered email (primary or secondary)', 'Email terdaftar (utama atau cadangan)'],
   resendCode: ['Resend code', 'Kirim ulang kode'],
   resendCodeInResendS: ['Resend code in {resend}s', 'Kirim ulang kode dalam {resend} dtk'],
+  reset: ['Reset', 'Reset'],
   resetYourPassword: ['Reset your password', 'Reset password kamu'],
   saveNewPassword: ['Save new password', 'Simpan password baru'],
   savePassword: ['Save password', 'Simpan password'],

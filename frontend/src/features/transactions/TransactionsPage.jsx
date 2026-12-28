@@ -157,7 +157,7 @@ export default function TransactionsPage() {
               [t('routineExpense'), vData.Summary.RoutineFromWallets ?? vData.Summary.RoutineExpense],
               [t('installments'), vData.Summary.DebtExpense],
               [t('fromSavings'), vData.Summary.FromSavings],
-              [`To ${vData.PartnerName || 'partner'}`, vData.Summary.SentToPartner],
+              [t('calcToName', { name: vData.PartnerName || t('partnerWord') }), vData.Summary.SentToPartner],
               [t('paidForV1', { v1: vData.PartnerName || 'partner' }), vData.Summary.PaidForPartner],
               [t('paidBackToV1', { v1: vData.PartnerName || 'partner' }), vData.Summary.PaidBackOut],
             ]}

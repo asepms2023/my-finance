@@ -9,6 +9,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { lazy, t } from '../../i18n/index.js'
 import SmartSelect from '../../shared/SmartSelect.jsx'
+import { fmtDate } from '../../shared/dates.js'
 
 const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('creditCardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
@@ -208,7 +209,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
       {nBefore > 0 && !bLocked && (
         <div className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft p-3">
           <p className="text-sm text-body">
-            <b>{nBefore}</b> {t('installmentSWereDueBeforeGo')}{vOptions.GoLive}{t('howManyWereAlreadyPaid')}
+            <b>{nBefore}</b> {t('installmentSWereDueBeforeGo')}{fmtDate(vOptions.GoLive)}{t('howManyWereAlreadyPaid')}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField

@@ -134,7 +134,7 @@ vID = {
     "Target must be greater than 0": "Target harus lebih dari 0",
     "Scope (personal / joint) cannot be changed. Create a new goal instead.": "Cakupan (pribadi / bersama) nggak bisa diubah. Buat goal baru.",
     "Status must be ACTIVE, DONE or CANCELLED": "Status harus ACTIVE, DONE, atau CANCELLED",
-    "Deadline is invalid (YYYY-MM)": "Tenggat nggak valid (YYYY-MM)",
+    "Deadline is invalid (YYYY-MM)": "Tenggat belum diisi atau nggak valid. Pilih bulan dan tahunnya.",
     "Deadline cannot be in the past": "Tenggat nggak boleh di masa lalu",
     "Set the event date of this goal first (Edit goal → Event day)": "Isi Hari-H goal ini dulu (Ubah goal → Hari-H)",
     "Agenda not found": "Agenda tidak ditemukan",
@@ -157,7 +157,7 @@ vID = {
     "An agenda can have at most {0} items": "Agenda maksimal {0} baris",
     "Agenda saved": "Agenda disimpan",
     "Agenda deleted": "Agenda dihapus",
-    "Event date is invalid (YYYY-MM-DD)": "Hari-H tidak valid (YYYY-MM-DD)",
+    "Event date is invalid (YYYY-MM-DD)": "Hari-H belum diisi atau nggak valid. Pilih tanggalnya.",
     "Event date cannot be in the past": "Hari-H nggak boleh di masa lalu",
     "A joint goal needs a partner account": "Target bersama membutuhkan akun pasangan",
     "Each person's share must be 1-99%. Use a personal goal if only one person saves.": "Bagian tiap orang harus 1-99%. Pakai goal pribadi kalau hanya satu orang yang menabung.",
@@ -395,7 +395,7 @@ vID = {
     "Payoff amount must be greater than 0": "Nominal pelunasan harus lebih dari 0",
     "No upcoming unconfirmed bills to replace": "Nggak ada tagihan mendatang yang belum dikonfirmasi untuk diganti",
     "Tenor and due day must be numbers": "Tenor dan tanggal jatuh tempo harus berupa angka",
-    "First due month is invalid (YYYY-MM)": "Bulan jatuh tempo pertama nggak valid (YYYY-MM)",
+    "First due month is invalid (YYYY-MM)": "Bulan jatuh tempo pertama belum diisi. Pilih bulan cicilan ke-1.",
     "Number of installments already paid must be a number": "Jumlah cicilan yang sudah dibayar harus berupa angka",
     "Payoff date is invalid": "Tanggal pelunasan nggak valid",
     "Pay installment {0}/{1} first (installments are paid in order)": "Bayar dulu cicilan {0}/{1} (cicilan dibayar berurutan)",
@@ -548,6 +548,29 @@ vID = {
     'Transfer fee #{0}': 'Biaya transfer #{0}',
     'Transfer #{0} void: {1}': 'Transfer #{0} dibatalkan: {1}',
     'Credit limit': 'Limit kredit',
+    # validasi nominal (core/money.py): {0} = nama kolom, ikut diterjemahkan lewat katalog ini
+    '{0} is not a valid number': '{0} harus diisi dengan angka',
+    '{0} is too large': '{0} terlalu besar',
+    '{0} can have at most 2 decimals': '{0} maksimal 2 angka di belakang koma',
+    '{0} cannot be negative': '{0} nggak boleh minus',
+    '{0} balance': 'Saldo {0}',
+    'Password must be at least 8 characters': 'Password minimal 8 karakter',
+    'Password must contain both letters and numbers': 'Password harus berisi huruf dan angka',
+    'Past periods cannot be planned': 'Periode yang sudah lewat nggak bisa direncanakan',
+    'Plan at most 5 years ahead': 'Rencana maksimal 5 tahun ke depan',
+    'Invalid token': 'Sesi nggak valid. Silakan masuk lagi.',
+    'Unknown filter': 'Filter nggak dikenal',
+    'This notification type has no due date': 'Jenis notifikasi ini nggak punya tanggal jatuh tempo',
+    'Added': 'Ditambahkan', 'Deleted': 'Dihapus', 'Saved': 'Tersimpan', 'Settled': 'Lunas',
+}
+
+# Nama kolom di pesan validasi ({0} pada "{0} is not a valid number"); hanya dipakai di dalam pola, tidak menerjemahkan data
+_vFIELD = {
+    'Amount': 'Nominal', 'Actual amount': 'Nominal aktual', 'Amount for spending': 'Nominal untuk belanja',
+    'Current balance': 'Saldo sekarang', 'Fee': 'Biaya', 'Installment per month': 'Cicilan per bulan',
+    'Loan / price': 'Pinjaman / harga barang', 'Monthly installment': 'Cicilan bulanan', 'Payoff amount': 'Nominal pelunasan',
+    'Planned amount': 'Rencana dana', 'Target': 'Target', 'Total already paid': 'Total yang sudah dibayar',
+    'Total loan': 'Total pinjaman', 'Total': 'Total', 'Credit limit': 'Limit kredit',
 }
 
 # Pesan bertemplate -> pola regex: "{0} only has {1} free" cocok dengan "BCA only has Rp 5.000 free"
@@ -566,6 +589,19 @@ _sKEEP = {"Name", "DisplayName", "Username", "EmailPrimary", "EmailSecondary", "
           "AdjReason", "Code", "Database", "By"}
 
 
+# Nama bulan Inggris di label periode/tanggal dari server ("May 2027", "05 Dec 2026") -> ID ("Mei 2027", "05 Des 2026")
+_vMON_ID = {"May": "Mei", "Aug": "Agu", "Oct": "Okt", "Dec": "Des"}
+_reMON = re.compile(r"\b(May|Aug|Oct|Dec)(?= \d{4}\b|\d{2}\b)")
+
+
+def id_months(s: str) -> str:
+    return _reMON.sub(lambda m: _vMON_ID[m.group(1)], s)
+
+
+# Teks bebas tulisan pengguna: boleh diterjemahkan bila persis teks sistem, tapi nama bulannya tidak diubah
+_sFREE = {"Note", "Notes", "Memo", "Description", "Desc", "Reason", "Title", "Text", "Item", "Items"}
+
+
 def tr_data(pData, pLang: str | None = None):
     """Terjemahkan teks sistem di dalam Data (rekursif). Teks yang tidak ada di katalog tetap apa adanya."""
     sLang = pLang or vLangCtx.get()
@@ -576,12 +612,18 @@ def tr_data(pData, pLang: str | None = None):
 
 def _walk(v, sLang):
     if isinstance(v, dict):
-        return {k: (x if k in _sKEEP else _walk(x, sLang)) for k, x in v.items()}
+        return {k: (x if k in _sKEEP else _tr_free(x, sLang) if (k in _sFREE and isinstance(x, str)) else _walk(x, sLang)) for k, x in v.items()}
     if isinstance(v, list):
         return [_walk(x, sLang) for x in v]
     if isinstance(v, str) and len(v) < 600 and (" " in v or v in vID):
-        return _tr_cached(v, sLang)
+        return id_months(_tr_cached(v, sLang)) if sLang == "ID" else _tr_cached(v, sLang)
     return v
+
+
+def _tr_free(s: str, sLang: str) -> str:
+    """Teks bebas: diterjemahkan hanya bila cocok katalog; kalau tidak, dibiarkan persis (nama bulan juga)."""
+    sOut = _tr_cached(s, sLang)
+    return s if sOut == id_months(s) else sOut
 
 
 @lru_cache(maxsize=4096)
@@ -596,9 +638,9 @@ def tr(pMessage: str, pLang: str | None = None) -> str:
         return pMessage
     sHit = vID.get(pMessage)
     if sHit is not None:
-        return sHit.replace("{{", "{").replace("}}", "}")
+        return id_months(sHit.replace("{{", "{").replace("}}", "}"))
     for _n, vRx, sId in _aPATTERNS:
         m = vRx.match(pMessage)
         if m:
-            return re.sub(r"\{(\d+)\}", lambda x: m.group("p" + x.group(1)), sId)
-    return pMessage
+            return id_months(re.sub(r"\{(\d+)\}", lambda x: _vFIELD.get(m.group("p" + x.group(1)), m.group("p" + x.group(1))), sId))
+    return id_months(pMessage) if sLang == "ID" else pMessage

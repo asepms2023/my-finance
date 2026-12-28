@@ -149,7 +149,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           <div className="flex gap-2">
             {[
               ['SELF', t('betweenMyWallets')],
-              ['PARTNER', `To ${vOptions.PartnerName || 'partner'}`],
+              ['PARTNER', t('calcToName', { name: vOptions.PartnerName || t('partnerWord') })],
             ].map(([k, s]) => (
               <button
                 key={k}

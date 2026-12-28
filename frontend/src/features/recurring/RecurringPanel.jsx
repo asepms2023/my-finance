@@ -84,7 +84,7 @@ export default function RecurringPanel({ onChanged }) {
                   {!t.Active && <span className="ml-2 text-xs text-muted">{tr('stopped')}</span>}
                 </p>
                 <p className="text-xs text-muted">
-                  {t.Type === 'TRANSFER' ? tr('transferWalletTowallet', { wallet: t.Wallet, toWallet: t.ToWallet }) : `${t.Type.toLowerCase()} · ${t.Wallet}`} {tr('everyDay')} {t.DayOfMonth}
+                  {t.Type === 'TRANSFER' ? tr('transferWalletTowallet', { wallet: t.Wallet, toWallet: t.ToWallet }) : `${t.Type === 'INCOME' ? tr('income2') : tr('expense')} · ${t.Wallet}`} {tr('everyDay')} {t.DayOfMonth}
                   {t.Mode === 'ADJUSTMENT' && tr('amountVaries')}
                   {t.EndDate && tr('untilEnddate', { endDate: t.EndDate })}
                   {t.EveryMonths > 1 && ` · ${tr('everyNMonths', { n: t.EveryMonths })}`}

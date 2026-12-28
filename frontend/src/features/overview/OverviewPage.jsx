@@ -370,7 +370,7 @@ export default function OverviewPage() {
         <p key={g.GoalId} className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-sm text-danger">
           <b>{g.Goal}:</b>{' '}
           {g.Item
-            ? tr('stWarnItem', { item: g.Item, amount: rp(g.Amount), date: g.Date ? fmtDate(g.Date) : g.Label, period: g.Label, funds: rp(g.Funds), short: rp(g.Short) })
+            ? tr(g.Date ? 'stWarnItem' : 'stWarnItemUndated', { item: g.Item, amount: rp(g.Amount), date: g.Date ? fmtDate(g.Date) : g.Label, period: g.Label, funds: rp(g.Funds), short: rp(g.Short) })
             : tr('stWarnPlain', { period: g.Label, short: rp(g.Short) })}{' '}
           <Link to={`/savings/${g.GoalId}?tab=setoran&n=${g.Period}`} className="font-semibold underline">{tr('stOpenTab')}</Link>
         </p>

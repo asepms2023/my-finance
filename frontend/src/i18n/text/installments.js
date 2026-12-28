@@ -15,7 +15,6 @@ export default {
   billsCountedThisPeriod: ['Bills counted this period', 'Tagihan yang dihitung periode ini'],
   billsWereAlreadyConfirmedOrPaid: ['Bills were already confirmed or paid: only the name, default mode and note can be changed.', 'Tagihan sudah dikonfirmasi atau dibayar: hanya nama, mode bawaan, dan catatan yang bisa diubah.'],
   canChangeConfirmEachMonthAdjustment: ['Amount varies, confirm each month', 'Nominal berubah-ubah, konfirmasi tiap bulan'],
-  cancelled: ['Cancelled', 'Dibatalkan'],
   cardInstallment: ['Card installment', 'Cicilan kartu'],
   cardNotChosen: ['card not chosen', 'kartu belum dipilih'],
   cardNotChosenHint: ['edit to choose it, so the card\'s limit counts this installment', 'ubah untuk memilih kartunya supaya sisa limit kartu ikut menghitung cicilan ini'],

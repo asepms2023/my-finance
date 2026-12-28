@@ -37,6 +37,7 @@ import LinkSheet from './LinkSheet.jsx'
 import { aSORTS, effJenis, isFiltering, leaves, shapeTree, statusKeys, statusOptions } from './budgetModel.js'
 import { useReloadOnLang } from '../../../shared/events.js'
 import { Note } from '../../../shared/Explain.jsx'
+import { codeLabel } from '../../../shared/codeLabel.js'
 
 const vF0 = { sText: '', aStatus: [], aWho: [], aPos: [], aJenis: [] }
 const sMQ = '(max-width: 639px)'
@@ -241,7 +242,7 @@ export default function GoalDetailPage() {
               {t('joint')} · {vData.People.map((p) => `${p.Name} ${p.DefaultPct}%`).join(' / ')}
             </span>
           )}
-          {vData.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vData.Status}</span>}
+          {vData.Status !== 'ACTIVE' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{codeLabel(vData.Status)}</span>}
         </div>
         <EventLine vData={vData} onEdit={() => setSheet({ type: 'event' })} />
       </div>

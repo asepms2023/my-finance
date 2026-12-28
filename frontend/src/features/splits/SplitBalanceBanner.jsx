@@ -39,7 +39,7 @@ function WriteOff({ vBalance, onDone }) {
     <Sheet sTitle={t('writeOff')} onClose={() => setOpen(false)}>
     <form onSubmit={submit} noValidate className="space-y-3 text-body">
       <p className="text-xs">
-        {t('treatPartOfWhat')} {vBalance.PartnerName} {t('owesAsSettledThatAmountMoves')} {vBalance.PartnerName}{t('sExpenseToYoursAndNo')}
+        {t('splitSettleNote', { name: vBalance.PartnerName })}
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-44">

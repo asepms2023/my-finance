@@ -13,7 +13,7 @@ export default {
   eGSalaryElectricityWifi: ['e.g. Salary, Electricity, WiFi', 'misalnya Gaji, Listrik, WiFi'],
   editRecurringItem: ['Edit recurring item', 'Ubah item berulang'],
   endDateOptional: ['End date (optional)', 'Tanggal selesai (opsional)'],
-  everyDay: ['· every day', '· setiap hari'],
+  everyDay: ['· on day', '· tiap tanggal'],
   everyPeriodEachActiveItemAppears: ['Every period, each active item appears in “To confirm”. Changes apply from the next period.', 'Tiap periode, setiap item aktif muncul di “Perlu dikonfirmasi”. Perubahan berlaku mulai periode berikutnya.'],
   firstPaymentDate: ['First payment', 'Pembayaran pertama'],
   nameBackToToConfirm: ['{name} back to To confirm', '{name} kembali ke Perlu dikonfirmasi'],

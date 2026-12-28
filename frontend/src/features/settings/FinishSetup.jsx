@@ -5,9 +5,10 @@ import { apiFetch } from '../../shared/api.service.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
+import { fmtDate } from '../../shared/dates.js'
 
 export function FinishInfo({ vSetup }) {
-  if (vSetup.SetupDone) return <p className="text-sm text-success">{t('finishedGoLive')} {vSetup.GoLive}.</p>
+  if (vSetup.SetupDone) return <p className="text-sm text-success">{t('finishedGoLive')} {fmtDate(vSetup.GoLive)}.</p>
   return (
     <div className="text-sm text-muted">
       <p>{t('locksTheStartingDataSoIt')}</p>
@@ -28,7 +29,7 @@ export default function FinishSetup({ vSetup, onDone }) {
   const [bBusy, setBusy] = useState(false)
 
   if (vSetup.SetupDone) {
-    return <p className="text-sm text-success">{t('initialSetupIsFinishedGoLive')} {vSetup.GoLive}.</p>
+    return <p className="text-sm text-success">{t('initialSetupIsFinishedGoLive')} {fmtDate(vSetup.GoLive)}.</p>
   }
 
   async function finish() {

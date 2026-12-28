@@ -149,7 +149,7 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-sm text-danger">
           <span className="min-w-0 basis-full sm:flex-1 sm:basis-0">
             {W.Item
-              ? t('stWarnItem', { item: W.Item, amount: formatRp(W.Amount), date: W.Date ? fmtDate(W.Date) : W.Label, period: W.Label, funds: formatRp(W.Funds), short: formatRp(W.Short) })
+              ? t(W.Date ? 'stWarnItem' : 'stWarnItemUndated', { item: W.Item, amount: formatRp(W.Amount), date: W.Date ? fmtDate(W.Date) : W.Label, period: W.Label, funds: formatRp(W.Funds), short: formatRp(W.Short) })
               : t('stWarnPlain', { period: W.Label, short: formatRp(W.Short) })}
           </span>
           <button type="button" className="btn btn-sm" onClick={() => navigate(`/savings/${vGoal.GoalId}?tab=setoran&n=${Date.now()}`)}>{t('stOpenTab')}</button>

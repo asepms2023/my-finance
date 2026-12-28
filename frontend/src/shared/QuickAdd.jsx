@@ -32,7 +32,7 @@ export default function QuickAdd({ onClose }) {
   function pick(k) {
     if (k === 'TRANSFER') {
       onClose()
-      vNavigate('/transfers')
+      vNavigate('/transfers?new=1')
       return
     }
     setType(k)

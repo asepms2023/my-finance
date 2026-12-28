@@ -427,7 +427,6 @@ export default {
   splitInherit: ['Follow pos / goal', 'Ikut pos / goal'],
   splitNow: ['Now: {split}', 'Sekarang: {split}'],
   stAndMore: ['+{n} more', '+{n} lainnya'],
-  stCurrent: ['Current', 'Berjalan'],
   stDue: ['Due', 'Jatuh tempo'],
   stDueCount: ['{n} items · {v1}', '{n} item · {v1}'],
   stEmptyPh: ['not filled', 'belum diisi'],

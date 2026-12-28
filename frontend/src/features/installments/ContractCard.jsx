@@ -15,6 +15,7 @@ import { lazy, t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 import { useSticky } from '../../shared/sticky.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { codeLabel } from '../../shared/codeLabel.js'
 
 export const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
@@ -107,7 +108,7 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
               </span>
             )}
             {vC.Status !== 'ACTIVE' && (
-              <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vC.Status}</span>
+              <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{codeLabel(vC.Status)}</span>
             )}
             {vC.Overdue > 0 && (
               <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">{vC.Overdue} {t('overdue2')}</span>

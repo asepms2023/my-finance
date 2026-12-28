@@ -22,6 +22,7 @@ import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useReloadOnLang } from '../../shared/events.js'
 import { Note } from '../../shared/Explain.jsx'
+import { codeLabel } from '../../shared/codeLabel.js'
 
 const vTYPE = {
   SELF: 'bg-sunken text-muted',
@@ -69,12 +70,21 @@ export default function TransfersPage() {
       })
       .catch(() => {})
   }, [vData]) // eslint-disable-line react-hooks/exhaustive-deps
+  // dari tombol + (Tambah > Transfer): langsung buka form transfer baru
+  useEffect(() => {
+    if (vData?.CanAdd && vParams.get('new') === '1' && !bSettleOpened.current) {
+      bSettleOpened.current = true
+      setInit(null)
+      setAdding(true)
+    }
+  }, [vData]) // eslint-disable-line react-hooks/exhaustive-deps
   useFocusTarget(Boolean(vData))
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
 
   const aTyped = vData.Items
+  const nSettle = aTyped.filter((v) => v.Type === 'SETTLE' && v.Status !== 'VOID').reduce((n, v) => n + Number(v.Amount), 0)
   const aItems = sortWith(
     aTyped.filter(
       (v) =>
@@ -129,6 +139,7 @@ export default function TransfersPage() {
           </div>
         </div>
       )}
+      {vData.PartnerName && nSettle > 0 && <Note className="text-xs text-muted">{t('trfSettleNotCounted', { amount: formatRp(nSettle) })}</Note>}
 
       <Collapsible
         sTitle={t('transfers')}
@@ -206,7 +217,7 @@ export default function TransfersPage() {
                     <span className="font-semibold text-ink">
                       {v.From} → {v.To}
                     </span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>{v.Type}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>{codeLabel(v.Type)}</span>
                     {v.Status === 'VOID' && (
                       <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">{t('void2')}</span>
                     )}

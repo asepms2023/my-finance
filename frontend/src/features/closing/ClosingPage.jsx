@@ -15,6 +15,7 @@ import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 import { useReloadOnLang } from '../../shared/events.js'
 import { Note } from '../../shared/Explain.jsx'
+import { codeLabel } from '../../shared/codeLabel.js'
 
 const vBADGE = {
   OPEN: 'bg-success-soft text-success',
@@ -96,7 +97,7 @@ export default function ClosingPage() {
                   <span className="flex items-center gap-2">
                     <span className={`flex-1 text-sm font-medium ${p.History ? 'text-faint' : 'text-ink'}`}>{p.Label}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${vBADGE[p.Status] || vBADGE.HISTORY}`}>
-                      {p.IsCurrent ? 'CURRENT' : p.Status}
+                      {codeLabel(p.IsCurrent ? 'CURRENT' : p.Status)}
                     </span>
                   </span>
                   <span className="block text-xs text-muted">

@@ -278,7 +278,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           <p className="min-w-0 basis-full sm:flex-1 sm:basis-0">
             {W.Item
-              ? t('stWarnItem', { item: W.Item, amount: formatRp(W.Amount), date: W.Date ? fmtDate(W.Date) : W.Label, period: W.Label, funds: formatRp(W.Funds), short: formatRp(W.Short) })
+              ? t(W.Date ? 'stWarnItem' : 'stWarnItemUndated', { item: W.Item, amount: formatRp(W.Amount), date: W.Date ? fmtDate(W.Date) : W.Label, period: W.Label, funds: formatRp(W.Funds), short: formatRp(W.Short) })
               : t('stWarnPlain', { period: W.Label, short: formatRp(W.Short) })}
           </p>
           {bEdit && bHasEmpty && (

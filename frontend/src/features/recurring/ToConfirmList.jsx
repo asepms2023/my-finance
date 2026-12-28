@@ -14,6 +14,7 @@ import VoidAction from '../../shared/VoidAction.jsx'
 import NoteText from '../../shared/NoteText.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
+import { codeLabel } from '../../shared/codeLabel.js'
 
 const vTYPE = {
   INCOME: 'bg-success-soft text-success',
@@ -105,7 +106,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
     <Collapsible
       sTitle={
         <>
-          {t('toConfirm')} {vData.DueCount > 0 && <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{vData.DueCount}</span>}
+          {t('recurThisPeriod')} {vData.DueCount > 0 && <span className="ml-1 rounded-full bg-warning px-2 text-xs text-white">{t('recurPendingBadge', { n: vData.DueCount })}</span>}
         </>
       }
       sSub={t('recurringItemsForThisPeriodThey')}
@@ -121,7 +122,7 @@ export default function ToConfirmList({ sPeriod, nVersion, onChanged }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-ink">{v.Name}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${vTYPE[v.Type]}`}>
-                    {v.Type === 'TRANSFER' ? t('transferTrftype', { trfType: v.TrfType }) : v.Type === 'INCOME' ? t('income2') : t('expense')}
+                    {v.Type === 'TRANSFER' ? t('transferTrftype', { trfType: codeLabel(v.TrfType) }) : v.Type === 'INCOME' ? t('income2') : t('expense')}
                   </span>
                   {v.Mode === 'ADJUSTMENT' && (
                     <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{t('varies')}</span>

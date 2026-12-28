@@ -51,7 +51,7 @@ function Checklist({ c, sCode }) {
           </p>
           {c.Splits.map((r, i) => (
             <p key={i} className="text-muted">
-              {r.Owner}{t('sShareFrom')} {r.From} · {r.Category} · {fmtDate(r.Date)} · {formatRp(r.Amount)}
+              {t('possShareFrom', { name: r.Owner, from: r.From })} · {r.Category} · {fmtDate(r.Date)} · {formatRp(r.Amount)}
             </p>
           ))}
           <Link to={`/transactions?period=${sCode}&type=SPLIT`} className="text-xs text-link">{t('openSplitBills')}</Link>

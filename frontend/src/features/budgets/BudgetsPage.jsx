@@ -71,7 +71,7 @@ export default function BudgetsPage() {
         </span>
       </div>
 
-      {!bMine && <p className="text-sm text-muted">{vData.OwnerName}{t('sPlanViewOnly')}</p>}
+      {!bMine && <p className="text-sm text-muted">{t('possPlanView', { name: vData.OwnerName })}</p>}
       {bMine && !vData.Plan.Saved && (
         <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
           {t('thisPeriodSPlanIsNot')}{' '}

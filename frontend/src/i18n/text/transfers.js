@@ -23,6 +23,7 @@ export default {
   sheetNewTransfer: ['New transfer', 'Transfer baru'],
   transferSaved: ['Transfer saved', 'Transfer disimpan'],
   transfers: ['Transfers', 'Transfers'],
+  trfSettleNotCounted: ['Split bill paybacks ({amount}) are not counted here: they settle a shared bill, not a transfer of money to spend.', 'Pelunasan split bill ({amount}) tidak dihitung di sini: itu pelunasan tagihan bersama, bukan kiriman uang untuk dipakai.'],
   voidVoidreason: [' · void: {voidReason}', ' · dibatalkan: {voidReason}'],
   with: ['With', 'Dengan'],
 }

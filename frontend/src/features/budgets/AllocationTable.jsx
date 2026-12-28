@@ -131,7 +131,7 @@ export default function AllocationTable({ vData }) {
         sLeftCls={c.Remain < 0 ? 'text-danger' : 'text-success'}
         vAction={bMine ? { sPath: '/transactions', sLabel: t('add') } : null}
       />
-      <Row sLabel={t('total')} nPlan={nPlanTotal} nDone={nDoneTotal} nLeft={nLeftTotal} bTotal />
+      <Row sLabel={t('total')} sSub={nOver > 0 ? t('allocTotalOverlap', { v1: formatRp(nOver) }) : undefined} nPlan={nPlanTotal} nDone={nDoneTotal} nLeft={nLeftTotal} bTotal />
       {c.FromSavings > 0 && (
         <p className="mt-1 text-xs text-muted">{t('alsoSpentDirectlyFromSavings')} {formatRp(c.FromSavings)} {t('notPartOfThisPlan')}</p>
       )}

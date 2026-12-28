@@ -83,7 +83,7 @@ export default function ReconcileCard({ sCode, vRec, onSaved }) {
       )}
       {aOther.length > 0 && (
         <div className="rounded-xl bg-sunken p-3 text-sm">
-          <p className="mb-1 text-xs font-semibold text-muted">{aOther[0].Owner}{t('sWalletsCheckedBy')} {aOther[0].Owner})</p>
+          <p className="mb-1 text-xs font-semibold text-muted">{t('possWallets', { name: aOther[0].Owner })}</p>
           {aOther.map((r) => (
             <p key={r.WalletId} className="flex items-center gap-2 py-0.5">
               <span className="flex-1 text-muted">{r.Wallet}</span>

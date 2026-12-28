@@ -53,7 +53,7 @@ export function PaceChart({ vPace, bFull }) {
         <Tooltip content={<Tip sTitle={(l) => t('dayL', { l: l })} />} />
         <Legend iconType="plainline" formatter={legendText} />
         {Number(vPace.Cap) > 0 && <ReferenceLine y={Number(vPace.Cap)} stroke={vCOLOR.ref} strokeDasharray="6 4" label={{ value: t('capV1', { v1: short(vPace.Cap) }), position: 'insideTopLeft', fontSize: 11, fill: vCOLOR.ref }} />}
-        <ReferenceLine x={vPace.Today} stroke={vCOLOR.grid} label={{ value: 'today', position: 'top', fontSize: 11, fill: vCOLOR.axis }} />
+        <ReferenceLine x={vPace.Today} stroke={vCOLOR.grid} label={{ value: t('todayWord'), position: 'top', fontSize: 11, fill: vCOLOR.axis }} />
         {vPace.HasLast && <Line dataKey="Last" name={t('lastPeriod')} stroke={vCOLOR.compare} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} />}
         <Line dataKey="This" name={t('thisPeriod2')} stroke={vCOLOR.series1} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} connectNulls={false} />
         {bFull && <Brush dataKey="Day" height={28} stroke={vCOLOR.series1} travellerWidth={12} />}
