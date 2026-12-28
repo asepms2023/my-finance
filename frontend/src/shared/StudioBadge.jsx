@@ -1,5 +1,5 @@
 // =========================
-// LABEL STUDIO: "Managed by / Powered by AntiasTech Studio"
+// LABEL STUDIO: "Managed by / Powered by AntiasTech"
 // - bFull: logo lengkap (lambang + nama dua warna + STUDIO), untuk halaman Login
 // - default: lambang kecil + tulisan, untuk kaki menu
 // =========================
@@ -13,7 +13,7 @@ export default function StudioBadge({ bFull = false, bMarkOnly = false, classNam
     return (
       <div className={className}>
         <p className="mb-1.5 text-[11px] tracking-wide text-slate-400">{servicePrefix()}</p>
-        {/* SVG langsung di halaman: tulisan "Antias" & "STUDIO" ikut warna teks (terang di latar gelap) */}
+        {/* SVG langsung di halaman: tulisan "Antias" ikut warna teks (terang di latar gelap) */}
         <span className="block h-9 text-white [&>svg]:h-full [&>svg]:w-auto" role="img" aria-label={t('antiastechStudio')} dangerouslySetInnerHTML={{ __html: sLogo }} />
       </div>
     )

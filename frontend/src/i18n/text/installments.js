@@ -115,6 +115,7 @@ export default {
   sortRemainDesc: ['Remaining ↓', 'Sisa ↓'],
   stillToPayShown: ['Still to pay (shown)', 'Masih harus dibayar (yang tampil)'],
   theAmountBorrowedOrTheItem: ['The amount borrowed or the item price (not the monthly installment). Fill it in to see the interest you pay.', 'Jumlah pinjaman atau harga barang (bukan cicilan bulanan). Isi supaya kamu tahu bunga yang dibayar.'],
+  toConfirm: ['To confirm', 'Perlu dikonfirmasi'],
   toPayInPartsKeepThe: ['To pay in parts, keep the bill amount here and enter a smaller amount when you Pay.', 'Kalau mau bayar bertahap, biarkan nominal tagihan di sini, lalu isi nominal yang lebih kecil saat Bayar.'],
   totalAlreadyPaidOptional: ['Total already paid (optional)', 'Total sudah dibayar (opsional)'],
   totalInstallmentDebt: ['Total installment debt', 'Total utang cicilan'],
