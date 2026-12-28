@@ -128,7 +128,11 @@ def list_templates() -> list[dict]:
 
 
 def _event(pGoal: dict) -> date:
-    return wib_date(pGoal["VEVENTDT"]) if pGoal.get("VEVENTDT") else today_wib() + timedelta(days=365)
+    """Hari-H goal disimpan sebagai teks ISO (YYYY-MM-DD); belum diisi -> 12 bulan dari hari ini."""
+    v = pGoal.get("VEVENTDT")
+    if not v:
+        return today_wib() + timedelta(days=365)
+    return date.fromisoformat(v[:10]) if isinstance(v, str) else wib_date(v)
 
 
 def build(pCode: str, pGoal: dict) -> tuple[bytes, str]:
