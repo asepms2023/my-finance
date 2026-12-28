@@ -13,15 +13,15 @@ export default function AgendaTable({ vList, aItems: aIn, onOpen, onToggle, sTbl
   const sTH = 'px-2 py-2 text-left font-semibold whitespace-nowrap'
   const aCols = useMemo(
     () => [
-      { sKey: 'title', sLabel: t('agTitle'), sKind: 'text', get: (a) => a.Title || '' },
+      { sKey: 'title', sLabel: t('agTitle'), sKind: 'list', get: (a) => a.Title || '', fmt: (x) => x || '–' },
       { sKey: 'target', sLabel: t('agTarget'), sKind: 'list', sSort: 'date', get: (a) => a.Target || '', fmt: (x) => (x ? fmtDate(x) : '–') },
       { sKey: 'start', sLabel: t('agStart'), sKind: null, sSort: 'date', get: (a) => a.Start || null },
       { sKey: 'h', sLabel: 'H-', sKind: null, bNum: true, get: (a) => (a.HMinus == null ? null : Number(a.HMinus)) },
       { sKey: 'pic', sLabel: t('agPic'), sKind: 'list', get: (a) => (a.Pic === 'BOTH' ? t('agBoth') : a.PicName || ''), fmt: (x) => x || '–' },
       { sKey: 'state', sLabel: t('status'), sKind: 'list', get: (a) => stateOf(a), fmt: (x) => t(vSTATE[x]?.[1] || 'agOpen') },
-      { sKey: 'item', sLabel: t('agItem'), sKind: 'text', get: (a) => a.ItemPath || '' },
+      { sKey: 'item', sLabel: t('agItem'), sKind: 'list', get: (a) => a.ItemPath || '', fmt: (x) => x || '–' },
       { sKey: 'moved', sLabel: t('agMoved'), sKind: null, bNum: true, get: (a) => (a.Moves ? Number(a.Moves) : null) },
-      { sKey: 'note', sLabel: t('note'), sKind: 'text', get: (a) => (a.Kind === 'PAY' ? subBits(a).join(' · ') : a.Note || '') },
+      { sKey: 'note', sLabel: t('note'), sKind: 'list', get: (a) => (a.Kind === 'PAY' ? subBits(a).join(' · ') : a.Note || ''), fmt: (x) => x || '–' },
     ],
     [],
   )

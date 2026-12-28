@@ -35,7 +35,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
       { sKey: 'sPos', sLabel: t('kindPos'), sKind: 'list', get: (r) => r.sPos || '' },
       { sKey: 'sGroup', sLabel: t('kindGroup'), sKind: 'list', get: (r) => r.sGroup || '', fmt: (x) => x || '–' },
       { sKey: 'sJenis', sLabel: t('colJenis'), sKind: 'list', get: (r) => r.sJenis || '', fmt: (x) => x || '–' },
-      { sKey: 'sItem', sLabel: bPhone ? t('colItemGroup') : t('kindItem'), sKind: 'text', get: (r) => [r.sItem, bPhone ? r.sGroup : ''].filter(Boolean).join(' ') },
+      { sKey: 'sItem', sLabel: bPhone ? t('colItemGroup') : t('kindItem'), sKind: 'list', get: (r) => (r.bUnalloc ? '' : r.sItem || ''), fmt: (x) => x || '–' },
       { sKey: 'sWho', sLabel: t('colWho'), sKind: 'list', get: (r) => r.sWho || '', fmt: (x) => x || '–' },
       { sKey: 'Budget', sLabel: t('itemBudget'), sKind: 'num', bRight: true, get: n('Budget') },
       { sKey: 'Estimate', sLabel: t('itemEstimate'), sKind: 'num', bRight: true, get: n('Estimate') },

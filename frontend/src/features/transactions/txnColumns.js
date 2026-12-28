@@ -2,7 +2,7 @@
 // KOLOM TABEL "MY TRANSACTIONS" + FILTER ALA EXCEL
 // Tiap kolom punya jenis filter:
 //   list : centang nilai (seperti AutoFilter Excel); daftar nilai mengikuti filter kolom lain
-//   text : "contains" (Note)
+//   (Note juga daftar centang yang bisa dicari, sama seperti kolom lain)
 //   num  : rentang min–max (In / Out); baris tanpa nilai di kolom itu ikut tersaring
 // Satu kolom bisa diurutkan (A→Z / Z→A). Tanpa urutan = urutan asli (tanggal terbaru dulu).
 // Mesin sort/filter & judul kolom dipakai bersama semua tabel: shared/table/.
@@ -20,7 +20,7 @@ export const aCOLUMNS = lazy(() => ([
   { sKey: 'cat', sLabel: t('category'), sKind: 'list', get: (v) => v.Category || '-' },
   { sKey: 'src', sLabel: t('source'), sKind: 'list', get: (v) => sourceLabel(v.Source) },
   { sKey: 'wallet', sLabel: t('wallet'), sKind: 'list', get: walletLabel },
-  { sKey: 'note', sLabel: t('note'), sKind: 'text', get: (v) => v.Note || '' },
+  { sKey: 'note', sLabel: t('note'), sKind: 'list', get: (v) => v.Note || '', fmt: (x) => x || '–' },
   { sKey: 'in', sLabel: t('in'), sKind: 'num', bRight: true, get: (v) => (bIn(v) ? nAmt(v) : null) },
   { sKey: 'out', sLabel: t('out'), sKind: 'num', bRight: true, get: (v) => (bIn(v) ? null : nAmt(v)) },
 ]))
