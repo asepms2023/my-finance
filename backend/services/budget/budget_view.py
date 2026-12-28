@@ -12,6 +12,7 @@ from services.budget.plan_metrics import go_live_code
 from services.goal.goal_service import min_save_this_period
 from services.period import period_service as prd
 from services.transaction.txn_common import TxnError, partner_of
+from core.par import run_all
 
 
 def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
@@ -30,12 +31,23 @@ def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
     sCode = pCode or sCur
     if sCode not in aCodes:
         raise TxnError(404, f"Period {sCode} is not available here")
-    vPeriods = {v["VPERIODCD"]: v for v in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$in": aCodes}})}
-
-    vCap = bs.expense_cap(pDb, vOwner["IUSERID"], sCode)
+    iOwner = vOwner["IUSERID"]
+    # bacaan yang saling lepas dijalankan bersamaan (core/par.py); hasil sama dengan cara berurutan
+    vR = run_all(pDb, {
+        "periods": lambda: {v["VPERIODCD"]: v for v in pDb[prd.sCOL_PERIODS].find({"VPERIODCD": {"$in": aCodes}})},
+        "cap": lambda: bs.expense_cap(pDb, iOwner, sCode),
+        "min": lambda: min_save_this_period(pDb, iOwner, sCur).quantize(Decimal(1), ROUND_CEILING),
+        "lumpy": lambda: lumpy_due(pDb, iOwner, sCode),
+        "cfg": lambda: prd.get_global_config(pDb),
+    })
+    vPeriods, vCap, dMinSave = vR["periods"], vR["cap"], vR["min"]
     vShort = bs.income_short(vCap)
     vPlan = vCap.pop("Plan")
-    dMinSave = min_save_this_period(pDb, vOwner["IUSERID"], sCur).quantize(Decimal(1), ROUND_CEILING)
+    vR2 = run_all(pDb, {
+        "an": lambda: bs.savings_options(pDb, iOwner, sCode, dMinSave),
+        "hint": lambda: _setoran_hint(pDb, iOwner, sCode, sCur, vPlan),
+        "cats": lambda: bs.category_rows(pDb, iOwner, sCode, vPlan["Budgets"]),
+    })
     vP = vPeriods[sCode]
     return {
         "Owner": "me" if bMine else "partner",
@@ -50,17 +62,17 @@ def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
                      "End": wib_date(vPeriods[c]["DEND"]).isoformat()} for c in sorted(aCodes) if c in vPeriods],
         "CanEdit": bMine and sCode in aEditable,
         "IncomeShort": vShort,
-        "PenaltyOn": prd.get_global_config(pDb).get("BPENALTY") == "Y",
+        "PenaltyOn": vR["cfg"].get("BPENALTY") == "Y",
         "Plan": {"Saved": vPlan["Saved"], "ExpectedIncome": out(vPlan["ExpectedIncome"]),
                  "IncomeFrom": vPlan["IncomeFrom"], "PlannedPartner": out(vPlan["PlannedPartner"]),
                  "SavingsTarget": out(vPlan["SaveTarget"]) if vPlan["SaveTarget"] is not None else None,
                  "SaveOption": vPlan["SaveOption"], "CopiedFrom": vPlan.get("CopiedFrom")},
         "Cap": {k: out(v) if not isinstance(v, int) else v for k, v in vCap.items()},
-        "Analyzer": bs.savings_options(pDb, vOwner["IUSERID"], sCode, dMinSave),
-        "SetoranHint": _setoran_hint(pDb, vOwner["IUSERID"], sCode, sCur, vPlan),
-        "Categories": bs.category_rows(pDb, vOwner["IUSERID"], sCode, vPlan["Budgets"]),
+        "Analyzer": vR2["an"],
+        "SetoranHint": vR2["hint"],
+        "Categories": vR2["cats"],
         # tagihan berulang tiap N bulan yang jatuh tempo periode ini (dibayar penuh dari batas belanja periode ini)
-        "LumpyDue": [dict(d, Amount=out(d["Amount"])) for d in lumpy_due(pDb, vOwner["IUSERID"], sCode)],
+        "LumpyDue": [dict(d, Amount=out(d["Amount"])) for d in vR["lumpy"]],
     }
 
 

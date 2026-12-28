@@ -26,6 +26,7 @@ from services.split.split_partner import balance_view
 from services.transaction.txn_common import partner_of
 from services.wallet.wallet_asof import totals_on
 from services.wallet.wallet_service import wallet_balances
+from core.par import run_all
 
 nDUE_DAYS = 7
 
@@ -196,35 +197,48 @@ def overview(pDb, pUser: dict) -> dict:
     sCur = prd.current_period(pDb)["VPERIODCD"]
     vPartner = partner_of(pDb, pUser)
 
-    aPeople = [person_totals(pDb, pUser)] + ([person_totals(pDb, vPartner)] if vPartner else [])
-    dTotalKita = sum((p["Total"] for p in aPeople), dZERO)
-    dNetKita = sum((p["Net"] for p in aPeople), dZERO)
     dGoLive = wib_date(vG["DGOLIVE"])
     aUsers = [pUser] + ([vPartner] if vPartner else [])
     aIds = [u["IUSERID"] for u in aUsers]
     dToday = today_wib()
-    vTot = totals_on(pDb, aIds, [dToday - timedelta(days=1), dToday - timedelta(days=7)])
-    vChange = _changes(vTot, aIds, dTotalKita, dGoLive)
-    # Pembanding utama = AKHIR PERIODE LALU (ringkasan Period Closing), bukan tanggal yang sama bulan lalu:
-    # tanggal gajian bergeser-geser, jadi tanggal kalender membandingkan "sesudah gajian" dengan "sebelum gajian".
-    vPrev = _prev_snapshots(pDb, aIds, sCur)
+    # bacaan yang saling lepas dijalankan bersamaan (core/par.py); hasilnya sama dengan cara berurutan
+    vR = run_all(pDb, {
+        "me": lambda: person_totals(pDb, pUser),
+        "partner": lambda: person_totals(pDb, vPartner) if vPartner else None,
+        "tot": lambda: totals_on(pDb, aIds, [dToday - timedelta(days=1), dToday - timedelta(days=7)]),
+        # Pembanding utama = AKHIR PERIODE LALU (ringkasan Period Closing), bukan tanggal yang sama bulan lalu:
+        # tanggal gajian bergeser-geser, jadi tanggal kalender membandingkan "sesudah gajian" dengan "sebelum gajian".
+        "prev": lambda: _prev_snapshots(pDb, aIds, sCur),
+        "mine": lambda: money_now(pDb, pUser),
+        "avg": lambda: average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"],
+        "today": lambda: _today(pDb, pUser, sCur),
+        "recent": lambda: _recent(pDb, pUser["IUSERID"]),
+        "attention": lambda: _attention(pDb, pUser, vPartner, sCur),
+        "surplus": lambda: _surplus(pDb, aUsers, sCur),
+        "efk": lambda: _couple_ef(pDb, pUser, vPartner, sCur) if vPartner else None,
+    })
+    aPeople = [vR["me"]] + ([vR["partner"]] if vPartner else [])
+    dTotalKita = sum((p["Total"] for p in aPeople), dZERO)
+    dNetKita = sum((p["Net"] for p in aPeople), dZERO)
+    vChange = _changes(vR["tot"], aIds, dTotalKita, dGoLive)
+    vPrev = vR["prev"]
     for p, u in zip(aPeople, aUsers):
         p["Change"] = _vs(vPrev, u["IUSERID"], "MTOTAL", p["Total"])
         p["NetChange"] = _vs(vPrev, u["IUSERID"], "MNET", p["Net"])
     vChange["Prev"] = _vs(vPrev, 0, "MTOTAL", dTotalKita)
     vNetChange = _vs(vPrev, 0, "MNET", dNetKita)
-    vMine = money_now(pDb, pUser)
-    dAvgRoutine = average_surplus(pDb, pUser["IUSERID"], sCur)["AvgRoutine"]
+    vMine = vR["mine"]
+    dAvgRoutine = vR["avg"]
     return {
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat(),
         "Me": _name(pUser), "PartnerName": _name(vPartner) if vPartner else None,
-        "Today": _today(pDb, pUser, sCur),
-        "Recent": _recent(pDb, pUser["IUSERID"]),
-        "Attention": _attention(pDb, pUser, vPartner, sCur),
+        "Today": vR["today"],
+        "Recent": vR["recent"],
+        "Attention": vR["attention"],
         "Money": {
             "TotalKita": out(dTotalKita), "NetKita": out(dNetKita), "NetChange": vNetChange,
             "DebtKita": out(sum((p["Debt"] for p in aPeople), dZERO)),
-            "Surplus": _surplus(pDb, aUsers, sCur),
+            "Surplus": vR["surplus"],
             "Change": vChange,
             "People": [{k: out(v) if k not in ("Name", "Change", "NetChange") else v for k, v in p.items()}
                        for p in aPeople],
@@ -232,7 +246,7 @@ def overview(pDb, pUser: dict) -> dict:
         },
         # dana darurat ditampilkan dua-duanya: milik saya & berdua (toggle Me/Kita hanya untuk Analysis)
         "Emergency": emergency_fund(pDb, pUser, dAvgRoutine),
-        "EmergencyKita": _couple_ef(pDb, pUser, vPartner, sCur) if vPartner else None,
+        "EmergencyKita": vR["efk"],
     }
 
 
@@ -243,12 +257,8 @@ def goal_alerts(pDb, pUser: dict) -> list[dict]:
     aG = [g for g in pDb["MYFFAFIN_MSTGOALS"].find({"VSTATUS": "ACTIVE", "$or": [{"VEVENTDT": {"$ne": None}}, {"APLAN.0": {"$exists": True}}]})
           if g["VSCOPE"] == "JOINT" or g["IOWNERID"] == pUser["IUSERID"]]
     vHas = item_budget_totals(pDb, [g["IGOALID"] for g in aG]) if aG else {}
-    aOut = []
-    for g in aG:
-        if g["IGOALID"] not in vHas:
-            continue
-        vW = gp.view(pDb, pUser, g["IGOALID"])["Warning"]
-        if vW:
-            aOut.append({"GoalId": g["IGOALID"], "Goal": g["VGOALNM"], **vW})
+    aWith = [g for g in aG if g["IGOALID"] in vHas]
+    vViews = run_all(pDb, {g["IGOALID"]: (lambda i=g["IGOALID"]: gp.view(pDb, pUser, i)["Warning"]) for g in aWith})
+    aOut = [{"GoalId": g["IGOALID"], "Goal": g["VGOALNM"], **vViews[g["IGOALID"]]} for g in aWith if vViews[g["IGOALID"]]]
     return sorted(aOut, key=lambda x: x["Period"])
 

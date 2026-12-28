@@ -20,6 +20,7 @@ from services.installment.installment_common import debt_typical, outstanding
 from services.budget.plan_metrics import average_surplus
 from services.transaction.txn_common import partner_of
 from services.wallet.wallet_service import reserved_by_wallet, wallet_balances
+from core.reqcache import cached
 
 sCOL_S = "MYFFAFIN_TXNSCHEDS"
 sCOL_P = "MYFFAFIN_TXNPAYMENTS"
@@ -302,4 +303,5 @@ def label_map(pDb, pCodes: list) -> dict:
 
 
 def _label(pDb, pCode: str) -> str:
-    return label_map(pDb, [pCode])[pCode]
+    # dipanggil per baris (proyeksi, rata-rata) -> satu query per kode periode per request saja
+    return cached(("plabel", pCode), lambda: label_map(pDb, [pCode])[pCode])

@@ -12,6 +12,7 @@ from services.recurring.recurring_item import sCOL_I as sCOL_RI
 from services.recurring.recurring_template import sCOL_R
 from services.transaction.txn_common import TxnError, partner_of
 from services.wallet.wallet_service import wallet_balances
+from core.par import run_all
 
 sCOL_W = "MYFFAFIN_MSTWALLETS"
 
@@ -92,7 +93,15 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     iMe = pUser["IUSERID"]
     from services.goal.goal_cycle import roll_repeating  # noqa: PLC0415
     roll_repeating(pDb)
-    aUsers = list(pDb["MYFFAFIN_MSTUSERS"].find({}, {"IUSERID": 1, "VDISPNAME": 1, "VUSERNAME": 1, "BACTIVE": 1}))
+    # bacaan awal yang saling lepas dijalankan bersamaan (core/par.py)
+    vR0 = run_all(pDb, {
+        "users": lambda: list(pDb["MYFFAFIN_MSTUSERS"].find({}, {"IUSERID": 1, "VDISPNAME": 1, "VUSERNAME": 1, "BACTIVE": 1})),
+        "cur": lambda: prd.current_period(pDb)["VPERIODCD"],
+        "wall": lambda: list(pDb[sCOL_W].find()),
+        "x": lambda: list(pDb[sCOL_X].find({"VSTATUS": "ACTIVE"}, {"IGOALID": 1, "IUSERID": 1, "IHOLDWLT": 1, "VDIRECTION": 1,
+                                                                  "MAMOUNT": 1, "VPERIODCD": 1, "BHISTORIC": 1})),
+    })
+    aUsers = vR0["users"]
     vNames = {v["IUSERID"]: v.get("VDISPNAME") or v["VUSERNAME"] for v in aUsers}
     vPartner = next((v for v in aUsers if v["IUSERID"] != iMe and v.get("BACTIVE") == "Y"), None)
     aUserIds = [iMe] + ([vPartner["IUSERID"]] if vPartner else [])
@@ -101,8 +110,8 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     if not pIncludeClosed:
         vFilter["VSTATUS"] = {"$ne": "CANCELLED"}
     aGoals = list(pDb[sCOL_G].find(vFilter).sort([("VSTATUS", 1), ("DCREATED", 1)]))
-    sCur = prd.current_period(pDb)["VPERIODCD"]
-    aWAll = list(pDb[sCOL_W].find())
+    sCur = vR0["cur"]
+    aWAll = vR0["wall"]
     vWAll = {v["IWALLETID"]: v for v in aWAll}
     aW = [w for w in aWAll if w["IUSERID"] == iMe and w["VSTATUS"] == "ACTIVE" and w["VWALLETTYP"] != "CREDIT"]
     vMyW = {w["IWALLETID"] for w in aW}
@@ -110,8 +119,7 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     vBal = {g["IGOALID"]: dZERO for g in aGoals}
     vHold, vNet, vMine, vRes = {}, {}, {}, {i: dZERO for i in vMyW}
     dSaved = dZERO
-    for x in pDb[sCOL_X].find({"VSTATUS": "ACTIVE"}, {"IGOALID": 1, "IUSERID": 1, "IHOLDWLT": 1, "VDIRECTION": 1,
-                                                       "MAMOUNT": 1, "VPERIODCD": 1, "BHISTORIC": 1}):
+    for x in vR0["x"]:
         iG, iW = x["IGOALID"], x.get("IHOLDWLT")
         dSigned = to_dec(x["MAMOUNT"]) * (1 if x["VDIRECTION"] == "IN" else -1)
         bThis = x.get("VPERIODCD") == sCur and x.get("BHISTORIC") != "Y"
@@ -138,9 +146,20 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
         return aOut
 
     from services.goal.goal_items import item_budget_totals
-    vItemTot = item_budget_totals(pDb, [g["IGOALID"] for g in aGoals])
     from services.goal.goal_progress import direct_of, item_state
-    vSt = item_state(pDb, aGoals, sCur)
+
+    def _outlook():
+        vWB0 = wallet_balances(pDb, aW)
+        return vWB0, cash_outlook(pDb, pUser, sCur, aW, vWB0, vRes)
+    vR1 = run_all(pDb, {
+        "tot": lambda: item_budget_totals(pDb, [g["IGOALID"] for g in aGoals]),
+        "st": lambda: item_state(pDb, aGoals, sCur),
+        "ef": lambda: _ef_suggest(pDb, pUser, vPartner, sCur),
+        "outlook": _outlook,
+        "cats": lambda: list(pDb["MYFFAFIN_MSTCATEGRS"].find({"BACTIVE": "Y", "VCATTYPE": "EXPENSE"}).sort("VCATNM", 1)),
+        "cfg": lambda: prd.get_global_config(pDb),
+    })
+    vItemTot, vSt = vR1["tot"], vR1["st"]
     for g in aGoals:
         if g["IGOALID"] in vItemTot:
             g["_TARGET"] = vItemTot[g["IGOALID"]]
@@ -160,21 +179,21 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     dJoint = sum((vBal[g["IGOALID"]] for g in aGoals if g["VSCOPE"] == "JOINT"), dZERO)
     dEF = sum((vBal[g["IGOALID"]] * share_of(g, iMe) for g in aGoals if g.get("BEMERGENCY") == "Y"), dZERO)
 
-    vWB = wallet_balances(pDb, aW)
-    vG = prd.get_global_config(pDb)
+    vWB, vOutlook = vR1["outlook"]
+    vG = vR1["cfg"]
     return {
         "Goals": aViews,
         "Summary": {"MinSavePerMonth": out(dMinSave), "SavedThisPeriod": out(dSaved), "MyGoals": out(dMyGoals),
                     "JointGoals": out(dJoint), "MyEmergencyFund": out(dEF.quantize(to_dec("0.01")))},
-        "EmergencySuggest": _ef_suggest(pDb, pUser, vPartner, sCur),
+        "EmergencySuggest": vR1["ef"],
         "Period": sCur,
         "PartnerName": vNames.get(vPartner["IUSERID"]) if vPartner else None,
-        "Outlook": cash_outlook(pDb, pUser, sCur, aW, vWB, vRes),
+        "Outlook": vOutlook,
         "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Balance": out(vWB[v["IWALLETID"]]),
                      "Reserved": out(vRes[v["IWALLETID"]]), "Free": out(vWB[v["IWALLETID"]] - vRes[v["IWALLETID"]])}
                     for v in aW],
         "Categories": [{"CategoryId": c["ICATID"], "Name": c["VCATNM"]} for c in
-                       pDb["MYFFAFIN_MSTCATEGRS"].find({"BACTIVE": "Y", "VCATTYPE": "EXPENSE"}).sort("VCATNM", 1)],
+                       vR1["cats"]],
         "SetupDone": vG.get("BSETUPDONE") == "Y", "GoLive": wib_date(vG["DGOLIVE"]).isoformat()
         if vG.get("DGOLIVE") else None,
     }

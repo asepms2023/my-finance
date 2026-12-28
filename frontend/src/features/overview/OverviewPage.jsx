@@ -327,18 +327,19 @@ export default function OverviewPage() {
   const [sError, setError] = useState('')
   const [nVer, setVer] = useState(0)
 
-  // urutan: ringkasan utama dulu, baru peringatan Setoran & pilihan form (tidak berebut server saat baru dibuka)
+  // ringkasan utama, peringatan Setoran & pilihan form dimuat bersamaan (server menghitungnya paralel);
+  // ringkasan tampil begitu datang, peringatan menyusul tanpa saling menunggu
   const load = useCallback(() => {
     fetchFresh(
       '/overview',
       (d) => {
         setData(d)
         setError('')
-        fetchFresh('/overview/goal-alerts', (a) => setAlerts(a.GoalAlerts))
-        apiFetch('/transactions/options').then(setOptions).catch(() => {})
       },
       (e) => setError(e.message),
     )
+    fetchFresh('/overview/goal-alerts', (a) => setAlerts(a.GoalAlerts))
+    apiFetch('/transactions/options').then(setOptions).catch(() => {})
   }, [])
   useEffect(load, [load])
   useReloadOnLang(load)
