@@ -200,17 +200,6 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
                 </option>
               ))}
             </SmartSelect>
-            {vF.type === 'EXPENSE' && vCat && (
-              <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                <InfoTip sTitle={t('catFlagsTitle')} aLines={[t('catFlagsHint'), t('catFixedB2'), t('catEssentialB2')]}>{t('catFlagsOf', { name: vCat.Name })}</InfoTip>
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={flagOf('fixed')} onChange={() => toggleFlag('fixed')} /> {t('catFixedT')}
-                </label>
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={flagOf('essential')} onChange={() => toggleFlag('essential')} /> {t('catEssentialT')}
-                </label>
-              </span>
-            )}
           </label>
           <label className="block">
             <span className="text-sm font-medium text-body">{t('wallet')}</span>
@@ -224,6 +213,17 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           </label>
         </div>
       )}
+        {vF.type === 'EXPENSE' && vCat && (
+          <div className="-mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            <InfoTip sTitle={t('catFlagsTitle')} aLines={[t('catFlagsHint'), t('catFixedB2'), t('catEssentialB2')]}>{t('catFlagsOf', { name: vCat.Name })}</InfoTip>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={flagOf('fixed')} onChange={() => toggleFlag('fixed')} /> {t('catFixedT')}
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={flagOf('essential')} onChange={() => toggleFlag('essential')} /> {t('catEssentialT')}
+            </label>
+          </div>
+        )}
 
       <div className="grid items-end gap-3 sm:grid-cols-3">
         <FormField sLabel={t('repeatEveryMonths')} type="number" min={1} max={12} value={vF.everyMonths} onChange={set('everyMonths')} />
