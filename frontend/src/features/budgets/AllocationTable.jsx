@@ -64,7 +64,7 @@ export default function AllocationTable({ vData }) {
       <div className="thead-acc grid grid-cols-3 gap-x-2 rounded-lg px-2 py-1.5 text-right text-xs sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:gap-x-3">
         <span className="hidden sm:block" />
         <span>{t('plan')}</span>
-        <span>{t('done')}</span>
+        <span>{t('allocSoFar')}</span>
         <span>{t('left')}</span>
         <span className="hidden sm:block" />
       </div>

@@ -186,6 +186,7 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
         <p>{sType === 'INCOME' ? t('catOneOfTwo') : t('catBothOk')}</p>
         <p>{t('catAutoSave')}</p>
         <p>{t('catDeleteRule')}</p>
+        <p>{t('catRenameHint')}</p>
       </Note>
       {confirmNode}
     </Wrap>

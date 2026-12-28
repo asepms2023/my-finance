@@ -65,6 +65,7 @@ export default {
   capLumpyNote: ['In the month a bill every few months is due (e.g. dues Rp 1.200.000 every 6 months), the whole amount is paid from that month\'s spending limit, so what\'s left runs out faster. To spread it, use a repeating goal instead.', 'Di bulan jatuh tempo tagihan tiap beberapa bulan (misalnya iuran Rp 1.200.000 tiap 6 bulan), nominal penuhnya dibayar dari batas belanja bulan itu, jadi sisanya lebih cepat habis. Supaya terasa rata, pakai goal berulang.'],
   catEssentialT: ['Essential', 'Kebutuhan pokok'],
   catFixedT: ['Fixed', 'Tetap'],
+  catRenameHint: ['Default categories have English names. You can rename them (e.g. Food & Dining → Makan & Minum), except system categories. Their marks stay the same.', 'Kategori bawaan berbahasa Inggris. Kamu bisa ganti namanya (misalnya Food & Dining → Makan & Minum), kecuali kategori sistem. Tandanya tetap sama.'],
   category: ['Category', 'Kategori'],
   change: ['Change', 'Ubah'],
   changePassword: ['Change password', 'Ganti password'],

@@ -131,7 +131,12 @@ def rename(pDb, pUser: dict, pId: int, pName) -> None:
     if sName == vC["VCATNM"]:
         return
     _assert_unique(pDb, sName, vC["VCATTYPE"], pId)
-    pDb[sCOL].update_one({"ICATID": pId}, {"$set": {"VCATNM": sName, "DUPDATED": now_utc()}})
+    vSet = {"VCATNM": sName, "DUPDATED": now_utc()}
+    # tanda Kebutuhan pokok bawaan ditentukan dari nama (aESSENTIAL_DEFAULT): simpan dulu nilainya supaya
+    # mengganti nama (mis. "Food & Dining" -> "Makan") tidak diam-diam menghapusnya dari dana darurat
+    if vC.get("VCATTYPE") == "EXPENSE" and vC.get("BESSENTL") not in ("Y", "N"):
+        vSet["BESSENTL"] = "Y" if is_essential(vC) else "N"
+    pDb[sCOL].update_one({"ICATID": pId}, {"$set": vSet})
     write_audit(pDb, pUser["IUSERID"], "CATEGORY_RENAMED", "CATEGORY", pId, {"From": vC["VCATNM"], "To": sName})
 
 

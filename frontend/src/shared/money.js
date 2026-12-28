@@ -1,7 +1,8 @@
 // =========================
 // FORMAT RUPIAH (tampilan saja; perhitungan tetap di backend dengan Decimal)
 // =========================
-const vFmt = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
+// Rupiah ditampilkan tanpa sen (mis. kebutuhan setor 6.045.081,25 -> 6.045.081); hitungan tetap presisi di backend
+const vFmt = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
 export function formatRp(nValue, { bSign = false } = {}) {
   if (nValue === null || nValue === undefined || nValue === '') return '-'

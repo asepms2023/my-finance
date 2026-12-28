@@ -13,6 +13,7 @@ export default {
   adjustRowNote: ['Makes the Budget column add up: Income + Partner − Installments − Savings + Adjustment = Everyday spending. Hover a number to see its parts: income above plan, partner transfer, overspending from last period, and leftover from last period.', 'Supaya kolom Anggaran bisa dijumlah: Pemasukan + Pasangan − Cicilan − Tabungan + Penyesuaian = Belanja sehari-hari. Arahkan kursor ke angkanya untuk lihat rinciannya: pemasukan di atas rencana, transfer pasangan, kelebihan belanja periode lalu, dan sisa batas belanja periode lalu.'],
   aggressive: ['Aggressive', 'Agresif'],
   allV1FromFromlabelHasAlready: ['all {v1} from {fromLabel} has already been moved', 'semua {v1} dari {fromLabel} sudah dipindahkan'],
+  allocSoFar: ['So far', 'Sudah'],
   alsoSpentDirectlyFromSavings: ['Also spent directly from savings:', 'Juga dipakai langsung dari tabungan:'],
   amountForName: ['Amount for {name}', 'Nominal untuk {name}'],
   aroundWord: ['around', 'sekitar'],

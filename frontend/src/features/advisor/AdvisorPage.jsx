@@ -243,6 +243,13 @@ export default function AdvisorPage() {
             />
             <Card sLabel={t('bestIn6Periods')} nValue={vData.Best?.SafeLimit} sSub={vData.Best?.Label} sCls="text-link" />
           </div>
+          {Number(vData.SafeLimitNow) <= 0 && (
+            <p className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">
+              {Number(vData.AvgSurplus) - Number(vData.Reserve) <= 0
+                ? t(vData.ReserveFrom === 'goals' ? 'advZeroGoals' : 'advZeroSave', { left: formatRp(vData.AvgSurplus), save: formatRp(vData.Reserve) })
+                : t('advZeroDebt', { debt: formatRp(vData.DebtNow), max: formatRp(vData.Ceiling) })}
+            </p>
+          )}
         </>
       )}
 

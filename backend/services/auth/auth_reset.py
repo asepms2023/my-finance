@@ -77,7 +77,10 @@ def request_otp(vDb, sEmail: str) -> None:
     try:
         send_mail(sEmail, "myfinaa · Kode reset password / Password reset code", sText, sHtml)
     except MailError as vError:
-        raise AuthError(503, "Email service is unavailable. Please try again later.") from vError
+        # Respons tetap sama dengan email yang tidak terdaftar, supaya orang lain tidak bisa menebak email mana
+        # yang punya akun. Kegagalan dicatat di log aktivitas (OTP_EMAIL_FAILED) untuk ditelusuri pemilik.
+        write_audit(vDb, vUser["IUSERID"], "OTP_EMAIL_FAILED", "USER", vUser["IUSERID"], {"Error": str(vError)[:120]})
+        return
     write_audit(vDb, vUser["IUSERID"], "OTP_SENT", "USER", vUser["IUSERID"], {"Email": sEmail})
 
 
