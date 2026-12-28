@@ -14,6 +14,7 @@ import GoalForm from './GoalForm.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { fetchFresh, peek } from '../../shared/swr.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (
@@ -35,6 +36,7 @@ export default function GoalsPage() {
     fetchFresh(`/goals?includeClosed=${bClosed}`, setData, (e) => setError(e.message))
   }, [bClosed])
   useEffect(load, [load])
+  useReloadOnLang(load)
   useFocusTarget(Boolean(vData))
   const [vParams] = useSearchParams()
   const sFocus = vParams.get('focus')

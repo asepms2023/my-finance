@@ -102,7 +102,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
       <span className="font-medium text-ink">{r.sItem || '—'}</span>
     )
     const aLinks = !r.bUnalloc && v.Links.length > 0 && (
-      <a href={v.Links[0]} target="_blank" rel="noopener noreferrer nofollow" className="ml-1 text-[11px] text-link" onClick={(e) => e.stopPropagation()}>
+      <a href={v.Links[0]} target="_blank" rel="noopener noreferrer nofollow" title={t('linkN', { n: '' }).trim()} className="ml-1 text-[11px] text-link" onClick={(e) => e.stopPropagation()}>
         ↗{v.Links.length > 1 ? v.Links.length : ''}
       </a>
     )

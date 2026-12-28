@@ -14,6 +14,7 @@ import WalletForm from './WalletForm.jsx'
 import { vEMPTY, vTYPE } from './walletTypes.js'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 function SummaryCard({ sTitle, vSummary }) {
   return (
@@ -106,6 +107,7 @@ export default function WalletsPage() {
   }, [bArchived])
 
   useEffect(load, [load])
+  useReloadOnLang(load)
 
   async function changeStatus(vW, sAction) {
     try {

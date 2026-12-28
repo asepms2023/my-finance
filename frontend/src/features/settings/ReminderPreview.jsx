@@ -5,6 +5,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { fmtDate } from '../../shared/dates.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 const vKIND = lazy(() => ({
   BILL: t('bill2'), CARD: t('creditCard'), RECUR: t('recurring'), CLOSE: t('periodClosing'), TERM: t('notifKindTerm'),
@@ -16,6 +17,7 @@ export default function ReminderPreview({ nVersion }) {
   const toast = useToast()
   const [vData, setData] = useState(null)
   const [bBusy, setBusy] = useState(false)
+  useReloadOnLang(() => apiFetch('/notify/preview').then(setData).catch(() => {}))
   useEffect(() => {
     apiFetch('/notify/preview').then(setData).catch(() => setData(null))
   }, [nVersion])

@@ -13,6 +13,7 @@ import ClosingDetail from './ClosingDetail.jsx'
 import ShiftForm from './ShiftForm.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
+import { useReloadOnLang } from '../../shared/events.js'
 
 const vBADGE = {
   OPEN: 'bg-success-soft text-success',
@@ -39,6 +40,7 @@ export default function ClosingPage() {
     apiFetch('/periods').then(setPeriods).catch(() => {})
   }, [sSel])
   useEffect(load, [load])
+  useReloadOnLang(load)
 
   if (sError) return <Notice>{sError}</Notice>
   if (!vData) return <p className="text-sm text-muted">{t('loadingPeriods')}</p>

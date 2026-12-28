@@ -19,6 +19,7 @@ import ContractForm from './ContractForm.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
   return (
@@ -57,6 +58,7 @@ export default function InstallmentsPage() {
   }, [sOwner, sPeriod, bClosed])
 
   useEffect(load, [load])
+  useReloadOnLang(load)
   useFocusTarget(Boolean(vBills && vContracts && vOptions))
 
   if (sError) return <Notice>{sError}</Notice>

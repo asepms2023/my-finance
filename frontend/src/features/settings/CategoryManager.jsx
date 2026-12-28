@@ -27,28 +27,31 @@ const vCOLS = {
 const sFIELD = { fixed: 'Fixed', essential: 'Essential', regular: 'Regular', refund: 'Refund' }
 
 export default function CategoryManager() {
+  // tampil langsung di bagian Settings (sama seperti bagian lain), bukan lewat jendela terpisah
   const [vData, setData] = useState(null)
-  const [bOpen, setOpen] = useState(false)
   useEffect(() => {
     apiFetch('/categories').then(setData).catch(() => setData({ Expense: [], Income: [] }))
   }, [])
+  if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
   return (
-    <section className="card flex flex-wrap items-center gap-3 px-5 py-4">
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold text-heading">{t('categories')}</p>
-        <p className="text-xs text-muted">
-          {vData ? t('catCount', { exp: vData.Expense.length, inc: vData.Income.length }) : t('loading')}
-        </p>
-      </div>
-      <button type="button" className="btn" onClick={() => setOpen(true)} disabled={!vData}>
-        {t('manageCategories')}
-      </button>
-      {bOpen && vData && <ManageSheet vData={vData} setData={setData} onClose={() => setOpen(false)} />}
-    </section>
+    <div className="space-y-2">
+      <p className="text-xs text-muted">{t('catCount', { exp: vData.Expense.length, inc: vData.Income.length })}</p>
+      <ManageSheet vData={vData} setData={setData} bInline />
+    </div>
   )
 }
 
-function ManageSheet({ vData, setData, onClose }) {
+// isi kelola kategori: langsung di halaman (Settings) atau dalam jendela
+function Wrap({ bInline, onClose, children }) {
+  if (bInline) return <div className="space-y-3">{children}</div>
+  return (
+    <Sheet sTitle={t('manageCategories')} onClose={onClose} sWidth="sm:max-w-3xl">
+      {children}
+    </Sheet>
+  )
+}
+
+function ManageSheet({ vData, setData, onClose, bInline = false }) {
   const toast = useToast()
   const [sType, setType] = useState('EXPENSE')
   const [sName, setName] = useState('')
@@ -78,7 +81,7 @@ function ManageSheet({ vData, setData, onClose }) {
   const blocked = (r, k) => (k === 'regular' && r.Refund) || (k === 'refund' && r.Regular)
 
   return (
-    <Sheet sTitle={t('manageCategories')} onClose={onClose} sWidth="sm:max-w-3xl">
+    <Wrap bInline={bInline} onClose={onClose}>
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
           aOptions={[
@@ -129,7 +132,7 @@ function ManageSheet({ vData, setData, onClose }) {
         <p>{sType === 'INCOME' ? t('catOneOfTwo') : t('catBothOk')}</p>
         <p>{t('catAutoSave')}</p>
       </div>
-    </Sheet>
+    </Wrap>
   )
 }
 

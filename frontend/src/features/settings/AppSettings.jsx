@@ -13,8 +13,7 @@ import ArchiveCard from './ArchiveCard.jsx'
 import InitialSetup from './InitialSetup.jsx'
 import ReminderPreview from './ReminderPreview.jsx'
 import NotifSettings from './NotifSettings.jsx'
-import { Collapsible } from '../../shared/Collapsible.jsx'
-import { useSearchParams } from 'react-router-dom'
+import { Section } from './SettingsHub.jsx'
 import { sLOCALE, t } from '../../i18n/index.js'
 
 
@@ -231,15 +230,10 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
   )
 }
 
-export default function AppSettings({ Section }) {
+export default function AppSettings() {
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [nVersion, setVersion] = useState(0)
-  const [vParams] = useSearchParams()
-  const bNotifOpen = vParams.get('open') === 'notif'
-  useEffect(() => {
-    if (bNotifOpen) setTimeout(() => document.getElementById('notif')?.scrollIntoView({ block: 'start' }), 150)
-  }, [bNotifOpen])
 
   useEffect(() => {
     apiFetch('/settings').then(setData).catch((vErr) => setError(vErr.message))
@@ -258,7 +252,7 @@ export default function AppSettings({ Section }) {
     <>
       {/* Initial Setup hanya tampil sebelum selesai; sesudahnya tinggal "Pre-go-live summary" di bagian bawah */}
       {vData && !vData.Global.SetupDone && (
-        <Section sTitle={t('initialSetup')}>
+        <Section sKey="setup" sIcon="flag" nOrder={1} sTitle={t('initialSetup')} sDesc={t('setDescSetup')}>
           <InitialSetup
             nVersion={nVersion}
             GoLiveForm={
@@ -267,33 +261,33 @@ export default function AppSettings({ Section }) {
           />
         </Section>
       )}
-      <Section sTitle={t('myPreferences')}>
+      <Section sKey="prefs" sIcon="sliders" nOrder={50} sTitle={t('myPreferences')} sDesc={t('setDescPrefs')}>
         {vData ? <MeForm key={`m${nVersion}`} vMe={vData.Me} onSaved={onSaved} /> : vWait}
       </Section>
-      <div id="notif" className="scroll-mt-4">
-        <Collapsible sTitle={t('notifications')} sKey="settings-notif" bForceOpen={bNotifOpen}>
-          <NotifSettings />
-        </Collapsible>
-      </div>
-      <Section sTitle={t('sharedSettingsBothOfYou')}>
+      <Section sKey="notif" sIcon="bell" nOrder={40} sTitle={t('notifications')} sDesc={t('setDescNotif')}>
+        <NotifSettings />
+      </Section>
+      <Section sKey="shared" sIcon="users" nOrder={60} sTitle={t('sharedSettingsBothOfYou')} sDesc={t('setDescShared')}>
         {vData ? <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} /> : vWait}
       </Section>
-      <CategoryManager />
-      <Section sTitle={t('emailRemindersToday')}>
+      <Section sKey="categories" sIcon="tag" nOrder={70} sTitle={t('categories')} sDesc={t('setDescCategories')}>
+        <CategoryManager />
+      </Section>
+      <Section sKey="email" sIcon="mail" nOrder={45} sTitle={t('emailRemindersToday')} sDesc={t('setDescEmail')}>
         <ReminderPreview nVersion={nVersion} />
       </Section>
-      <Section sTitle={t('exportToExcel')}>
+      <Section sKey="export" sIcon="download" nOrder={90} sTitle={t('exportToExcel')} sDesc={t('setDescExport')}>
         <ExportExcel />
       </Section>
       {vData?.Global.SetupDone && (
-        <Section sTitle={t('preGoLiveSummary')}>
+        <Section sKey="history" sIcon="calendar" nOrder={100} sTitle={t('preGoLiveSummary')} sDesc={t('setDescHistory')}>
           <InitialSetup nVersion={nVersion} GoLiveForm={null} bSummaryOnly bUseHistory={vData.Global.UseHistory} />
         </Section>
       )}
-      <Section sTitle={t('storage')}>
+      <Section sKey="storage" sIcon="database" nOrder={120} sTitle={t('storage')} sDesc={t('setDescStorage')}>
         <StorageCard />
       </Section>
-      <Section sTitle={t('freeUpSpaceArchiveOldData')}>
+      <Section sKey="archive" sIcon="archive" nOrder={130} sTitle={t('freeUpSpaceArchiveOldData')} sDesc={t('setDescArchive')}>
         <ArchiveCard />
       </Section>
     </>

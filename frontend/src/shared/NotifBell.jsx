@@ -100,7 +100,7 @@ function NotifList({ vData, onOpen, onAll, bBusy }) {
 
 function SettingsLink({ onGo }) {
   return (
-    <Link to="/settings?open=notif" onClick={onGo} className="icon-btn" title={t('notifSettings')} aria-label={t('notifSettings')}>
+    <Link to="/settings?s=notif" onClick={onGo} className="icon-btn" title={t('notifSettings')} aria-label={t('notifSettings')}>
       <Icon sName="settings" />
     </Link>
   )

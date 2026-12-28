@@ -3,7 +3,7 @@
 // - Laptop: menu kiri (bisa disembunyikan, diingat browser) + bar atas
 // - HP: bar atas ringkas + menu bawah (Overview, Transactions, ⊕, Budgets, More); More = menu geser lengkap
 // =========================
-import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
 import { useAuth } from './AuthContext.jsx'
@@ -18,7 +18,7 @@ import { aMENU, aMENU_GROUPS } from './menu.js'
 import StudioBadge from './StudioBadge.jsx'
 import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
-import { t, useLang } from '../i18n/index.js'
+import { t } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
 
@@ -209,7 +209,6 @@ function BottomNav({ onAdd, onMore }) {
 
 export default function AppLayout() {
   const { vUser, logout } = useAuth()
-  const sLang = useLang()
   const vLocation = useLocation()
   const [bMenuOpen, setMenuOpen] = useState(false)
   const [bSlimPref, setSlimPref] = useState(() => readJson(sKEY, false) === true)
@@ -283,10 +282,7 @@ export default function AppLayout() {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
-          {/* ganti bahasa = halaman dimuat ulang, supaya data dari server (nama, keterangan) ikut bahasa baru */}
-          <Fragment key={sLang}>
-            <Outlet />
-          </Fragment>
+          <Outlet />
           <p className="mt-8 text-center text-[11px] text-faint lg:hidden">
             <StudioBadge />
           </p>

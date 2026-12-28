@@ -1,5 +1,5 @@
 // Satu kontrak: ringkasan, bunga (Formula G), jadwal lengkap, aksi
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { Chevron, PagedList } from '../../shared/Collapsible.jsx'
 import { fmtDate, todayWib } from '../../shared/dates.js'
@@ -13,6 +13,7 @@ import ContractForm from './ContractForm.jsx'
 import { lazy, t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 import { useSticky } from '../../shared/sticky.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 export const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
@@ -74,6 +75,12 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
     onChanged()
     if (bOpen) loadDetail()
   }
+  // jadwal yang sudah terbuka (diingat dari kunjungan lalu) langsung dimuat; ikut dimuat ulang saat ganti bahasa
+  useEffect(() => {
+    if (bOpen && !vDetail) loadDetail()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bOpen])
+  useReloadOnLang(() => bOpen && loadDetail())
 
   if (sMode === 'edit') {
     return (

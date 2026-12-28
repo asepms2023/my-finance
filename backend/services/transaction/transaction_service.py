@@ -139,6 +139,9 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn=None) -> dict:
         vDb[sCOL].insert_one(aDocs[0])
     else:
         (fnTxn or (lambda f: f(None)))(lambda pSession: vDb[sCOL].insert_many(aDocs, session=pSession))
+    write_audit(vDb, vUser["IUSERID"], f"TRANS_CREATED_{vFields['VTRANSTYPE']}", "TRANS", aDocs[0]["ITRANSID"],
+                {"Amount": str(to_dec(vFields["MAMOUNT"])), "Category": vCat.get("VCATNM") if vCat else None,
+                 "Wallets": [w["VWALLETNM"] for w, _ in aSrc], "Date": str(vFields.get("DTRANSDT"))[:10]})
     aWarn = [x for w, _ in aSrc for x in _warnings(vDb, w)]
     return {"TransId": aDocs[0]["ITRANSID"], "TransIds": [d["ITRANSID"] for d in aDocs], "Warnings": aWarn}
 

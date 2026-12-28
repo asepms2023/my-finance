@@ -9,7 +9,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { fetchFresh, peek } from '../../shared/swr.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { fmtDate } from '../../shared/dates.js'
-import { sDATA_CHANGED } from '../../shared/events.js'
+import { sDATA_CHANGED, useReloadOnLang } from '../../shared/events.js'
 import Icon from '../../shared/Icon.jsx'
 import TransactionForm from '../transactions/TransactionForm.jsx'
 import { rp } from './chartFormat.js'
@@ -274,6 +274,7 @@ export default function OverviewPage() {
     )
   }, [])
   useEffect(load, [load])
+  useReloadOnLang(load)
   // data berubah dari tombol ⊕ (HP) -> muat ulang
   useEffect(() => {
     const fn = () => (load(), setVer((n) => n + 1))

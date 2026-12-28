@@ -13,6 +13,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { fmtDate } from '../../shared/dates.js'
 import { sLOCALE, t } from '../../i18n/index.js'
 import PinPad from '../auth/PinPad.jsx'
+import { useReloadOnLang } from '../../shared/events.js'
 
 function lastUsed(sIso) {
   if (!sIso) return '-'
@@ -38,6 +39,7 @@ export default function SecurityCard() {
     apiFetch('/auth/security').then(setData).catch((e) => setError(e.message))
   }, [])
   useEffect(load, [load])
+  useReloadOnLang(load)
 
   function done(sMsg) {
     setSheet('')

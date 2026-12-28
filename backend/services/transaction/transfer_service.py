@@ -102,6 +102,10 @@ def create(vDb, vUser: dict, vIn: dict, fnTxn) -> dict:
             }, session=vSession)
 
     fnTxn(work)
+    if sType != "PARTNER":
+        write_audit(vDb, vUser["IUSERID"], f"TRANSFER_{sType}", "TRANSFER", iTrfId,
+                    {"Amount": str(dAmount), "Fee": str(dFee), "From": [w["VWALLETNM"] for w, _ in aSrc],
+                     "To": vTo["VWALLETNM"]})
     if sType == "PARTNER":
         write_audit(vDb, vUser["IUSERID"], "TRANSFER_PARTNER", "TRANSFER", iTrfId,
                     {"Amount": str(dAmount), "Fee": str(dFee), "To": vTo["IUSERID"],

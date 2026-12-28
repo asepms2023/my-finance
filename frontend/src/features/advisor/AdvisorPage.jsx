@@ -13,6 +13,7 @@ import EmergencyNote from './EmergencyNote.jsx'
 import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
 import { lazy, t, pl } from '../../i18n/index.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 const vSAVE_FROM = lazy(() => ({ plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }))
 
@@ -97,6 +98,7 @@ function TimelineTable({ aRows }) {
 export default function AdvisorPage() {
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
+  useReloadOnLang(() => apiFetch('/advisor').then(setData).catch(() => {}))
   useEffect(() => {
     apiFetch('/advisor').then(setData).catch((e) => setError(e.message))
   }, [])

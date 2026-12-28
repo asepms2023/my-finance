@@ -9,6 +9,7 @@ import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
+import { useReloadOnLang } from '../../shared/events.js'
 
 const vLEVEL = {
   green: { sBar: 'bg-success', sText: 'text-success', sBg: 'bg-success-soft' },
@@ -80,6 +81,7 @@ export default function StorageCard() {
     apiFetch('/settings/storage')
       .then(setV)
       .catch((e) => setErr(e.message))
+  useReloadOnLang(() => load())
   useEffect(() => {
     load()
   }, [])

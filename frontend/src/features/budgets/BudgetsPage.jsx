@@ -17,6 +17,7 @@ import { DepositTarget, MoveLeftover } from './SavingsActions.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import { lazy, t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 // "2026-11" → "Nov 26" (periode dinamai dari bulan awalnya)
 const aMON = lazy(() => (['Jan', t('feb'), t('mar'), t('apr'), t('may'), t('jun'), t('jul'), t('aug'), t('sep'), t('oct'), t('nov'), t('dec')]))
@@ -44,6 +45,7 @@ export default function BudgetsPage() {
       .catch((e) => setError(e.message))
   }, [sOwner, sPeriod])
   useEffect(load, [load])
+  useReloadOnLang(load)
 
   if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
   if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>

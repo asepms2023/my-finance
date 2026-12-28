@@ -20,6 +20,7 @@ import SplitBalanceBanner from '../splits/SplitBalanceBanner.jsx'
 import TransferForm from './TransferForm.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 const vTYPE = {
   SELF: 'bg-sunken text-muted',
@@ -54,6 +55,7 @@ export default function TransfersPage() {
   }, [sPeriod, bVoid])
 
   useEffect(load, [load])
+  useReloadOnLang(load)
   useEffect(() => {
     apiFetch('/splits/balance')
       .then((b) => {

@@ -8,6 +8,7 @@ import { apiDownload, apiFetch } from '../../shared/api.service.js'
 import { fmtBytes } from '../../shared/bytes.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { sLOCALE, t, pl } from '../../i18n/index.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 const sINPUT = 'input input-sm mt-1 block w-full'
 
@@ -26,6 +27,7 @@ export default function ArchiveCard() {
     apiFetch(`/archive/preview?keep=${n}`)
       .then((d) => (setV(d), setErr('')))
       .catch((e) => setErr(e.message))
+  useReloadOnLang(() => load())
   useEffect(() => {
     load(nKeep)
   }, [nKeep])

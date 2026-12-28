@@ -168,23 +168,32 @@ export default function GoalMoveForm({ vGoal, sDir, aWallets, aCategories, vOutl
           sValue={sAmount}
           onChange={setAmount}
           placeholder={nSuggest > 0 ? t('suggestedV1', { v1: formatRp(nSuggest).replace('Rp ', '') }) : ''}
-          sHint={sAmountHint}
+          sHint={
+            // saran & isi cepat sebagai link di keterangan (gaya sama dengan saran di Budgets), bukan tombol besar
+            (sAmountHint || (nSuggest > 0 && !sAmount) || (!bDeposit && vHeld && !sAmount)) && (
+            <>
+              {sAmountHint}
+              {nSuggest > 0 && !sAmount && (
+                <>
+                  {' · '}
+                  {t('suggested')} {formatRp(nSuggest)}{' '}
+                  <button type="button" onClick={() => setAmount(String(nSuggest))} className="font-semibold text-link hover:underline">
+                    {t('use')}
+                  </button>
+                </>
+              )}
+              {!bDeposit && vHeld && !sAmount && (
+                <>
+                  {' · '}
+                  <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="font-semibold text-link hover:underline">
+                    {t('all')} {formatRp(vHeld.Amount)}
+                  </button>
+                </>
+              )}
+            </>
+            )
+          }
         />
-        {/* isi cepat nominal: dekat kolom nominal, bukan di baris tombol Simpan/Batal */}
-        {((nSuggest > 0 && !sAmount) || (!bDeposit && vHeld && !sAmount)) && (
-          <div className="-mt-1 flex flex-wrap gap-2">
-            {nSuggest > 0 && !sAmount && (
-              <button type="button" onClick={() => setAmount(String(nSuggest))} className="btn btn-outline btn-sm">
-                {t('useSuggestion')}
-              </button>
-            )}
-            {!bDeposit && vHeld && !sAmount && (
-              <button type="button" onClick={() => setAmount(String(vHeld.Amount))} className="btn btn-sm">
-                {t('all')} {formatRp(vHeld.Amount)}
-              </button>
-            )}
-          </div>
-        )}
         <FormField sLabel={t('date')} type="date" value={sDate} max={todayWib()} onChange={(e) => setDate(e.target.value)} />
         <FormField sLabel={t('noteOptional')} value={sNote} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </div>

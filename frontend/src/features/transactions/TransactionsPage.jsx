@@ -18,6 +18,7 @@ import Segmented from '../../shared/Segmented.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
@@ -75,6 +76,7 @@ export default function TransactionsPage() {
   }, [sOwner, sPeriod, sType, bVoid])
 
   useEffect(load, [load])
+  useReloadOnLang(load)
   useFocusTarget(Boolean(vData) && (bRecurring || vParams.get('splits') === '1' || (vParams.get('focus') || '').startsWith('txn-')))
 
   if (sError) return <Notice>{sError}</Notice>

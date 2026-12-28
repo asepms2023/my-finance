@@ -8,6 +8,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import RecurringForm from './RecurringForm.jsx'
 import { t as tr } from '../../i18n/index.js'
+import { useReloadOnLang } from '../../shared/events.js'
 
 export default function RecurringPanel({ onChanged }) {
   const toast = useToast()
@@ -19,6 +20,7 @@ export default function RecurringPanel({ onChanged }) {
   }, [toast])
 
   useEffect(load, [load])
+  useReloadOnLang(load)
 
   if (!vData) return <p className="text-sm text-muted">{tr('loading')}</p>
 

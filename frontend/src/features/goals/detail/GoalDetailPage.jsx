@@ -32,6 +32,7 @@ import ItemTree from './ItemTree.jsx'
 import ImportSheet from './ImportSheet.jsx'
 import LinkSheet from './LinkSheet.jsx'
 import { aSORTS, effJenis, isFiltering, leaves, shapeTree, statusKeys, statusOptions } from './budgetModel.js'
+import { useReloadOnLang } from '../../../shared/events.js'
 
 const vF0 = { sText: '', aStatus: [], aWho: [], aPos: [], aJenis: [] }
 const sMQ = '(max-width: 639px)'
@@ -113,6 +114,7 @@ export default function GoalDetailPage() {
     fetchFresh(`/goals/${goalId}/items`, setData, (e) => setErr(e.message))
   }, [goalId])
   useEffect(load, [load])
+  useReloadOnLang(load)
   // Persiapan: dimuat kalau goal punya Hari-H (angka merah di tab = agenda terlambat)
   const [sTab, setTab] = useSticky(`goal.${goalId}.tab`, 'budget')
   const [vAgenda, setAgenda] = useState(() => peek(`/goals/${goalId}/agenda`))

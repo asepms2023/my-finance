@@ -8,17 +8,14 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import { Notice } from '../../shared/AuthCard.jsx'
 import FormField from '../../shared/FormField.jsx'
 import { useToast } from '../../shared/Toast.jsx'
-import { Collapsible } from '../../shared/Collapsible.jsx'
+import { HubBody, HubToolbar, Section, useSettingsHub } from './SettingsHub.jsx'
+import ActivityLog from './ActivityLog.jsx'
 import AppSettings from './AppSettings.jsx'
 import AppearanceCard from './AppearanceCard.jsx'
 import SecurityCard from './SecurityCard.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 
-// Semua bagian bisa dibuka-tutup, tertutup saat halaman dibuka
-function Section({ sTitle, children }) {
-  return <Collapsible sTitle={sTitle}>{children}</Collapsible>
-}
 
 function ProfileEditor({ vUser, onSaved, onClose }) {
   const toast = useToast()
@@ -107,6 +104,7 @@ export default function SettingsPage() {
   }, [])
 
   const vPartner = aUsers.find((v) => !v.IsMe)
+  const vHub = useSettingsHub()
 
   async function resetPartner(vEvent) {
     vEvent.preventDefault()
@@ -139,8 +137,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="page page-narrow">
-      <Section sTitle={t('myAccount')}>
+    <div className="page page-narrow space-y-4">
+      <HubToolbar vHub={vHub} />
+      <HubBody vHub={vHub}>
+      <Section sKey="account" sIcon="user" nOrder={10} sTitle={t('myAccount')} sDesc={t('setDescAccount')}>
         {bEdit ? (
           <ProfileEditor
             vUser={vUser}
@@ -188,15 +188,15 @@ export default function SettingsPage() {
         )}
       </Section>
 
-      <Section sTitle={t('pinAndDevices')}>
+      <Section sKey="security" sIcon="shield" nOrder={20} sTitle={t('pinAndDevices')} sDesc={t('setDescSecurity')}>
         <SecurityCard />
       </Section>
 
-      <Section sTitle={t('appearance')}>
+      <Section sKey="appearance" sIcon="palette" nOrder={30} sTitle={t('appearance')} sDesc={t('setDescAppearance')}>
         <AppearanceCard />
       </Section>
 
-      <Section sTitle={t('resetPartnerPassword')}>
+      <Section sKey="partner" sIcon="key" nOrder={110} sTitle={t('resetPartnerPassword')} sDesc={t('setDescPartner')}>
         {!vPartner && !sError && <p className="text-sm text-muted">{t('noPartnerAccountYet')}</p>}
         {vPartner && !sTemp && (
           <div className="space-y-3">
@@ -246,7 +246,11 @@ export default function SettingsPage() {
           <Notice>{sError}</Notice>
         </div>
       </Section>
-      <AppSettings Section={Section} />
+      <Section sKey="activity" sIcon="clock" nOrder={80} sTitle={t('activityLog')} sDesc={t('setDescActivity')}>
+        <ActivityLog />
+      </Section>
+      <AppSettings />
+      </HubBody>
     </div>
   )
 }
