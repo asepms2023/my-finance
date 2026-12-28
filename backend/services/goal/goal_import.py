@@ -143,7 +143,7 @@ def _clean_name(s) -> str:
 
 # ---------- pratinjau ----------
 def _index(pDb, pUser, pGoalId: int) -> tuple[dict, dict, dict]:
-    vGoal = gi._goal(pDb, pUser, pGoalId)  # noqa: SLF001 (hak akses sama dengan form)
+    vGoal = gi._goal(pDb, pUser, pGoalId, True)  # noqa: SLF001 (hak akses sama dengan form)
     aAll = list(pDb[gi.sCOL_I].find({"IGOALID": pGoalId}))
     vById = {n["IITEMID"]: n for n in aAll}
     vPath = {}

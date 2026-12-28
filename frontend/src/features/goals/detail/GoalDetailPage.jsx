@@ -216,6 +216,19 @@ export default function GoalDetailPage() {
   if (!vData) return <div className="page"><p className="text-sm text-muted">{t('loading')}</p></div>
   const bCanWrite = vData.CanEdit && vData.Status !== 'CANCELLED'
   const S = vData.Summary
+  // goal berulang (premi per N bulan, dll.) tidak punya rincian: cukup setor / tarik dari kartu goal
+  if (vData.RepeatMonths) {
+    return (
+      <div className="page space-y-4">
+        <Link to="/savings" className="text-xs text-link hover:underline">← Savings Goals</Link>
+        <h1 className="text-xl font-bold text-heading">{vData.Name}</h1>
+        <div className="rounded-xl bg-sunken p-4 text-sm text-body">
+          <p>{t('goalRepeatNoDetail', { n: vData.RepeatMonths })}</p>
+          <Link to="/savings" className="mt-2 inline-block font-semibold text-link hover:underline">{t('goalRepeatBack')}</Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="page space-y-4">

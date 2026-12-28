@@ -10,19 +10,20 @@ import { formatRp } from './money.js'
 import { t } from '../i18n/index.js'
 
 const aPLACES = [
-  ['INSTALL', '/installments', 'placeInstall'],
-  ['RECUR', '/transactions', 'placeRecur'],
-  ['GOAL', '/savings', 'placeGoal'],
+  ['INSTALL', '/installments', 'placeInstall', 'placeCatInstall'],
+  ['RECUR', '/transactions?recurring=1', 'placeRecur', 'placeCatRecur'],
+  ['GOAL', '/savings', 'placeGoal', 'placeCatGoal'],
 ]
 
 export function WhereToPut({ sHere }) {
   return (
     <Note className="text-xs text-muted" sTitle={t('placeTitle')}>
       <ul className="mt-1 space-y-1">
-        {aPLACES.map(([k, sPath, sKey]) => (
+        {aPLACES.map(([k, sPath, sKey, sCat]) => (
           <li key={k}>
             {k === sHere ? <b className="font-semibold text-body">{t(sKey)}</b> : t(sKey)}{' '}
             {k !== sHere && <Link to={sPath} className="text-link hover:underline">→</Link>}
+            <span className="block pl-3">{t(sCat)}</span>
           </li>
         ))}
       </ul>

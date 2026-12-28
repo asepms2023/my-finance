@@ -113,6 +113,8 @@ export default {
   leftoverMoved: ['Leftover moved', 'Sisa dipindahkan'],
   lessThanYourGoalsNeedSome: ['less than your goals need; some deadlines may slip.', 'lebih kecil dari kebutuhan goal kamu; beberapa tenggat bisa mundur.'],
   lowerSomeLimitsOrPress: ['Lower some limits or press', 'Turunkan beberapa batas, atau tekan'],
+  lumpyDueHint: ['It\'s paid in full from this period\'s spending limit, and its category suggestion already includes it.', 'Dibayar penuh dari batas belanja periode ini, dan saran anggaran kategorinya sudah termasuk tagihan ini.'],
+  lumpyDueRow: ['Due this period: {name} {amount} (every {n} months).', 'Jatuh tempo periode ini: {name} {amount} (tiap {n} bulan).'],
   moneyToUse: ['Money to use', 'Uang yang bisa dipakai'],
   moneyYouReceiveIsCountedOnly: ['Money you receive is counted only after it arrives.', 'Uang yang kamu terima baru dihitung setelah masuk.'],
   moreThan30YearsAtCurrentRate: ['more than 30 years at the current rate', 'lebih dari 30 tahun dengan setoran sekarang'],

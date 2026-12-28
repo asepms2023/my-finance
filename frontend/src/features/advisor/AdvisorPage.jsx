@@ -164,6 +164,7 @@ export default function AdvisorPage() {
               calc={
                 <Calc
                   sMeaning={t('advRoutineMeaning')}
+                  sNote={t('avgSpreadNote')}
                   aFrom={[{ sLabel: 'Income & Expense', sTo: '/transactions' }]}
                   aAvg={aPer.map((r) => ({ sLabel: r.Label, nValue: r.Routine }))}
                   sAvgTitle={t('calcRoutinePerPeriod', { n: aPer.length })}

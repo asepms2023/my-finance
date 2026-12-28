@@ -10,6 +10,9 @@
 # - IncomeRegular  : Σ INCOME berkategori Regular = YES (gaji). Belum ada kategori bertanda → semua income dianggap tetap.
 #                    Dipakai untuk RATA-RATA (Advisor, Savings Analyzer); cap periode berjalan tetap memakai semua income.
 # - OneOff         : bagian Routine Expense yang dicentang One-off. Tetap masuk Actual & cap, tidak ikut rata-rata.
+# - RecurLumpy     : bagian Routine Expense dari transaksi berulang TIAP N BULAN (N > 1). Tetap masuk Actual & cap
+#                    di periode jatuh temponya, tapi untuk RATA-RATA (Advisor, Savings Analyzer, dana darurat) diganti
+#                    nominal ÷ N per periode (recur_spread) supaya rata-rata tidak naik-turun tergantung bulan jatuh tempo.
 # - GoalDirect     : belanja rutin yang DITAUTKAN ke item goal (dibayar dari uang bulanan). Bukan Expense Cap:
 #                    dihitung sebagai setoran goal periode ini (masuk Deposited). Periode tertutup tetap dari snapshot.
 # =========================
@@ -61,7 +64,7 @@ def refund_target(pDb, pTrans: dict):
 # =========================
 nWINDOW = 14
 vTRX_FIELDS = {"VPERIODCD": 1, "VTRANSTYPE": 1, "VSOURCE": 1, "MAMOUNT": 1, "ICATID": 1, "BONEOFF": 1, "ICATREF": 1,
-               "IGITEMID": 1, "ISPLITID": 1}
+               "IGITEMID": 1, "ISPLITID": 1, "IRECITID": 1}
 
 
 def goal_split_ids(pDb) -> set:
@@ -112,11 +115,41 @@ def _rows(pDb, pUserId: int, pCode: str, sKind: str) -> list[dict]:
                                   "BHISTORIC": {"$ne": "Y"}}))
 
 
+def lumpy_items(pDb) -> set:
+    """IRECITID item berulang yang templatenya tiap N bulan (N > 1)."""
+    def calc():
+        aTpl = [r["IRECURID"] for r in pDb["MYFFAFIN_MSTRECURS"].find({"IEVERYM": {"$gt": 1}}, {"IRECURID": 1})]
+        if not aTpl:
+            return set()
+        return {v["IRECITID"] for v in pDb["MYFFAFIN_TXNRECURS"].find({"IRECURID": {"$in": aTpl}}, {"IRECITID": 1})}
+    return cached(("lumpy",), calc)
+
+
+def _is_lumpy(pDb, v: dict) -> bool:
+    return v.get("VSOURCE") == "RECUR" and v.get("IRECITID") in lumpy_items(pDb)
+
+
+def recur_spread(pDb, pUserId: int, pCode: str) -> dict:
+    """{ICATID: nominal ÷ N} untuk template pengeluaran berulang tiap N bulan (N > 1) yang berlaku di periode itu."""
+    def calc():
+        vP = prd.period_by_code(pDb, pCode)
+        if not vP:
+            return {}
+        dS, dE = wib_date(vP["DSTART"]), wib_date(vP["DEND"])
+        vOut = {}
+        for r in pDb["MYFFAFIN_MSTRECURS"].find({"IUSERID": pUserId, "VTRANSTYPE": "EXPENSE", "IEVERYM": {"$gt": 1}}):
+            if r.get("BACTIVE") != "Y" or wib_date(r["DSTART"]) > dE or (r.get("DEND") and wib_date(r["DEND"]) < dS):
+                continue
+            vOut[r.get("ICATID")] = vOut.get(r.get("ICATID"), dZERO) + to_dec(r["MAMOUNT"]) / int(r["IEVERYM"])
+        return {k: v.quantize(Decimal(1)) for k, v in vOut.items()}
+    return cached(("spread", pUserId, pCode), calc)
+
+
 def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
     # Saved = setoran − penarikan (bersih); Deposited = setoran saja (dibandingkan dengan target tabungan);
     # UsedPlanned = dipakai dari tabungan untuk belanja (mode SPENT), mis. sinking fund service motor
     vM = {k: dZERO for k in ("Income", "PartnerNet", "RoutineExpense", "DebtExpense", "FromSavings", "Saved",
-                             "Deposited", "UsedPlanned", "IncomeRegular", "OneOff", "GoalDirect")}
+                             "Deposited", "UsedPlanned", "IncomeRegular", "OneOff", "GoalDirect", "RecurLumpy")}
     vReg = regular_ids(pDb)
     vRefund = refund_ids(pDb)
     vM["Refund"] = dZERO
@@ -138,6 +171,8 @@ def _period_metrics(pDb, pUserId: int, pCode: str) -> dict:
                 vM["RoutineExpense"] += dAmt
                 if v.get("BONEOFF") == "Y":
                     vM["OneOff"] += dAmt
+                elif _is_lumpy(pDb, v):
+                    vM["RecurLumpy"] += dAmt
             elif sSrc in aDEBT:
                 vM["DebtExpense"] += dAmt
             elif sSrc == "GOALSPEND":
@@ -184,14 +219,15 @@ def _rbc(pDb, pUserId: int, pCode: str) -> dict:
                 vGoal[v.get("ICATID")] = vGoal.get(v.get("ICATID"), dZERO) + dAmt
                 continue
             vOut[v.get("ICATID")] = vOut.get(v.get("ICATID"), dZERO) + dAmt
-            if v.get("BONEOFF") != "Y":
+            if v.get("BONEOFF") != "Y" and not _is_lumpy(pDb, v):  # tiap N bulan: lihat recur_spread
                 vCore[v.get("ICATID")] = vCore.get(v.get("ICATID"), dZERO) + dAmt
         return {"all": vOut, "core": vCore, "goal": vGoal}
     return cached(("rbc", pUserId, pCode), calc)
 
 
 def routine_by_category(pDb, pUserId: int, pCode: str, pCore: bool = False) -> dict:
-    """Belanja rutin per kategori. pCore=True: tanpa transaksi one-off (untuk rata-rata & usulan batas).
+    """Belanja rutin per kategori. pCore=True: tanpa transaksi one-off & tanpa tagihan berulang tiap N bulan
+    (untuk rata-rata & usulan batas; tagihan tiap N bulan ditambahkan lewat recur_spread / jadwal).
     Belanja untuk item goal tidak termasuk (lihat goal_by_category)."""
     return dict(_rbc(pDb, pUserId, pCode)["core" if pCore else "all"])
 
@@ -221,14 +257,23 @@ def _base_values(pDb, pUserId: int, pCode: str, pGoLiveCode: str | None) -> dict
         else:
             vM = period_metrics(pDb, pUserId, pCode)
             dReg, dOne, sSrc = min(dInc, vM["IncomeRegular"]), min(dRout, vM["OneOff"]), "closed"
+            # tagihan tiap N bulan: nominal aslinya diganti ÷ N per periode
+            dCore = max(dZERO, dRout - dOne - min(dRout - dOne, vM["RecurLumpy"])) + _spread_total(pDb, pUserId, pCode)
+            return {"Income": dInc, "IncomeRegular": dReg, "PartnerNet": to_dec(vSnap.get("MPARTNERNET")),
+                    "RoutineExpense": dRout, "OneOff": dOne, "RoutineCore": dCore, "Source": sSrc}
         return {"Income": dInc, "IncomeRegular": dReg, "PartnerNet": to_dec(vSnap.get("MPARTNERNET")),
                 "RoutineExpense": dRout, "OneOff": dOne, "RoutineCore": dRout - dOne, "Source": sSrc}
     if pGoLiveCode and pCode >= pGoLiveCode:
         vM = period_metrics(pDb, pUserId, pCode)
+        dCore = vM["RoutineExpense"] - vM["OneOff"] - vM["RecurLumpy"] + _spread_total(pDb, pUserId, pCode)
         return {"Income": vM["Income"], "IncomeRegular": vM["IncomeRegular"], "PartnerNet": vM["PartnerNet"],
                 "RoutineExpense": vM["RoutineExpense"], "OneOff": vM["OneOff"],
-                "RoutineCore": vM["RoutineExpense"] - vM["OneOff"], "Source": "recorded"}
+                "RoutineCore": dCore, "Source": "recorded"}
     return None
+
+
+def _spread_total(pDb, pUserId: int, pCode: str) -> Decimal:
+    return sum(recur_spread(pDb, pUserId, pCode).values(), dZERO)
 
 
 def go_live_code(pDb) -> str | None:

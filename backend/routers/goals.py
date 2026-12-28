@@ -32,6 +32,7 @@ class GoalIn(BaseModel):
     eventDate: str | None = Field(default=None, max_length=10)
     mySharePct: int | None = None
     emergency: bool = False
+    mustPay: bool = False  # goal berulang: wajib dibayar walau penghasilan berhenti -> ikut dana darurat
     initialBalance: tAmount = None
     initialWalletId: int | None = None
     note: str | None = Field(default=None, max_length=300)
@@ -183,7 +184,7 @@ def template_download(iGoalId: int, sCode: str, vUser: dict = Depends(get_curren
         return vDemo
     from services.goal import goal_templates as gtp  # noqa: PLC0415
     try:
-        bData, sName = gtp.build(sCode, gi._goal(get_db(), vUser, iGoalId))  # noqa: SLF001
+        bData, sName = gtp.build(sCode, gi._goal(get_db(), vUser, iGoalId, True))  # noqa: SLF001
     except TxnError as vError:
         return res(0, vError.sMessage, None, vError.nHttp)
     return Response(content=bData, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -194,7 +195,7 @@ def template_download(iGoalId: int, sCode: str, vUser: dict = Depends(get_curren
 def import_inspect(iGoalId: int, vBody: ImportFileIn, vUser: dict = Depends(get_current_user)):
     """Baca file Excel: sheet, tebakan baris judul, isi tabel (belum menyimpan apa pun)."""
     def go():
-        vGoal = gi._goal(get_db(), vUser, iGoalId)  # noqa: SLF001 (cek akses dulu)
+        vGoal = gi._goal(get_db(), vUser, iGoalId, True)  # noqa: SLF001 (cek akses dulu)
         return _inspect_src(vBody, vGoal)
     return _run(go, "OK")
 

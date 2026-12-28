@@ -6,9 +6,12 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
+import { Note } from '../../shared/Explain.jsx'
+import { formatRp } from '../../shared/money.js'
 import SmartSelect from '../../shared/SmartSelect.jsx'
 import { useConfirm } from '../../shared/useConfirm.jsx'
 import { WhereToPut, confirmNoDouble } from '../../shared/placeGuide.jsx'
+import InfoTip from '../../shared/InfoTip.jsx'
 
 const sSEL = 'input mt-1 w-full'
 
@@ -48,6 +51,19 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
   )
   const [bBusy, setBusy] = useState(false)
   const [ask, confirmNode] = useConfirm()
+  // tanda kategori (Tetap / Kebutuhan pokok) bisa diatur langsung di sini; berlaku untuk kategori itu di semua tempat
+  const [vFlags, setFlags] = useState({})
+  const vCat = vOptions.Categories.find((c) => String(c.CategoryId) === String(vF.categoryId))
+  const flagOf = (k) => (vFlags[`${vF.categoryId}.${k}`] ?? vCat?.[k === 'fixed' ? 'Fixed' : 'Essential']) || false
+  async function toggleFlag(k) {
+    const b = !flagOf(k)
+    try {
+      await apiFetch(`/categories/${vF.categoryId}/flag`, { sMethod: 'POST', vBody: { flag: k, value: b } })
+      setFlags((o) => ({ ...o, [`${vF.categoryId}.${k}`]: b }))
+    } catch (x) {
+      toast.error(x.message)
+    }
+  }
   const nEvery = Math.min(12, Math.max(1, Number(vF.everyMonths) || 1))
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
   const bTrf = vF.type === 'TRANSFER'
@@ -184,6 +200,17 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
                 </option>
               ))}
             </SmartSelect>
+            {vF.type === 'EXPENSE' && vCat && (
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                <InfoTip sTitle={t('catFlagsTitle')} aLines={[t('catFlagsHint'), t('catFixedB2'), t('catEssentialB2')]}>{t('catFlagsOf', { name: vCat.Name })}</InfoTip>
+                <label className="flex items-center gap-1">
+                  <input type="checkbox" checked={flagOf('fixed')} onChange={() => toggleFlag('fixed')} /> {t('catFixedT')}
+                </label>
+                <label className="flex items-center gap-1">
+                  <input type="checkbox" checked={flagOf('essential')} onChange={() => toggleFlag('essential')} /> {t('catEssentialT')}
+                </label>
+              </span>
+            )}
           </label>
           <label className="block">
             <span className="text-sm font-medium text-body">{t('wallet')}</span>
@@ -206,6 +233,9 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
       {nEvery > 1 && (
         <div className="space-y-1 text-xs">
           <p className="text-muted">{t('recurEveryHint', { n: nEvery })}</p>
+          <Note className="text-xs text-muted" ex={t('recurEveryEx', { n: nEvery, amt: formatRp(Number(vF.amount) || 1200000), per: formatRp(Math.round((Number(vF.amount) || 1200000) / nEvery)) })}>
+            {t('recurEveryAvg')}
+          </Note>
           <p className="rounded-lg bg-warning-soft px-3 py-2 text-warning">{t('recurOnlyHere')}</p>
         </div>
       )}

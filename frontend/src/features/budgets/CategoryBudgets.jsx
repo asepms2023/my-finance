@@ -158,6 +158,14 @@ export default function CategoryBudgets({ vData, onSaved }) {
             />
           </InfoIcon>
         </p>
+        {(vData.LumpyDue || []).length > 0 && (
+          <div className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">
+            {vData.LumpyDue.map((d) => (
+              <p key={d.Name + d.Due}>{t('lumpyDueRow', { name: d.Name, amount: formatRp(d.Amount), n: d.Every })}</p>
+            ))}
+            <p className="mt-0.5 text-muted">{t('lumpyDueHint')}</p>
+          </div>
+        )}
         {bEdit && (
           <div className="flex flex-wrap gap-3 text-xs">
             {aCats.some((r) => r.Suggest != null && Number(r.Suggest) > 0) && (

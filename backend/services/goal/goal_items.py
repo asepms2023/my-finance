@@ -91,10 +91,13 @@ def _split(pDb, pGoal: dict, pUser: dict, pSplit):
     return vOut
 
 
-def _goal(pDb, pUser: dict, pGoalId: int) -> dict:
+def _goal(pDb, pUser: dict, pGoalId: int, pDetail: bool = False) -> dict:
     vGoal = assert_can_edit(pDb[sCOL_G].find_one({"IGOALID": pGoalId}), pUser)
     if vGoal["VSTATUS"] == "CANCELLED":
         raise TxnError(409, "This goal is cancelled. Reactivate it first.")
+    if pDetail and vGoal.get("IREPEATM"):
+        # goal berulang: status item tidak di-reset tiap siklus, jadi rincian pos/item membuat progres salah
+        raise TxnError(409, "A repeating goal has no cost items. Use deposit and withdraw only.")
     return vGoal
 
 
@@ -124,7 +127,7 @@ def _clean(pDb, pUser: dict, pGoal: dict, pIn: dict, pOld: dict | None = None) -
 # CRUD
 # =========================
 def create(pDb, pUser: dict, pGoalId: int, pIn: dict) -> dict:
-    vGoal = _goal(pDb, pUser, pGoalId)
+    vGoal = _goal(pDb, pUser, pGoalId, True)
     iParent = pIn.get("parentId")
     sKind = str(pIn.get("kind") or "").upper()
     if sKind not in aKINDS:
@@ -636,6 +639,7 @@ def tree(pDb, pUser: dict, pGoalId: int) -> dict:
         "GoalId": pGoalId, "Name": vGoal["VGOALNM"], "Scope": vGoal["VSCOPE"],
         "CanEdit": vGoal["VSCOPE"] == "JOINT" or vGoal["IOWNERID"] == pUser["IUSERID"],
         "Status": vGoal["VSTATUS"], "EventDate": vGoal.get("VEVENTDT"), "Today": today_wib().isoformat(),
+        "RepeatMonths": vGoal.get("IREPEATM"),
         "Created": wib_date(vGoal["DCREATED"]).isoformat() if vGoal.get("DCREATED") else None,
         "People": [{"UserId": u, "Name": vNames.get(u), "IsMe": u == pUser["IUSERID"],
                     "DefaultPct": vDefault.get(str(u), 0), "Owe": out(_rp(vOwe.get(str(u), dZERO))),

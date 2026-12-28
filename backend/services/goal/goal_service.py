@@ -100,6 +100,10 @@ def _clean(pDb, pUser: dict, pIn: dict, pOld: dict | None = None) -> dict:
         raise TxnError(422, "Repeat every must be 1-12 months")
     if nRepeat and not sDead:
         raise TxnError(422, "A repeating goal needs a deadline (the first due month)")
+    if nRepeat and (pIn.get("eventDate") or pIn.get("emergency")):
+        raise TxnError(422, "A repeating goal can't have an event day or be an emergency fund")
+    if nRepeat and pOld and pDb["MYFFAFIN_MSTGOALITEMS"].find_one({"IGOALID": pOld["IGOALID"]}, {"_id": 1}):
+        raise TxnError(409, "This goal already has cost items. Create a new goal for a repeating bill.")
 
     aShares = None
     if sScope == "JOINT":
@@ -117,6 +121,7 @@ def _clean(pDb, pUser: dict, pIn: dict, pOld: dict | None = None) -> dict:
     return {"VGOALNM": sName, "VSCOPE": sScope, "MTARGET": to_d128(dTarget), "VDEADPRD": sDead,
             "ASHARES": aShares, "BEMERGENCY": "Y" if pIn.get("emergency") else "N",
             "VNOTE": clean_note(pIn.get("note")), "IREPEATM": nRepeat or None,
+            "BMUSTPAY": "Y" if nRepeat and pIn.get("mustPay") else "N",
             "VEVENTDT": _event_date(pIn, (pOld or {}).get("VEVENTDT"))}
 
 
@@ -179,6 +184,8 @@ def set_event(pDb, pUser: dict, pGoalId: int, pEvent) -> None:
     vGoal = assert_can_edit(pDb[sCOL_G].find_one({"IGOALID": pGoalId}), pUser)
     if vGoal["VSTATUS"] == "CANCELLED":
         raise TxnError(409, "This goal is cancelled. Reactivate it first.")
+    if vGoal.get("IREPEATM") and pEvent:
+        raise TxnError(422, "A repeating goal can't have an event day or be an emergency fund")
     sEv = _event_date({"eventDate": pEvent}, vGoal.get("VEVENTDT"))
     pDb[sCOL_G].update_one({"IGOALID": pGoalId}, {"$set": {"VEVENTDT": sEv, "DUPDATED": now_utc()}})
     write_audit(pDb, pUser["IUSERID"], "GOAL_UPDATED", "GOAL", pGoalId, {"EventDate": sEv})
@@ -253,6 +260,7 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
         "CleanupOn": _cleanup_on(pGoal),
         # goal berulang (premi per 3/6/12 bulan, dll.): tenggat maju otomatis, lihat goal_cycle
         "RepeatMonths": pGoal.get("IREPEATM"), "LastCycleUnpaid": pGoal.get("BLASTUNPAID") == "Y",
+        "MustPay": pGoal.get("BMUSTPAY") == "Y",
         "LastCycle": pGoal.get("VLASTCYCLE"),
         "CanEdit": can_edit(pGoal, pUser["IUSERID"]),
         "Holdings": pHoldings or [],

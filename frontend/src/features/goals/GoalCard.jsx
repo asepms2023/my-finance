@@ -108,6 +108,7 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
       {g.RepeatMonths > 0 && g.Status === 'ACTIVE' && (
         <p className="mt-2 text-xs text-muted">
           <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-link">{t('everyNMonths', { n: g.RepeatMonths })}</span>
+          {g.MustPay && <span className="ml-2">{t('goalMustPayTag')}</span>}
           {g.LastCycleUnpaid && <span className="ml-2 text-warning">{t('goalLastCycleUnpaid', { m: periodLabel(g.LastCycle) })}</span>}
         </p>
       )}
@@ -115,9 +116,11 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         <p className="mt-2 text-xs text-warning">{t('goalCleanupOn', { date: fmtDate(g.CleanupOn) })}</p>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-        <Link to={`/savings/${g.GoalId}`} className="font-semibold text-link hover:underline">
-          {g.HasItems ? t('openBudgetDetail') : t('addCostItems')} →
-        </Link>
+        {!g.RepeatMonths && (
+          <Link to={`/savings/${g.GoalId}`} className="font-semibold text-link hover:underline">
+            {g.HasItems ? t('openBudgetDetail') : t('addCostItems')} →
+          </Link>
+        )}
         <button type="button" onClick={openHistory} className="text-link hover:underline">
           {bHist ? t('hideHistory') : t('history')}
         </button>

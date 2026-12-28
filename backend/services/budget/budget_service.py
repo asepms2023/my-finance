@@ -43,6 +43,12 @@ def _recurring_defaults(pDb, pUserId: int, pPeriod: dict) -> tuple[Decimal | Non
     for vR in pDb[sCOL_R].find({"BACTIVE": "Y"}):
         if wib_date(vR["DSTART"]) > dEnd or (vR.get("DEND") and wib_date(vR["DEND"]) < dStart):
             continue
+        if int(vR.get("IEVERYM") or 1) > 1:  # tiap N bulan: hanya dihitung di periode jatuh temponya
+            from services.recurring.recurring_item import _date_in_period  # noqa: PLC0415
+            from services.recurring.recurring_template import is_due_month  # noqa: PLC0415
+            dDue = _date_in_period(dStart, dEnd, vR["IDAYOFMO"])
+            if not dDue or not is_due_month(vR, dDue):
+                continue
         dAmt = to_dec(vR["MAMOUNT"])
         if vR["IUSERID"] == pUserId and vR["VTRANSTYPE"] == "INCOME":
             dIncome += dAmt

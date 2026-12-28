@@ -153,7 +153,7 @@ def _ef_basis(pDb, pUserId: int) -> dict | None:
     rata-rata belanja kategori Kebutuhan pokok (tanpa one-off) di periode tercatat yang sudah selesai
     (sejak go-live, maks. 3: 1 periode -> rata-rata 1, lalu 2, lalu 3; ringkasan sebelum go-live tidak dipakai
     karena tidak punya rincian kategori) + cicilan per bulan yang biasa (periode ini + 2 berikutnya)."""
-    from services.budget.plan_metrics import go_live_code, routine_by_category
+    from services.budget.plan_metrics import go_live_code, recur_spread, routine_by_category
     from services.installment.installment_common import debt_plan
     from services.settings.category_service import essential_ids
     sCur = prd.current_period(pDb)["VPERIODCD"]
@@ -167,13 +167,24 @@ def _ef_basis(pDb, pUserId: int) -> dict | None:
         if sPrev < sGoLive:
             break
         vCat = routine_by_category(pDb, pUserId, sPrev, pCore=True)
-        aPer.append({"Period": sPrev, "Amount": max(dZERO, sum((d for i, d in vCat.items() if i in aEss), dZERO))})
+        vSpr = recur_spread(pDb, pUserId, sPrev)  # tagihan tiap N bulan berkategori pokok: nominal ÷ N
+        dEssP = sum((d for i, d in vCat.items() if i in aEss), dZERO) + sum((d for i, d in vSpr.items() if i in aEss), dZERO)
+        aPer.append({"Period": sPrev, "Amount": max(dZERO, dEssP)})
     if not aPer:
         return None
     dEss = (sum((p["Amount"] for p in aPer), dZERO) / len(aPer)).quantize(Decimal(1))
     aDebt = [{"Period": c, "Amount": debt_plan(pDb, pUserId, c)} for c in (sCur, prd.add_months(sCur, 1), prd.add_months(sCur, 2))]
     dDebt = debt_typical(pDb, pUserId, sCur)
-    return {"Essential": dEss, "Periods": aPer, "Debt": aDebt, "DebtAvg": dDebt, "Monthly": dEss + dDebt}
+    # goal berulang yang ditandai "wajib dibayar walaupun penghasilan berhenti": target ÷ N per bulan (bagian user)
+    aGW = []
+    for g in pDb["MYFFAFIN_MSTGOALS"].find({"VSTATUS": "ACTIVE", "BMUSTPAY": "Y", "IREPEATM": {"$gte": 1}}):
+        dSh = share_of(g, pUserId)
+        if dSh > 0:
+            aGW.append({"Name": g["VGOALNM"], "Every": int(g["IREPEATM"]),
+                        "Amount": (to_dec(g["MTARGET"]) * dSh / int(g["IREPEATM"])).quantize(Decimal(1))})
+    dGW = sum((x["Amount"] for x in aGW), dZERO)
+    return {"Essential": dEss, "Periods": aPer, "Debt": aDebt, "DebtAvg": dDebt, "MustPayGoals": aGW,
+            "Monthly": dEss + dDebt + dGW}
 
 
 def ef_monthly(pDb, pUserId: int, pAvgRoutine=None) -> Decimal | None:

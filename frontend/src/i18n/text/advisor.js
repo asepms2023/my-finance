@@ -25,6 +25,7 @@ export default {
   averageRegularIncomeSalaryPartner: ['average regular income (salary) + partner', 'rata-rata pemasukan tetap (gaji) + pasangan'],
   avgMoneyIn: ['Avg money in', 'Rata-rata uang masuk'],
   avgRoutineExpense: ['Avg everyday spending', 'Rata-rata belanja sehari-hari'],
+  avgSpreadNote: ['Recurring bills every few months count here as amount ÷ months (e.g. Rp 1.200.000 every 6 months = Rp 200.000 per month), not the full amount in the month it was paid.', 'Tagihan berulang tiap beberapa bulan dihitung di sini sebagai nominal ÷ jumlah bulan (misalnya Rp 1.200.000 tiap 6 bulan = Rp 200.000 per bulan), bukan nominal penuh di bulan dibayarnya.'],
   avgSurplus: ['Avg money left', 'Rata-rata sisa uang'],
   avgSurplusSavingsTheMostInstallments: ['= avg money left − savings (the most you can pay in installments) ·', '= rata-rata sisa uang − tabungan (cicilan terbesar yang masih sanggup kamu bayar) ·'],
   bankEWallet: ['Bank / e-wallet', 'Bank / e-wallet'],

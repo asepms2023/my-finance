@@ -9,7 +9,7 @@
 # =========================
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
-from core.money import dZERO
+from core.money import dZERO, to_dec
 from core.timeutil import today_wib, wib_date
 from services.budget.plan_metrics import go_live_code, routine_by_category
 from services.period import period_service as prd
@@ -47,6 +47,28 @@ def fit_to_cap(pBudgets: dict, pFixed: set, pCap: Decimal) -> tuple[dict, Decima
              for k, v in pBudgets.items()}, dFactor)
 
 
+def lumpy_due(pDb, pUserId: int, pCode: str) -> list[dict]:
+    """Template pengeluaran berulang tiap N bulan (N > 1) milik user yang jatuh tempo di periode pCode."""
+    from services.recurring.recurring_item import _date_in_period  # noqa: PLC0415
+    from services.recurring.recurring_template import describe, is_due_month  # noqa: PLC0415
+    vP = prd.period_by_code(pDb, pCode)
+    if not vP:
+        return []
+    dS, dE = wib_date(vP["DSTART"]), wib_date(vP["DEND"])
+    aOut = []
+    vW = {w["IWALLETID"]: w for w in pDb["MYFFAFIN_MSTWALLETS"].find({}, {"IWALLETID": 1, "VWALLETNM": 1})}
+    vC = {c["ICATID"]: c for c in pDb["MYFFAFIN_MSTCATEGRS"].find({}, {"ICATID": 1, "VCATNM": 1})}
+    for r in pDb["MYFFAFIN_MSTRECURS"].find({"IUSERID": pUserId, "VTRANSTYPE": "EXPENSE", "BACTIVE": "Y",
+                                           "IEVERYM": {"$gt": 1}}):
+        dDue = _date_in_period(dS, dE, r["IDAYOFMO"])
+        if not dDue or dDue < wib_date(r["DSTART"]) or (r.get("DEND") and dDue > wib_date(r["DEND"])):
+            continue
+        if is_due_month(r, dDue):
+            aOut.append({"Name": describe(pDb, r, vW, vC), "Amount": to_dec(r["MAMOUNT"]), "Every": int(r["IEVERYM"]),
+                         "CategoryId": r.get("ICATID"), "Due": dDue.isoformat()})
+    return aOut
+
+
 def suggestions(pDb, pUserId: int, pCode: str, pBudgetsOf) -> dict:
     """{ICATID: {...}} untuk semua kategori EXPENSE. pBudgetsOf(code) -> batas kategori periode itu."""
     from services.budget.budget_service import sCOL_C  # hindari import melingkar
@@ -64,6 +86,7 @@ def suggestions(pDb, pUserId: int, pCode: str, pBudgetsOf) -> dict:
             vAll = routine_by_category(pDb, pUserId, pCode)
             vCore = routine_by_category(pDb, pUserId, pCode, pCore=True)
             vPace = {k: (vAll[k], vCore.get(k, dZERO), nGone, nLeft) for k in vAll}
+    vDue = lumpy_due(pDb, pUserId, pCode)  # tagihan tiap N bulan yang jatuh tempo di periode ini -> nominal penuh
     vOut = {}
     for c in pDb[sCOL_C].find({"VCATTYPE": "EXPENSE"}, {"ICATID": 1, "BFIXED": 1}):
         i = c["ICATID"]
@@ -79,6 +102,10 @@ def suggestions(pDb, pUserId: int, pCode: str, pBudgetsOf) -> dict:
             sFrom = "spent so far (fixed)" if bFixed else f"spent so far + daily pace × {nLeft} days left"
         else:
             dAvg, dSug, sFrom = None, None, None
+        dLump = sum((d["Amount"] for d in vDue if d["CategoryId"] == i), dZERO)
+        if dLump > 0:
+            dSug = round_up((dAvg or dZERO) + dLump) if aDone else round_up(max(dSug or dZERO, dLump))
+            sFrom = (sFrom + " + " if sFrom else "") + "bill every few months due this period"
         # tanda dari periode selesai terbaru ke belakang
         aB = [h for h in aHist if h["Budget"] is not None]
         sFlag = None

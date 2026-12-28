@@ -2,6 +2,7 @@
 # BUDGETS & EXPENSE CAP - tampilan halaman (/api/budgets)
 # Personal: user mengelola rencananya sendiri; rencana pasangan hanya bisa dilihat.
 # =========================
+from services.budget.budget_suggest import lumpy_due
 from decimal import ROUND_CEILING, Decimal
 
 from core.money import dZERO, out
@@ -58,6 +59,8 @@ def budget_view(pDb, pUser: dict, pOwner: str, pCode: str | None) -> dict:
         "Analyzer": bs.savings_options(pDb, vOwner["IUSERID"], sCode, dMinSave),
         "SetoranHint": _setoran_hint(pDb, vOwner["IUSERID"], sCode, sCur, vPlan),
         "Categories": bs.category_rows(pDb, vOwner["IUSERID"], sCode, vPlan["Budgets"]),
+        # tagihan berulang tiap N bulan yang jatuh tempo periode ini (dibayar penuh dari batas belanja periode ini)
+        "LumpyDue": [dict(d, Amount=out(d["Amount"])) for d in lumpy_due(pDb, vOwner["IUSERID"], sCode)],
     }
 
 

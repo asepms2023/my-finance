@@ -45,6 +45,13 @@ function EFParts({ vS, bJoint }) {
         {t('efDebtFrom')} {aP[0].Debt.map((d) => `${mon(d.Period)} ${formatRp(d.Amount)}`).join(' · ')}
         {bJoint && aP.length > 1 ? ` ${t('efDebtOwn')}` : ''}.
       </span>
+      {aP.some((v) => (v.MustPayGoals || []).length) && (
+        <span className="mt-1 block">
+          {t('efMustPayGoals')}{' '}
+          {aP.flatMap((v) => v.MustPayGoals || []).map((g) => `${g.Name} ${formatRp(g.Amount)}/${t('monthShort')}`).join(' · ')}
+        </span>
+      )}
+      <span className="mt-1 block">{t('efSpreadNote')}</span>
       <span className="mt-1 block">{t('efChangeCats')}</span>
     </span>
   )
@@ -65,9 +72,11 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           note: vGoal.Note || '',
           initialBalance: '',
           repeat: !!vGoal.RepeatMonths,
+          mustPay: !!vGoal.MustPay,
+          bHasItems: !!vGoal.HasItems,
           repeatMonths: String(vGoal.RepeatMonths || 6),
         }
-      : { name: '', scope: 'PERSONAL', target: '', deadline: '', eventDate: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '', repeat: false, repeatMonths: '6' },
+      : { name: '', scope: 'PERSONAL', target: '', deadline: '', eventDate: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '', repeat: false, repeatMonths: '6', mustPay: false },
   )
   const [bBusy, setBusy] = useState(false)
   const [ask, confirmNode] = useConfirm()
@@ -96,9 +105,10 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           scope: vF.scope,
           target: vF.target || '0',
           deadline: vF.deadline || null,
-          eventDate: vF.eventDate || null,
+          eventDate: nRepeat ? null : vF.eventDate || null,
           mySharePct: vF.scope === 'JOINT' ? Number(vF.mySharePct) : null,
-          emergency: vF.emergency,
+          emergency: nRepeat ? false : vF.emergency,
+          mustPay: !!nRepeat && vF.mustPay,
           note: vF.note,
           repeatMonths: nRepeat || null,
           initialBalance: !vGoal && !bSetupDone && vF.initialBalance ? vF.initialBalance : null,
@@ -149,7 +159,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
       </div>
       <div className="space-y-1">
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          <input type="checkbox" checked={vF.repeat} onChange={set('repeat')} className="h-4 w-4" />
+          <input type="checkbox" checked={vF.repeat} onChange={set('repeat')} disabled={vF.bHasItems && !vF.repeat} className="h-4 w-4" />
           {t('goalRepeatLabel')}
           {vF.repeat && (
             <>
@@ -163,11 +173,22 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
             <p className="text-xs text-muted">
               {vF.deadline ? t('goalRepeatHint', { n: nRepeat }) : t('goalRepeatNeedDeadline')}
             </p>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={vF.mustPay} onChange={set('mustPay')} className="mt-0.5 h-4 w-4" />
+              <span>
+                {t('goalMustPay')}
+                <span className="block text-xs text-muted">{t('goalMustPayHint')}</span>
+              </span>
+            </label>
+            <p className="text-xs text-muted">{t('goalRepeatRules')}</p>
             <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('goalOnlyHere')}</p>
           </>
         )}
+        {vF.bHasItems && !vF.repeat && <p className="text-xs text-muted">{t('goalRepeatHasItems')}</p>}
       </div>
-      <FormField sLabel={t('eventDateOptional')} type="date" value={vF.eventDate} onChange={set('eventDate')} sHint={t('eventDateHint')} />
+      {!vF.repeat && (
+        <FormField sLabel={t('eventDateOptional')} type="date" value={vF.eventDate} onChange={set('eventDate')} sHint={t('eventDateHint')} />
+      )}
       {vF.scope === 'JOINT' && (
         <FormField
           sLabel={t('myShareOfTheTargetPartnername', { partnerName: sPartnerName, v2: 100 - (Number(vF.mySharePct) || 0) })}
@@ -179,11 +200,13 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           onChange={set('mySharePct')}
         />
       )}
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={vF.emergency} onChange={toggleEmergency} className="h-4 w-4" />
-        {t('thisIsAnEmergencyFund')}
-      </label>
-      {vF.emergency && (
+      {!vF.repeat && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={vF.emergency} onChange={toggleEmergency} className="h-4 w-4" />
+          {t('thisIsAnEmergencyFund')}
+        </label>
+      )}
+      {vF.emergency && !vF.repeat && (
         <p className="text-xs text-muted">
           {nSuggest > 0 ? (
             <>

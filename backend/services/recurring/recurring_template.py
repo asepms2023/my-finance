@@ -121,14 +121,32 @@ def set_active(pDb, pUser: dict, pRecurId: int, pActive: bool) -> None:
     write_audit(pDb, pUser["IUSERID"], "RECUR_ACTIVATED" if pActive else "RECUR_STOPPED", "RECUR", pRecurId)
 
 
+def _is_ess(pCat: dict) -> bool:
+    from services.settings.category_service import is_essential  # noqa: PLC0415
+    return is_essential(pCat)
+
+
 def every_months(pR: dict) -> int:
     return int(pR.get("IEVERYM") or 1)
 
 
-def is_due_month(pR: dict, pDue: date) -> bool:
-    """Tiap N bulan dihitung dari bulan tanggal mulai (bulan pembayaran pertama)."""
+def _first_due(pR: dict) -> date:
+    """Pembayaran pertama = tanggal ke-IDAYOFMO pertama yang jatuh pada / setelah tanggal mulai."""
+    import calendar  # noqa: PLC0415
     dS = wib_date(pR["DSTART"])
-    return ((pDue.year * 12 + pDue.month) - (dS.year * 12 + dS.month)) % every_months(pR) == 0
+    nY, nM = dS.year, dS.month
+    for _ in range(2):
+        d = date(nY, nM, min(pR["IDAYOFMO"], calendar.monthrange(nY, nM)[1]))
+        if d >= dS:
+            return d
+        nY, nM = (nY + 1, 1) if nM == 12 else (nY, nM + 1)
+    return d
+
+
+def is_due_month(pR: dict, pDue: date) -> bool:
+    """Tiap N bulan dihitung dari bulan pembayaran pertama (lihat _first_due)."""
+    dF = _first_due(pR)
+    return ((pDue.year * 12 + pDue.month) - (dF.year * 12 + dF.month)) % every_months(pR) == 0
 
 
 def next_due(pR: dict, pFrom: date) -> str | None:
@@ -180,7 +198,8 @@ def list_templates(pDb, pUser: dict) -> dict:
             "PartnerWallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"]}
                                for v in vWallets.values()
                                if vPartner and v["IUSERID"] == vPartner["IUSERID"] and v["VSTATUS"] == "ACTIVE"],
-            "Categories": [{"CategoryId": v["ICATID"], "Name": v["VCATNM"], "Type": v["VCATTYPE"]}
+            "Categories": [{"CategoryId": v["ICATID"], "Name": v["VCATNM"], "Type": v["VCATTYPE"],
+                            "Fixed": v.get("BFIXED") == "Y", "Essential": _is_ess(v)}
                            for v in vCats.values() if v["BACTIVE"] == "Y" and v["VCATTYPE"] in ("INCOME", "EXPENSE")],
             "PartnerName": (vPartner.get("VDISPNAME") or vPartner["VUSERNAME"]) if vPartner else None,
         },
