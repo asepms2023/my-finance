@@ -57,6 +57,7 @@ export default {
   calcToPartnerAvg: ['Usually sent to partner (average)', 'Biasa dikirim ke pasangan (rata-rata)'],
   calcUsingActual: ['Income used: {v1} (already received, higher than the plan).', 'Pemasukan yang dipakai: {v1} (sudah masuk, lebih besar dari rencana).'],
   canTSaveLimitsAre: ['Can\'t save: limits are', 'Enggak bisa disimpan: batas melebihi'],
+  capDebtMeaning: ['All installment bills due in this period, paid or not yet paid. They are set aside from income before the spending limit.', 'Semua tagihan cicilan yang jatuh tempo di periode ini, sudah dibayar maupun belum. Disisihkan dari pemasukan sebelum batas belanja.'],
   capIncomeActualData: ['using {v1}: already received, higher than the plan', 'dipakai {v1}: sudah masuk, lebih besar dari rencana'],
   capIncomeTip: ['The spending limit uses whichever is higher: your planned income or what has actually come in this period. Bonuses and allowances raise the limit once they arrive.', 'Batas belanja memakai yang lebih besar: pemasukan rencana atau yang sudah benar-benar masuk periode ini. Bonus dan tunjangan otomatis menaikkan batas setelah masuk.'],
   capPartnerData: ['3-period average {v1} · this period {v2}', 'Rata-rata 3 periode {v1} · periode ini {v2}'],

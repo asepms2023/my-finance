@@ -1,16 +1,16 @@
 // Rincian Formula E: dari pemasukan, sisihkan cicilan & tabungan → sisanya batas belanja
 import { formatRp } from '../../shared/money.js'
 import { t } from '../../i18n/index.js'
-import { Link } from 'react-router-dom'
-import { InfoIcon, Note } from '../../shared/Explain.jsx'
+import { Calc, InfoIcon, Note } from '../../shared/Explain.jsx'
 
 // sData = data / peringatan (selalu tampil) · sTip = penjelasan (ikon ⓘ, atau teks di mode Teks lengkap)
-function Line({ sLabel, nValue, sData, sTip, bWarn, bMinus, bTotal }) {
+function Line({ sLabel, nValue, sData, sTip, tip, bWarn, bMinus, bTotal }) {
   return (
     <div className={`flex items-baseline gap-3 py-1 ${bTotal ? 'border-t border-line pt-2 font-semibold text-heading' : ''}`}>
       <span className="flex-1">
         {sLabel}
-        {sTip && <InfoIcon sTitle={typeof sLabel === 'string' ? sLabel : t('howCalculated')} aLines={[sTip]} />}
+        {tip}
+        {sTip && <InfoIcon sTitle={sLabel} aLines={[sTip]} />}
         {sData && <span className={`block text-xs font-normal ${bWarn ? 'font-semibold text-warning' : 'text-muted'}`}>{sData}</span>}
         {sTip && (
           <Note bIcon className="block text-xs font-normal text-muted">
@@ -43,10 +43,11 @@ export default function CapBreakdown({ c, vPlan, bPenaltyOn }) {
         sTip={t('capPartnerTip')}
       />
       <Line
-        sLabel={
-          <Link to="/installments" className="text-link hover:underline">
-            {t('installmentBillsThisPeriod')}
-          </Link>
+        sLabel={t('installmentBillsThisPeriod')}
+        tip={
+          <InfoIcon sTitle={t('installmentBillsThisPeriod')}>
+            <Calc sMeaning={t('capDebtMeaning')} aFrom={[{ sLabel: 'Installments & Bills', sTo: '/installments' }]} aUsed={[{ sLabel: t('expenseCap') }]} />
+          </InfoIcon>
         }
         nValue={c.DebtPlan}
         bMinus
