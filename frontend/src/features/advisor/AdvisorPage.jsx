@@ -14,15 +14,25 @@ import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
 import { lazy, t, pl } from '../../i18n/index.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { InfoIcon, Note } from '../../shared/Explain.jsx'
 
 const vSAVE_FROM = lazy(() => ({ plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }))
 
-function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
+// sHint = penjelasan (ikut pengaturan ⓘ); sSub = data yang selalu tampil (mis. nama periode)
+function Card({ sLabel, nValue, sHint, sSub, sCls = 'text-heading' }) {
   return (
     <div className="card p-4">
-      <p className="text-xs text-muted">{sLabel}</p>
+      <p className="text-xs text-muted">
+        {sLabel}
+        {sHint && <InfoIcon sTitle={sLabel} aLines={[sHint]} />}
+      </p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{fmt(nValue)}</p>
-      {sHint && <p className="text-xs text-muted">{sHint}</p>}
+      {sSub && <p className="text-xs text-muted">{sSub}</p>}
+      {sHint && (
+        <Note bIcon className="text-xs text-muted">
+          {sHint}
+        </Note>
+      )}
     </div>
   )
 }
@@ -150,7 +160,7 @@ export default function AdvisorPage() {
               sHint={t('roomForANewInstallment')}
               sCls={vData.SafeLimitNow > 0 ? 'text-link' : 'text-danger'}
             />
-            <Card sLabel={t('bestIn6Periods')} nValue={vData.Best?.SafeLimit} sHint={vData.Best?.Label} sCls="text-link" />
+            <Card sLabel={t('bestIn6Periods')} nValue={vData.Best?.SafeLimit} sSub={vData.Best?.Label} sCls="text-link" />
           </div>
         </>
       )}
@@ -160,9 +170,9 @@ export default function AdvisorPage() {
 
       {vData.HasData && (
         <Collapsible sTitle={t('forwardTimeline')} sSub={t('lengthPeriodsAheadSafeLimitNow', { length: vData.Timeline.length, v2: fmt(vData.Timeline[0]?.SafeLimit) })}>
-          <p className="mb-2 text-xs text-muted">
+          <Note className="mb-2 text-xs text-muted">
             {t('perPeriod')} <b>{t('savings')}</b> {t('setAsideFirst')} <b>{t('installments')}</b> {t('youAlreadyHave')} <b>{t('debtCeiling')}</b> {t('avgSurplusSavingsTheMostInstallments')} <b>{t('safeLimit')}</b> {t('debtCeilingExistingInstallmentsRoomFor')}
-          </p>
+          </Note>
           {vData.Timeline.some((r) => r.DebtPlan > r.Ceiling) && (
             <p className="mb-2 rounded-lg bg-danger-soft p-2 text-xs text-danger">
               {t('yourExistingInstallmentsAreAlreadyAbove')} {fmt(vData.Timeline.find((r) => r.DebtPlan > r.Ceiling).DebtPlan)} {t('vs')}{' '}
@@ -170,10 +180,10 @@ export default function AdvisorPage() {
             </p>
           )}
           <TimelineTable aRows={vData.Timeline} />
-          <p className="mt-2 text-xs text-muted">
+          <Note sTitle={t('howCalculated')} className="mt-2 text-xs text-muted">
             {t('safeLimitSurplusSavingsTargetOr')}
             {vData.Timeline[0]?.Penalty > 0 ? t('overspendingLastPeriod') : ''}{t('goalsStopCountingAfterTheirDeadline')}
-          </p>
+          </Note>
         </Collapsible>
       )}
 

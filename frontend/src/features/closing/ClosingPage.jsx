@@ -14,6 +14,7 @@ import ShiftForm from './ShiftForm.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 import { useReloadOnLang } from '../../shared/events.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const vBADGE = {
   OPEN: 'bg-success-soft text-success',
@@ -70,9 +71,9 @@ export default function ClosingPage() {
     <div className="grid gap-4 xl:grid-cols-[18rem_1fr]">
       <div className="h-fit min-w-0">
         <Collapsible sTitle={t('periods2')} sSub={t('lengthPeriodSSelectedLabel', { length: aRows.length, label: s.Label })}>
-          <p className="text-xs text-muted">
+          <Note className="text-xs text-muted">
             {t('closeEachPeriodAfterItEnds')}
-          </p>
+          </Note>
           {sNext && sNext.Code !== s.Code && (
             <button type="button" onClick={() => setSel(sNext.Code)} className="mt-2 w-full rounded-lg bg-warning-soft p-2 text-left text-xs text-warning">
               {sNext.Label} {t('isReadyToClose')}

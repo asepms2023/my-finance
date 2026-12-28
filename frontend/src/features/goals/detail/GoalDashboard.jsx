@@ -17,6 +17,7 @@ import { t } from '../../../i18n/index.js'
 import { payLink } from '../agenda/agendaModel.js'
 import { FlowChart, PayChart } from './dashCharts.jsx'
 import { flowRows, payRows, posRows, readiness, upcoming } from './dashModel.js'
+import { Note } from '../../../shared/Explain.jsx'
 
 const aPERSON = ['#2563eb', '#0d9488']
 const nPOS = 6
@@ -334,7 +335,7 @@ export default function GoalDashboard({ vData, vAgenda, vSetor, onTab }) {
         />
         {peopleCard && <div className="lg:col-span-2">{peopleCard}</div>}
       </div>
-      <p className="text-xs text-muted">{t('dbFoot')}</p>
+      <Note className="text-xs text-muted">{t('dbFoot')}</Note>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 // - Laptop: menu kiri (bisa disembunyikan, diingat browser) + bar atas
 // - HP: bar atas ringkas + menu bawah (Overview, Transactions, ⊕, Budgets, More); More = menu geser lengkap
 // =========================
+import { NotesIntro } from './Explain.jsx'
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
@@ -282,6 +283,7 @@ export default function AppLayout() {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
+          <NotesIntro />
           <Outlet />
           <p className="mt-8 text-center text-[11px] text-faint lg:hidden">
             <StudioBadge />

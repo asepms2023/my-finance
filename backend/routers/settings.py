@@ -35,6 +35,10 @@ class AppearanceIn(BaseModel):
     lang: str | None = Field(default=None, max_length=2)
 
 
+class NotesModeIn(BaseModel):
+    mode: str = Field(max_length=4)
+
+
 class MeIn(BaseModel):
     payDay: int
     notifEmail: bool | None = None  # saklar utama email; kini diatur di /api/notify/prefs
@@ -87,6 +91,11 @@ def get_appearance(vUser: dict = Depends(get_current_user)):
 @router.put("/settings/appearance")
 def put_appearance(vBody: AppearanceIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: aps.update_appearance(get_db(), vUser, vBody.theme, vBody.accent, vBody.lang), "Appearance saved")
+
+
+@router.put("/settings/notes-mode")
+def put_notes_mode(vBody: NotesModeIn, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: aps.update_notes_mode(get_db(), vUser, vBody.mode), "Explanation setting saved")
 
 
 @router.put("/settings/go-live")

@@ -35,6 +35,7 @@ import ImportSheet from './ImportSheet.jsx'
 import LinkSheet from './LinkSheet.jsx'
 import { aSORTS, effJenis, isFiltering, leaves, shapeTree, statusKeys, statusOptions } from './budgetModel.js'
 import { useReloadOnLang } from '../../../shared/events.js'
+import { Note } from '../../../shared/Explain.jsx'
 
 const vF0 = { sText: '', aStatus: [], aWho: [], aPos: [], aJenis: [] }
 const sMQ = '(max-width: 639px)'
@@ -379,7 +380,7 @@ export default function GoalDetailPage() {
         if (bPhone || sView === 'cards') return <ItemCards key={vData.GoalId} bWide={!bPhone} aFocusIds={aFocusIds} vData={vData} aNodes={aShaped} vF={vF} {...vH} />
         return <ItemTree vData={vData} aNodes={aShaped} aFocusIds={aFocusIds} vOpen={vOpen} bForceOpen={bFilter} toggle={toggle} {...vH} />
       })()}
-      <p className="text-xs text-muted">{t('budgetColumnsHint')}</p>
+      <Note className="text-xs text-muted">{t('budgetColumnsHint')}</Note>
       </>
       )}
 

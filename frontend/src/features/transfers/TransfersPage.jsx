@@ -21,6 +21,7 @@ import TransferForm from './TransferForm.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const vTYPE = {
   SELF: 'bg-sunken text-muted',
@@ -146,9 +147,9 @@ export default function TransfersPage() {
         {vData.StartsOn && (
           <p className="mt-2 text-sm text-warning">{t('recordingStartsOn')} {fmtDate(vData.StartsOn)} {t('goLive2')}</p>
         )}
-        <p className="text-xs text-muted">
+        <Note className="text-xs text-muted">
           {t('payACreditCardTransferFrom')}
-        </p>
+        </Note>
 
         {bAdding && (
           <Sheet sTitle={t('sheetNewTransfer')} onClose={() => setAdding(false)} sWidth="sm:max-w-xl" bStatic>

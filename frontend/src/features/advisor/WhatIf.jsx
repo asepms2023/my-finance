@@ -13,6 +13,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import EmergencyNote from './EmergencyNote.jsx'
 import { lazy, t as tr } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const aMON = lazy(() => (['Jan', tr('feb'), tr('mar'), tr('apr'), tr('may'), tr('jun'), tr('jul'), tr('aug'), tr('sep'), tr('oct'), tr('nov'), tr('dec')]))
 // "2027-05" -> "May 2027" (label satu bulan, sama dengan label periode di backend)
@@ -97,11 +98,11 @@ function Result({ r }) {
         ))}
       </div>
       {i.LowInstallment && <p className="text-xs text-warning">{tr('installmentIsLowerThanThePrincipal')}</p>}
-      {r.Mode === 'ADJUSTMENT' && <p className="text-xs text-muted">{tr('countedAs')} {fmt(r.PlanPerMonth)}{tr('monthBufferAmountMayChange')}</p>}
+      {r.Mode === 'ADJUSTMENT' && <Note sTitle={tr('howCalculated')} className="text-xs text-muted">{tr('countedAs')} {fmt(r.PlanPerMonth)}{tr('monthBufferAmountMayChange')}</Note>}
       </Collapsible>
 
       <Collapsible bPlain sTitle={tr('monthByMonth')} sSub={tr('lengthMonthSV2OverThe', { length: r.Months.length, v2: r.OverMonths || 0 })}>
-      <p className="mb-1 text-xs text-muted">{tr('marginSafeLimitInstallmentMinusThe')}</p>
+      <Note sTitle={tr('howCalculated')} className="mb-1 text-xs text-muted">{tr('marginSafeLimitInstallmentMinusThe')}</Note>
       {/* HP: kartu per bulan */}
       <ul className="divide-y divide-line sm:hidden">
         {aPage.map((m) => {

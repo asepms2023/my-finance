@@ -19,6 +19,7 @@ import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { Note } from '../../shared/Explain.jsx'
 
 function Card({ sLabel, nValue, sCls, children }) {
   return (
@@ -162,10 +163,10 @@ export default function TransactionsPage() {
             ]}
           />
           {Number(vData.Summary.SharePaidByPartner) > 0 && (
-            <p className="mt-1 text-xs text-muted">
+            <Note className="mt-1 text-xs text-muted">
               {t('notCountedYet')} {formatRp(vData.Summary.SharePaidByPartner)} {t('ofYourSplitBillShareWas')}{' '}
               {vData.PartnerName || 'partner'}{t('itLeavesYourWalletWhenYou')}
-            </p>
+            </Note>
           )}
         </Card>
         <Card
@@ -174,10 +175,10 @@ export default function TransactionsPage() {
           sCls={vData.Summary.AfterTransfers < 0 ? 'text-danger' : 'text-heading'}
         >
           {Number(vData.Summary.SplitNet) !== 0 && (
-            <p className="mt-1 text-xs text-muted">
+            <Note sTitle={t('howCalculated')} className="mt-1 text-xs text-muted">
               {t('net4')} {formatRp(vData.Summary.AfterTransfers - vData.Summary.SplitNet)} {t('incomeSpending')}{' '}
               {Number(vData.Summary.SplitNet) > 0 ? '+' : '−'} {formatRp(Math.abs(vData.Summary.SplitNet))} {t('splitBillsPaidForPaidBack')}
-            </p>
+            </Note>
           )}
         </Card>
       </div>

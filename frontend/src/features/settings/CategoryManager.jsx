@@ -13,6 +13,7 @@ import Sheet from '../../shared/Sheet.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import FilterBar from '../../shared/FilterBar.jsx'
 import { useConfirm } from '../../shared/useConfirm.jsx'
+import { Note } from '../../shared/Explain.jsx'
 import { useColTable } from '../../shared/table/useColTable.jsx'
 import { useSticky } from '../../shared/sticky.js'
 import { textMatch } from '../../shared/filterUtils.js'
@@ -173,7 +174,7 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
         </table>
       </div>
 
-      <div className="mt-3 space-y-1 text-xs text-muted">
+      <Note className="mt-3 space-y-1 text-xs text-muted">
         {aCols.map(([k, , sT, sB]) => (
           <p key={k}>
             <b className="text-body">{t(sT)}</b> = {t(sB)}
@@ -182,7 +183,7 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
         <p>{sType === 'INCOME' ? t('catOneOfTwo') : t('catBothOk')}</p>
         <p>{t('catAutoSave')}</p>
         <p>{t('catDeleteRule')}</p>
-      </div>
+      </Note>
       {confirmNode}
     </Wrap>
   )

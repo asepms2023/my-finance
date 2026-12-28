@@ -9,6 +9,7 @@ import Icon from '../../shared/Icon.jsx'
 import { useReloadOnLang } from '../../shared/events.js'
 import { useSticky } from '../../shared/sticky.js'
 import { lazy, sLOCALE, t } from '../../i18n/index.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const nSIZE = 20
 const vGROUP = lazy(() => ({
@@ -88,7 +89,7 @@ export default function ActivityLog() {
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-xs text-muted">{t('actIntro')}</p>
+      <Note className="text-xs text-muted">{t('actIntro')}</Note>
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <select value={sWho} onChange={(e) => setWho(e.target.value)} className="input input-sm min-w-0 sm:w-auto" aria-label={t('actWho')}>
           <option value="ALL">{t('actWhoAll')}</option>

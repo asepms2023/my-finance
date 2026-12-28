@@ -20,13 +20,21 @@ import Segmented from '../../shared/Segmented.jsx'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { InfoIcon, Note } from '../../shared/Explain.jsx'
 
 function Card({ sLabel, sValue, sCls = 'text-heading', sHint }) {
   return (
     <div className="card p-4">
-      <p className="text-xs text-muted">{sLabel}</p>
+      <p className="text-xs text-muted">
+        {sLabel}
+        {sHint && <InfoIcon sTitle={sLabel} aLines={[sHint]} />}
+      </p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{sValue}</p>
-      {sHint && <p className="text-xs text-faint">{sHint}</p>}
+      {sHint && (
+        <Note bIcon className="text-xs text-faint">
+          {sHint}
+        </Note>
+      )}
     </div>
   )
 }
@@ -147,9 +155,9 @@ export default function InstallmentsPage() {
           sSub={t('lengthBillS', { length: vBills.Bills.length })}
           bForceOpen={bFocus}
         >
-          <p className="text-xs text-muted">
+          <Note className="text-xs text-muted">
             {t('confirmSetsThisMonthSAmount')}
-          </p>
+          </Note>
           {vBills.Bills.length > 0 && (
             <FilterBar
               sText={sText}
@@ -209,9 +217,9 @@ export default function InstallmentsPage() {
             )
           }
         >
-          <p className="mb-3 text-xs text-muted">
+          <Note className="mb-3 text-xs text-muted">
             {t('paylaterLoansAndCardInstallmentsNormal')}
-          </p>
+          </Note>
           {bAdding && (
             <Sheet sTitle={t('sheetNewContract')} onClose={() => setAdding(false)} sWidth="sm:max-w-xl" bStatic>
               <ContractForm vOptions={vOptions} onSaved={() => (setAdding(false), load())} onCancel={() => setAdding(false)} />

@@ -15,13 +15,21 @@ import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { fetchFresh, peek } from '../../shared/swr.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { InfoIcon, Note } from '../../shared/Explain.jsx'
 
 function Card({ sLabel, nValue, sHint, sCls = 'text-heading' }) {
   return (
     <div className="card p-4">
-      <p className="text-xs text-muted">{sLabel}</p>
+      <p className="text-xs text-muted">
+        {sLabel}
+        {sHint && <InfoIcon sTitle={sLabel} aLines={[sHint]} />}
+      </p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{formatRp(nValue)}</p>
-      {sHint && <p className="text-xs text-faint">{sHint}</p>}
+      {sHint && (
+        <Note bIcon className="text-xs text-faint">
+          {sHint}
+        </Note>
+      )}
     </div>
   )
 }
@@ -65,10 +73,10 @@ export default function GoalsPage() {
         <Card sLabel={t('myPersonalGoals')} nValue={s.MyGoals} />
         <Card sLabel={t('jointGoals')} nValue={s.JointGoals} />
       </div>
-      <p className="text-xs text-muted">
+      <Note className="text-xs text-muted">
         {t('aDepositMovesMoneyIntoThe')}{' '}
         <b>{formatRp(s.MyEmergencyFund)}</b>.
-      </p>
+      </Note>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1 text-sm text-muted">

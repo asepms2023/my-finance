@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useNavigate } from 'react-router-dom'
 import { apiFetch, setApiHooks } from './api.service.js'
 import { applyAppearance } from './theme.js'
+import { applyNotesMode } from './notes.js'
 import { sLANG, setLang, t, useLang } from '../i18n/index.js'
 import { clearSticky } from './sticky.js'
 import { clearMem } from './swr.js'
@@ -25,6 +26,7 @@ export function AuthProvider({ children }) {
   const setUser = useCallback((v) => {
     if (v?.Appearance) {
       applyAppearance(v.Appearance)
+      applyNotesMode(v.Appearance.Notes)
       if (v.Appearance.Lang && v.Appearance.Lang !== sLANG) setLang(v.Appearance.Lang) // bahasa akun berbeda: muat ulang
     }
     setUserRaw(v)

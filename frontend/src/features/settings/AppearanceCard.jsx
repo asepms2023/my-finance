@@ -8,11 +8,13 @@ import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import Icon from '../../shared/Icon.jsx'
+import { applyNotesMode, useNotesMode } from '../../shared/notes.js'
 import { applyAppearance, contrastWithWhite, currentAccent, currentTheme, isHex, nMIN_CONTRAST, sDEFAULT_ACCENT } from '../../shared/theme.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { aLANGS, lazy, sLANG, t } from '../../i18n/index.js'
 import { changeLang } from '../../shared/langSwitch.js'
 import Segmented from '../../shared/Segmented.jsx'
+import { Note as ExNote } from '../../shared/Explain.jsx'
 
 const aRGB = lazy(() => ([
   ['r', t('red'), '#f1d4d4', '#dc2626'],
@@ -102,12 +104,14 @@ export default function AppearanceCard() {
       <div>
         <p className="mb-2 text-sm font-semibold text-body">{t('language')}</p>
         <Segmented aOptions={aLANGS} sValue={sLANG} onChange={(k) => changeLang(k, true)} sLabel={t('language')} />
-        <p className="mt-1 text-xs text-muted">{t('languageHint')}</p>
+        <ExNote className="mt-1 text-xs text-muted">{t('languageHint')}</ExNote>
       </div>
+
+      <NotesModePick />
 
       <div>
         <p className="text-sm font-semibold text-body">{t('accentColour')}</p>
-        <p className="mb-3 text-xs text-muted">{t('onlyForYouUsedForButtons')}</p>
+        <ExNote className="mb-3 text-xs text-muted">{t('onlyForYouUsedForButtons')}</ExNote>
         <div className="flex flex-wrap items-center gap-2.5">
           {aPresets.map((p) => {
             const bOn = sAccent.toLowerCase() === p.Hex
@@ -183,7 +187,7 @@ export default function AppearanceCard() {
             <Notice>{t('whiteTextOnThisColourIs')} {nMIN_CONTRAST} : 1.</Notice>
           </div>
         )}
-        <p className="mt-3 text-xs text-muted">{t('redAmberAndGreenAlwaysMean')}</p>
+        <ExNote className="mt-3 text-xs text-muted">{t('redAmberAndGreenAlwaysMean')}</ExNote>
       </div>
 
       <Notice>{sError}</Notice>
@@ -201,6 +205,39 @@ export default function AppearanceCard() {
           {t('resetToDefault')}
         </button>
       </div>
+    </div>
+  )
+}
+
+// Penjelasan rumus & catatan: Ikon ⓘ / Teks lengkap / Sembunyikan (langsung tersimpan ke akun)
+function NotesModePick() {
+  const toast = useToast()
+  const sMode = useNotesMode()
+  async function pick(k) {
+    const sOld = sMode
+    applyNotesMode(k)
+    try {
+      await apiFetch('/settings/notes-mode', { sMethod: 'PUT', vBody: { mode: k } })
+    } catch (e) {
+      applyNotesMode(sOld)
+      toast.error(e.message)
+    }
+  }
+  return (
+    <div>
+      <p className="mb-2 text-sm font-semibold text-body">{t('notesModeTitle')}</p>
+      <Segmented
+        aOptions={[
+          ['ICON', t('notesModeIcon')],
+          ['FULL', t('notesModeFull')],
+          ['HIDE', t('notesModeHide')],
+        ]}
+        sValue={sMode}
+        onChange={pick}
+        sLabel={t('notesModeTitle')}
+      />
+      <p className="mt-1 text-xs text-muted">{t(`notesModeHint${sMode}`)}</p>
+      <p className="mt-0.5 text-xs text-muted">{t('notesModeAlways')}</p>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import RecurringForm from './RecurringForm.jsx'
 import { t as tr } from '../../i18n/index.js'
 import { useReloadOnLang } from '../../shared/events.js'
+import { Note } from '../../shared/Explain.jsx'
 
 export default function RecurringPanel({ onChanged }) {
   const toast = useToast()
@@ -57,9 +58,9 @@ export default function RecurringPanel({ onChanged }) {
           </button>
         )}
       </div>
-      <p className="text-xs text-muted">
+      <Note className="text-xs text-muted">
         {tr('everyPeriodEachActiveItemAppears')}
-      </p>
+      </Note>
       {vEdit === 'new' && (
         <Sheet sTitle={tr('sheetNewRecurring')} onClose={() => setEdit(null)} sWidth="sm:max-w-xl" bStatic>
           <RecurringForm vOptions={vData.Options} onSaved={saved} onCancel={() => setEdit(null)} />

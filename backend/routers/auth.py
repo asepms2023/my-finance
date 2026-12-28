@@ -204,7 +204,7 @@ def revoke_all_devices(vUser: dict = Depends(get_current_user)):
 
 def _with_appearance(vUser: dict) -> dict:
     vAp = get_appearance(get_db(), vUser["IUSERID"])
-    return dict(svc.public_user(vUser), Appearance={"Theme": vAp["Theme"], "Accent": vAp["Accent"], "Lang": vAp["Lang"]})
+    return dict(svc.public_user(vUser), Appearance={"Theme": vAp["Theme"], "Accent": vAp["Accent"], "Lang": vAp["Lang"], "Notes": vAp["Notes"]})
 
 
 @router.get("/me")

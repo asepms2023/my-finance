@@ -3,10 +3,12 @@
 // Laptop (ada hover): arahkan kursor → kotak kecil berisi judul + rumus; klik juga bisa.
 // HP (tidak ada hover): ketuk → panel dari bawah layar (bottom sheet); ketuk di luar / Close untuk menutup.
 // Tanda yang bisa dijelaskan: garis bawah putus-putus. Satu penjelasan tampil pada satu waktu.
+// Mode penjelasan "Sembunyikan" (Settings › Tampilan): angka/teks tetap tampil, tanpa garis & penjelasan.
 // =========================
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../i18n/index.js'
+import { useNotesMode } from './notes.js'
 
 const bHover = () => typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 
@@ -15,6 +17,7 @@ export default function InfoTip({ sTitle, aLines = [], children, className = '' 
   const [bSheet, setSheet] = useState(false) // HP: panel bawah
   const refEl = useRef(null)
   const aShow = aLines.filter(Boolean)
+  const sNotes = useNotesMode()
 
   // hanya satu penjelasan terbuka: tutup bila ada InfoTip lain dibuka
   useEffect(() => {
@@ -39,6 +42,8 @@ export default function InfoTip({ sTitle, aLines = [], children, className = '' 
     announce()
     setSheet(true)
   }
+
+  if (sNotes === 'HIDE') return <span className={className}>{children}</span>
 
   const vBody = (
     <>

@@ -15,6 +15,7 @@ import ReminderPreview from './ReminderPreview.jsx'
 import NotifSettings from './NotifSettings.jsx'
 import { Section } from './SettingsHub.jsx'
 import { sLOCALE, t } from '../../i18n/index.js'
+import { Note } from '../../shared/Explain.jsx'
 
 
 function SaveBar({ bBusy }) {
@@ -133,10 +134,10 @@ function GlobalForm({ vGlobal, onSaved }) {
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-muted">
+        <Note className="mt-1 text-xs text-muted">
           {t('ifNobodyClosesAPeriodIt')} {nAutoClose + 1} {t('afterItEndsEGA')}{' '}
           {23 + nAutoClose + 1} {t('decAt0700YouCan')}
-        </p>
+        </Note>
       </div>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={bUseHist} onChange={(e) => setUseHist(e.target.checked)} className="mt-0.5 h-4 w-4" />

@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import { formatRp } from '../../shared/money.js'
 import { t } from '../../i18n/index.js'
+import { InfoIcon, Note } from '../../shared/Explain.jsx'
 
 const fmt = (n) => formatRp(n == null ? n : Math.round(Number(n)))
 
@@ -10,7 +11,14 @@ function Row({ sLabel, sHint, nValue, sSign, bTotal }) {
     <div className={`flex items-baseline gap-3 py-1.5 ${bTotal ? 'border-t border-line font-semibold text-heading' : ''}`}>
       <span className="flex-1">
         {sLabel}
-        {sHint && <span className="block text-xs font-normal text-muted">{sHint}</span>}
+        {/* teks = penjelasan (ikut pengaturan ⓘ); link = navigasi, selalu tampil */}
+        {typeof sHint === 'string' && <InfoIcon sTitle={sLabel} aLines={[sHint]} />}
+        {sHint && typeof sHint !== 'string' && <span className="block text-xs font-normal text-muted">{sHint}</span>}
+        {typeof sHint === 'string' && (
+          <Note bIcon className="block text-xs font-normal text-muted">
+            {sHint}
+          </Note>
+        )}
       </span>
       <span className="text-right whitespace-nowrap">
         {sSign}
@@ -35,18 +43,18 @@ export default function MoneyNow({ m, nPlanLeft }) {
       {m.CardDebt > 0 && <Row sLabel={t('creditCardBills')} nValue={m.CardDebt} sSign="− " />}
       <Row sLabel={t('freeCash')} sHint={t('whatTheWhatIfUsesWhen')} nValue={m.FreeCash} bTotal />
       {m.LaterBills > 0 && (
-        <p className="mt-2 rounded-lg bg-sunken p-2 text-xs text-muted">
+        <Note sTitle={t('noteLaterBills')} className="mt-2 rounded-lg bg-sunken p-2 text-xs text-muted">
           {t('installmentsInLaterPeriods')} <b>{fmt(m.LaterBills)}</b>{t('notDeductedHereTheyArePaid')}
-        </p>
+        </Note>
       )}
       {nPlanLeft != null && (
-        <p className="mt-2 rounded-lg bg-sunken p-2 text-xs text-muted">
+        <Note sTitle={t('noteVsBudgets')} className="mt-2 rounded-lg bg-sunken p-2 text-xs text-muted">
           {t('differentNumberDifferentQuestionThisPeriod')}{' '}
           <Link to="/budgets" className="text-link hover:underline">
             {t('budgets')}
           </Link>{' '}
           {t('stillHas')} <b>{fmt(nPlanLeft)}</b> {t('leftThatCountsOnlyThisPeriod')}
-        </p>
+        </Note>
       )}
     </section>
   )

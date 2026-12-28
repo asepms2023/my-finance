@@ -6,6 +6,7 @@ import { rp } from './chartFormat.js'
 import Icon from '../../shared/Icon.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import { lazy, t as tr } from '../../i18n/index.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const aCHARTS = lazy(() => ([
   ['ie', tr('moneyInVsOut'), tr('perPeriod2')],
@@ -171,9 +172,9 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
       <div className="flex flex-wrap items-center gap-3 px-1">
         <div className="flex-1">
           <p className="eyebrow-acc">{tr('analysis')}</p>
-          <p className="text-xs text-muted">
+          <Note className="text-xs text-muted">
             {d.Scope === 'kita' ? tr('mePartnerCombinedTransfersBetweenYou', { me: sMe, partner: sPartner }) : tr('onlyMyIncomeSpending')}
-          </p>
+          </Note>
         </div>
         {sPartner && (
           <Segmented aOptions={[['me', tr('me')], ['kita', tr('kita')]]} sValue={sScope} onChange={(k) => setScope(k)} sLabel={tr('analysisScope')} />
@@ -249,10 +250,10 @@ export default function AnalysisSection({ sMe, sPartner, nVersion }) {
             )}
           </div>
           {!bTable && (sOpen === 'ie' || sOpen === 'pace') && (
-            <p className="px-4 pb-3 text-center text-xs text-muted">
+            <Note className="px-4 pb-3 text-center text-xs text-muted">
               {tr('dragTheSliderHandlesUnderThe')}
               <span className="sm:hidden"> {tr('turnYourPhoneSidewaysForA')}</span>
-            </p>
+            </Note>
           )}
         </div>
       )}

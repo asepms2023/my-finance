@@ -14,6 +14,7 @@ import { formatRp } from '../../shared/money.js'
 import { lazy, sLOCALE, t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useColTable } from '../../shared/table/useColTable.jsx'
+import { Note as ExNote } from '../../shared/Explain.jsx'
 
 const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
@@ -328,7 +329,7 @@ function Note({ vData }) {
   if (!p) return null
   const bCarried = vData.Periods.some((x) => !x.PlanSaved)
   return (
-    <p className="mt-2 text-xs text-muted">
+    <ExNote className="mt-2 text-xs text-muted">
       {p.Start ? `${shortCode(p.Code)} = ${fmtDay(p.Start)} – ${fmtDay(p.End)} · ` : ''}
       <span className="text-danger">{t('red')}</span> {t('overBudget')} <b>{t('plan2')}</b> {t('futurePeriodBudgetOnly')} ·{' '}
       {(vData.AvgPeriods?.length || 0) >= 2
@@ -341,7 +342,7 @@ function Note({ vData }) {
           · <span className="text-warning">*</span> {t('planCarriedOver')}
         </>
       )}
-    </p>
+    </ExNote>
   )
 }
 

@@ -94,6 +94,7 @@ vLABEL = {
     "SETTINGS_GLOBAL": ("Changed shared settings", "Mengubah pengaturan bersama"),
     "SETTINGS_USER": ("Changed my preferences", "Mengubah preferensi"),
     "SETTINGS_APPEARANCE": ("Changed appearance", "Mengubah tampilan"),
+    "SETTINGS_NOTES": ("Changed how explanations are shown", "Mengubah cara penjelasan ditampilkan"),
     "NOTIF_PREFS": ("Changed notification settings", "Mengubah pengaturan notifikasi"),
     "GO_LIVE_SET": ("Set the go-live date", "Mengatur tanggal go-live"),
     "SETUP_FINISHED": ("Finished initial setup", "Menyelesaikan pengaturan awal"),

@@ -51,6 +51,8 @@ vID = {
     "Category renamed": "Kategori diganti namanya",
     "Category updated": "Kategori diperbarui",
     "Category deleted": "Kategori dihapus",
+    "Explanation setting saved": "Pengaturan penjelasan disimpan",
+    "Explanation mode must be ICON, FULL or HIDE": "Pilihan penjelasan harus ICON, FULL, atau HIDE",
     "Category activated": "Kategori diaktifkan",
     "Category deactivated": "Kategori dinonaktifkan",
     "'{0}' has been used, so it can only be deactivated": "'{0}' sudah pernah dipakai, jadi hanya bisa dinonaktifkan",

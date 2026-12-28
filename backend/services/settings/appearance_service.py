@@ -1,6 +1,8 @@
 # =========================
 # TAMPILAN PER PENGGUNA: tema (light / dark) + warna aksen
 # - Disimpan di konfigurasi user (MYFFAFIN_MSTCONFIGS: VTHEME, VACCENT, VLANG), jadi ikut ke semua perangkat.
+# - VNOTEMODE: cara menampilkan penjelasan rumus & catatan: ICON (ikon ⓘ, bawaan) | FULL (teks lengkap) | HIDE.
+#   Peringatan dan data selalu tampil; hanya penjelasan yang ikut pilihan ini.
 # - VLANG: bahasa tampilan (EN bawaan / ID); pesan dari server ikut bahasa ini lewat header X-MYF-Lang.
 # - Warna aksen dipakai untuk tombol (tulisan putih) dan tautan (di atas latar putih), sehingga kontrasnya
 #   terhadap putih wajib >= 4.5 : 1 (WCAG AA). Warna status (merah/kuning/hijau) tidak bisa diubah.
@@ -14,6 +16,8 @@ from services.settings.settings_service import SettingsError, _user_config, sCOL
 sDEFAULT_THEME = "light"
 sDEFAULT_ACCENT = "#047857"
 sDEFAULT_LANG = "EN"
+sDEFAULT_NOTES = "ICON"
+aNOTE_MODES = ("ICON", "FULL", "HIDE")
 aLANGS = ("EN", "ID")
 nMIN_CONTRAST = 4.5
 aPRESETS = [
@@ -47,7 +51,20 @@ def get_appearance(pDb, pUserId: int) -> dict:
     vCfg = _user_config(pDb, pUserId)
     return {"Theme": vCfg.get("VTHEME") or sDEFAULT_THEME, "Accent": vCfg.get("VACCENT") or sDEFAULT_ACCENT,
             "Lang": vCfg.get("VLANG") if vCfg.get("VLANG") in aLANGS else sDEFAULT_LANG,
+            "Notes": vCfg.get("VNOTEMODE") if vCfg.get("VNOTEMODE") in aNOTE_MODES else sDEFAULT_NOTES,
             "Presets": aPRESETS, "MinContrast": nMIN_CONTRAST}
+
+
+def update_notes_mode(pDb, pUser: dict, pMode: str) -> dict:
+    sMode = str(pMode or "").upper()
+    if sMode not in aNOTE_MODES:
+        raise SettingsError(422, "Explanation mode must be ICON, FULL or HIDE")
+    vOld = _user_config(pDb, pUser["IUSERID"])
+    if vOld.get("VNOTEMODE") != sMode:
+        pDb[sCOL].update_one({"IUSERID": pUser["IUSERID"]}, {"$set": {"VNOTEMODE": sMode, "DUPDATED": now_utc()}})
+        write_audit(pDb, pUser["IUSERID"], "SETTINGS_NOTES", "CONFIG", pUser["IUSERID"],
+                    {"VNOTEMODE": [vOld.get("VNOTEMODE"), sMode]})
+    return get_appearance(pDb, pUser["IUSERID"])
 
 
 def update_appearance(pDb, pUser: dict, pTheme: str, pAccent: str, pLang: str | None = None) -> dict:

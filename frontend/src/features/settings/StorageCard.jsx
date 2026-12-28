@@ -10,6 +10,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 import { useReloadOnLang } from '../../shared/events.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const vLEVEL = {
   green: { sBar: 'bg-success', sText: 'text-success', sBg: 'bg-success-soft' },
@@ -126,7 +127,7 @@ export default function StorageCard() {
 
       <div>
         <p className="font-semibold text-body">{t('largestDataIn')} {v.Database}</p>
-        <p className="text-xs text-muted">{t('sizeIncludesTheSearchIndexesSo')}</p>
+        <Note className="text-xs text-muted">{t('sizeIncludesTheSearchIndexesSo')}</Note>
         <ul className="mt-1 divide-y divide-line">
           {v.Top.map((x) => (
             <li key={x.Name} className="flex justify-between gap-2 py-1.5">

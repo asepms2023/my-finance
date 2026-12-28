@@ -22,6 +22,7 @@ import MoreMenu from '../../../shared/MoreMenu.jsx'
 import AgendaTimeline from './AgendaTimeline.jsx'
 import { aSTATUS_OPTS, dayMonth, filterAgenda, monthKey, monthName, payLink, summarize } from './agendaModel.js'
 import { aAGENDA_FIELDS, aAGENDA_SINGLE, guessAgendaField } from './agendaWords.js'
+import { Note } from '../../../shared/Explain.jsx'
 
 const vF0 = { sText: '', aStatus: [], aPic: [], aMonth: [], aKind: [] }
 const readView = (k, s) => {
@@ -209,7 +210,7 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
       ) : (
         <AgendaList vList={{ ...vList, CanEdit: bEdit }} aItems={aShown} bPhone={bPhone} onOpen={open} onToggle={toggle} />
       )}
-      <p className="text-xs text-muted">{t('agFootHint')}</p>
+      <Note className="text-xs text-muted">{t('agFootHint')}</Note>
 
       {(vSheet?.type === 'add' || vSheet?.type === 'edit') && (
         <AgendaForm vList={vList} aFlat={aFlat} vAgenda={vSheet.a} onClose={() => setSheet(null)} onSaved={done} />

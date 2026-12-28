@@ -18,6 +18,7 @@ import { fmtDate } from '../../../shared/dates.js'
 import { formatRp } from '../../../shared/money.js'
 import { useToast } from '../../../shared/Toast.jsx'
 import { sLOCALE, t } from '../../../i18n/index.js'
+import { Note } from '../../../shared/Explain.jsx'
 
 const vSRC = { TERM: 'stSrcTerm', AGENDA: 'stSrcAgenda', NODATE: 'stSrcNoDate', UNALLOC: 'stSrcUnalloc' }
 
@@ -360,7 +361,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
           </div>
         )}
         {footer}
-        <p className="mt-2 text-xs text-muted">{t('stFormula')}</p>
+        <Note sTitle={t('howCalculated')} className="mt-2 text-xs text-muted">{t('stFormula')}</Note>
       </section>
     </div>
   )

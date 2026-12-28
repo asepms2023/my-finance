@@ -12,6 +12,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import Icon from '../../shared/Icon.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import { Note } from '../../shared/Explain.jsx'
 
 const aGROUPS = ['BILLS', 'GOALS', 'BUDGET', 'PARTNER', 'SYSTEM']
 const aDUE = ['H7', 'H5', 'H3', 'H2', 'H1', 'H0', 'LATE']
@@ -288,7 +289,7 @@ export default function NotifSettings() {
         ))}
       </div>
 
-      <p className="text-xs text-muted">{t('notifFootnote2')}</p>
+      <Note className="text-xs text-muted">{t('notifFootnote2')}</Note>
       <button type="button" onClick={save} disabled={bBusy || !bDirty} className="btn btn-primary">
         {bBusy ? t('saving') : t('save')}
       </button>

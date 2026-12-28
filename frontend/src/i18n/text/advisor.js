@@ -73,6 +73,8 @@ export default {
   notEnoughCashBeforePayday: ['Not enough cash before payday.', 'Uang enggak cukup sebelum gajian.'],
   notEnoughDataYetFillIn: ['Not enough data yet. Fill in the 3 periods before go-live in', 'Data belum cukup. Isi 3 periode sebelum go-live di'],
   notPaidYetIncludingOverdue: ['not paid yet, including overdue', 'belum dibayar, termasuk yang lewat jatuh tempo'],
+  noteLaterBills: ['Installments in later periods', 'Cicilan periode berikutnya'],
+  noteVsBudgets: ['Why this differs from Budgets', 'Kenapa beda dengan Budgets'],
   ofSpendingInstallmentsTarget: ['of spending + installments (target', 'dari belanja + cicilan (target'],
   orWaitUntilYourFirstFull: [', or wait until your first full period is recorded.', ', atau tunggu sampai periode penuh pertama tercatat.'],
   overspendingLastPeriod: [' − overspending last period', ' − kelebihan belanja periode lalu'],
