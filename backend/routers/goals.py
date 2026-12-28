@@ -1,6 +1,7 @@
 # =========================
 # ENDPOINT SAVINGS GOALS (/api/goals)
 # =========================
+from core.demo import blocked as demo_blocked
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -144,6 +145,18 @@ def item_options(vUser: dict = Depends(get_current_user)):
 
 class ImportFileIn(BaseModel):
     file: str = Field(default="", max_length=4_500_000)  # .xlsx base64
+    template: str = Field(default="", max_length=20)  # atau kode template bawaan (dibaca server, tanpa unduh)
+
+
+def _inspect_src(vBody, vGoal: dict, fnGuess=None, sSheet: str = "Anggaran") -> dict:
+    """Isi file unggahan, atau template bawaan (lembar yang sesuai langsung dipilih)."""
+    if not vBody.template:
+        return gx.inspect(vBody.file, fnGuess)
+    from services.goal import goal_templates as gtp  # noqa: PLC0415
+    v = gx.inspect(gtp.as_b64(vBody.template, vGoal), fnGuess)
+    v["Sheets"] = [x for x in v["Sheets"] if x["Name"] != "Petunjuk"]
+    v["Suggested"] = next((i for i, x in enumerate(v["Sheets"]) if x["Name"] == sSheet), 0)
+    return v
 
 
 class ImportRowsIn(BaseModel):
@@ -151,12 +164,37 @@ class ImportRowsIn(BaseModel):
     defaultPos: str | None = Field(default=None, max_length=80)
 
 
+@router.get("/{iGoalId}/templates")
+def templates(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    """Daftar template bawaan + apakah boleh diunduh (mode demo: tidak)."""
+    from core.demo import is_demo  # noqa: PLC0415
+    from services.goal import goal_templates as gtp  # noqa: PLC0415
+
+    def go():
+        gi._goal(get_db(), vUser, iGoalId)  # noqa: SLF001
+        return {"Templates": gtp.list_templates(), "CanDownload": not is_demo()}
+    return _run(go, "OK")
+
+
+@router.get("/{iGoalId}/templates/{sCode}/download")
+def template_download(iGoalId: int, sCode: str, vUser: dict = Depends(get_current_user)):
+    if (vDemo := demo_blocked()) is not None:
+        return vDemo
+    from services.goal import goal_templates as gtp  # noqa: PLC0415
+    try:
+        bData, sName = gtp.build(sCode, gi._goal(get_db(), vUser, iGoalId))  # noqa: SLF001
+    except TxnError as vError:
+        return res(0, vError.sMessage, None, vError.nHttp)
+    return Response(content=bData, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{sName}"', "Cache-Control": "no-store"})
+
+
 @router.post("/{iGoalId}/import/inspect")
 def import_inspect(iGoalId: int, vBody: ImportFileIn, vUser: dict = Depends(get_current_user)):
     """Baca file Excel: sheet, tebakan baris judul, isi tabel (belum menyimpan apa pun)."""
     def go():
-        gi._goal(get_db(), vUser, iGoalId)  # noqa: SLF001 (cek akses dulu)
-        return gx.inspect(vBody.file)
+        vGoal = gi._goal(get_db(), vUser, iGoalId)  # noqa: SLF001 (cek akses dulu)
+        return _inspect_src(vBody, vGoal)
     return _run(go, "OK")
 
 
@@ -172,6 +210,8 @@ def import_apply(iGoalId: int, vBody: ImportRowsIn, vUser: dict = Depends(get_cu
 
 @router.get("/{iGoalId}/export")
 def export_items(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    if (vDemo := demo_blocked()) is not None:
+        return vDemo
     try:
         bData, sName = gx.export(get_db(), vUser, iGoalId)
     except TxnError as vError:
@@ -271,8 +311,8 @@ def agenda_inspect(iGoalId: int, vBody: ImportFileIn, vUser: dict = Depends(get_
     from services.goal.goal_agenda_words import guess_field  # noqa: PLC0415
 
     def go():
-        gag._goal_ev(get_db(), vUser, iGoalId)  # noqa: SLF001 (cek akses dulu)
-        return gx.inspect(vBody.file, guess_field)
+        vGoal = gag._goal_ev(get_db(), vUser, iGoalId)  # noqa: SLF001 (cek akses dulu)
+        return _inspect_src(vBody, vGoal, guess_field, "Persiapan")
     return _run(go, "OK")
 
 
@@ -288,6 +328,8 @@ def agenda_apply(iGoalId: int, vBody: AgendaRowsIn, vUser: dict = Depends(get_cu
 
 @router.get("/{iGoalId}/agenda/export")
 def agenda_export(iGoalId: int, vUser: dict = Depends(get_current_user)):
+    if (vDemo := demo_blocked()) is not None:
+        return vDemo
     try:
         bData, sName = gag.export(get_db(), vUser, iGoalId)
     except TxnError as vError:

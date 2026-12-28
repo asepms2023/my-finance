@@ -27,6 +27,7 @@ class ContractIn(BaseModel):
     principal: tAmount = None
     histPaidCount: int | None = None
     histPaidAmount: tAmount = None
+    cardWalletId: int | None = None  # wajib untuk cicilan kartu kredit (CREDITCARD)
     note: str | None = Field(default=None, max_length=300)
 
 

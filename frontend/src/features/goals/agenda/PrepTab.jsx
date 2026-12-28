@@ -3,6 +3,7 @@
 // Ringkasan (agenda · terlambat · 7 hari ke depan · selesai bulan ini) + cari / filter
 // + tampilan Daftar / Timeline / Tabel (laptop & HP), diingat per perangkat.
 // =========================
+import { useDemo } from '../../../shared/demo.js'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import useFocusTarget from '../../../shared/useFocusTarget.js'
@@ -77,6 +78,7 @@ function Card({ sTitle, sValue, sTone, children }) {
 }
 
 export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload }) {
+  const bDemo = useDemo()
   const toast = useToast()
   const navigate = useNavigate()
   const [vF, setF] = useSticky(`agenda.${vGoal.GoalId}.filter`, vF0)
@@ -195,7 +197,7 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
         <span className="ml-auto flex items-center gap-2">
           <MoreMenu
             aItems={[
-              { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aItems.length },
+              !bDemo && { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aItems.length },
               bEdit && { sKey: 'imp', sLabel: t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }) },
             ]}
           />

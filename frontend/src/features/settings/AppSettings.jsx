@@ -1,6 +1,7 @@
 // =========================
 // MYFFAFIN010 - PENGATURAN APLIKASI: umum (berdua), milik saya, go-live
 // =========================
+import { useDemo } from '../../shared/demo.js'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
@@ -232,6 +233,7 @@ function GoLiveForm({ vGlobal, aOptions, onSaved }) {
 }
 
 export default function AppSettings() {
+  const bDemo = useDemo()
   const [vData, setData] = useState(null)
   const [sError, setError] = useState('')
   const [nVersion, setVersion] = useState(0)
@@ -278,7 +280,7 @@ export default function AppSettings() {
         <ReminderPreview nVersion={nVersion} />
       </Section>
       <Section sKey="export" sIcon="download" nOrder={90} sTitle={t('exportToExcel')} sDesc={t('setDescExport')}>
-        <ExportExcel />
+        {bDemo ? <p className="text-sm text-muted">{t('demoNoDownload')}</p> : <ExportExcel />}
       </Section>
       {vData?.Global.SetupDone && (
         <Section sKey="history" sIcon="calendar" nOrder={100} sTitle={t('preGoLiveSummary')} sDesc={t('setDescHistory')}>
@@ -289,7 +291,7 @@ export default function AppSettings() {
         <StorageCard />
       </Section>
       <Section sKey="archive" sIcon="archive" nOrder={130} sTitle={t('freeUpSpaceArchiveOldData')} sDesc={t('setDescArchive')}>
-        <ArchiveCard />
+        {bDemo ? <p className="text-sm text-muted">{t('demoNoDownload')}</p> : <ArchiveCard />}
       </Section>
     </>
   )

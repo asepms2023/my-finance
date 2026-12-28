@@ -118,6 +118,7 @@ def contracts_view(pDb, pUser: dict, pOwner: str, pIncludeClosed: bool) -> dict:
         vFilter["VSTATUS"] = "ACTIVE"
     aOut = []
     dToday = today_wib()
+    vCards = {w["IWALLETID"]: w["VWALLETNM"] for w in pDb[sCOL_W].find({"IUSERID": iOwner, "VWALLETTYP": "CREDIT"})}
     for vC in pDb[sCOL_I].find(vFilter).sort([("VSTATUS", 1), ("DSTART", 1)]):
         aS = list(pDb[sCOL_S].find({"IINSTLID": vC["IINSTLID"]}).sort("ISEQNO", 1))
         aActive = [v for v in aS if v["VSTATUS"] == "ACTIVE"]
@@ -131,6 +132,7 @@ def contracts_view(pDb, pUser: dict, pOwner: str, pIncludeClosed: bool) -> dict:
             "HistPaidCount": vC.get("IHISTPAID", 0),
             "HistPaidAmount": out(vC["MHISTPAID"]) if vC.get("MHISTPAID") is not None else None,
             "Note": vC.get("VNOTE"), "Status": vC["VSTATUS"],
+            "CardWalletId": vC.get("ICARDWID"), "CardName": vCards.get(vC.get("ICARDWID")),
             "PaidCount": sum(1 for v in aActive if v["VPAYSTAT"] == "PAID"),
             "ActiveCount": len(aActive),
             "Outstanding": out(sum((outstanding(v) for v in aActive), dZERO)),
@@ -168,7 +170,9 @@ def form_options(pDb, pUser: dict) -> dict:
                                 "VWALLETTYP": {"$ne": "CREDIT"}}).sort("VWALLETNM", 1))
     vBal = wallet_balances(pDb, aW)
     dGoLive = _golive(pDb)
+    aCards = pDb[sCOL_W].find({"IUSERID": pUser["IUSERID"], "VSTATUS": "ACTIVE", "VWALLETTYP": "CREDIT"}).sort("VWALLETNM", 1)
     return {
+        "Cards": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"]} for v in aCards],
         "Wallets": [{"WalletId": v["IWALLETID"], "Name": v["VWALLETNM"], "Type": v["VWALLETTYP"],
                      "IsSavings": v.get("BSAVINGS") == "Y",
                      "Balance": out(vBal[v["IWALLETID"]])}

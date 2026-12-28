@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Khusus tes lokal: anggap "hari ini" = tanggal ini (YYYY-MM-DD). Hanya berlaku bila MONGODB_DB=DVMYFIN
     # dan APP_ENV=development; di production selalu diabaikan. Kosongkan setelah selesai tes.
     TEST_TODAY: str = ""
+    # Mode demo (lingkungan demo untuk dicoba orang lain): template Excel & semua unduhan Excel / ZIP dimatikan.
+    APP_DEMO: bool = False
 
     # =========================
     # VALIDASI

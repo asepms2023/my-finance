@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
 import { formatRp } from '../../shared/money.js'
+import { Note } from '../../shared/Explain.jsx'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import WalletForm from './WalletForm.jsx'
@@ -74,6 +75,25 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
           </span>
         )}
       </span>
+      {vW.Type === 'CREDIT' && vW.AvailableLimit !== null && (
+        <div className="w-full max-w-sm text-xs">
+          <p className="flex justify-between gap-3 text-muted">
+            <span>{t('cardBillUnpaid')}</span>
+            <span className="whitespace-nowrap">{formatRp(Math.max(0, -vW.Balance))}</span>
+          </p>
+          {vW.InstallBlocked > 0 && (
+            <p className="flex justify-between gap-3 text-muted">
+              <span>{t('cardInstallHeld', { n: vW.InstallCount })}</span>
+              <span className="whitespace-nowrap">{formatRp(vW.InstallBlocked)}</span>
+            </p>
+          )}
+          <p className={`flex justify-between gap-3 font-semibold ${vW.AvailableLimit < 0 ? 'text-danger' : 'text-body'}`}>
+            <span>{t('cardAvailable')}</span>
+            <span className="whitespace-nowrap">{formatRp(vW.AvailableLimit)}</span>
+          </p>
+          <Note className="mt-0.5 text-xs text-muted" sTitle={t('howToRead')}>{t('cardAvailableHint')}</Note>
+        </div>
+      )}
       {vW.CanEdit && (
         <div className="flex w-full justify-end gap-3 text-sm sm:w-auto">
           {vW.Status === 'ACTIVE' ? (
@@ -139,6 +159,12 @@ export default function WalletsPage() {
             {t('usersSettingsInitialSetup')}
           </Link>
           {t('walletsOpenOnThatDate')}
+        </div>
+      )}
+      {vData.UnlinkedCardInstallments > 0 && (
+        <div className="rounded-xl bg-warning-soft p-4 text-sm text-warning">
+          {t('cardUnlinkedWarn', { n: vData.UnlinkedCardInstallments })}{' '}
+          <Link to="/installments" className="font-semibold underline">{t('cardPickNow')}</Link>
         </div>
       )}
 

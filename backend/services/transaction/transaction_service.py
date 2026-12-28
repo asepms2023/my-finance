@@ -92,7 +92,9 @@ def _warnings(vDb, vW: dict) -> list[str]:
     dBal = wallet_balances(vDb, [vW])[vW["IWALLETID"]]
     aOut = []
     if vW["VWALLETTYP"] == "CREDIT":
-        if vW.get("MCREDITLIM") is not None and -dBal > to_dec(vW["MCREDITLIM"]):
+        from services.wallet.card_limit import blocked_by_card  # noqa: PLC0415
+        dHeld = blocked_by_card(vDb, [vW["IWALLETID"]])[vW["IWALLETID"]]["Blocked"]
+        if vW.get("MCREDITLIM") is not None and -dBal + dHeld > to_dec(vW["MCREDITLIM"]):
             aOut.append(f"{vW['VWALLETNM']} is over its credit limit")
     elif dBal < 0:
         aOut.append(f"{vW['VWALLETNM']} balance is now negative. Check the amount or record missing income.")

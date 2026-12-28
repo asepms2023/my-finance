@@ -4,8 +4,9 @@
 // -> 3 Periksa (baru / diperbarui / sama / error / dilewati) -> 4 Simpan
 // Tidak ada yang dihapus; pembayaran tidak diimpor.
 // =========================
-import { useMemo, useState } from 'react'
-import { apiFetch } from '../../../shared/api.service.js'
+import { useEffect, useMemo, useState } from 'react'
+import { apiDownload, apiFetch } from '../../../shared/api.service.js'
+import { Note } from '../../../shared/Explain.jsx'
 import { formatRp } from '../../../shared/money.js'
 import Sheet from '../../../shared/Sheet.jsx'
 import { useToast } from '../../../shared/Toast.jsx'
@@ -95,6 +96,37 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
   function pickSheet(i, vI = vIns) {
     setSheet(i)
     pickHead(vI.Sheets[i], vI.Sheets[i].HeaderRow)
+  }
+
+  // template bawaan (kosong + 3 contoh dummy). Mode demo: boleh dipakai, tidak boleh diunduh.
+  const bAgenda = vCfg.sBase !== 'import'
+  const [vTpl, setTpl] = useState(null)
+  useEffect(() => {
+    apiFetch(`/goals/${vData.GoalId}/templates`).then(setTpl).catch(() => setTpl(null))
+  }, [vData.GoalId])
+  async function applyTemplate(sCode) {
+    if (bBusy) return
+    setErr('')
+    setFile(t('tpl' + sCode))
+    setBusy(true)
+    try {
+      const d = await apiFetch(`/goals/${vData.GoalId}/${vCfg.sBase}/inspect`, { sMethod: 'POST', vBody: { template: sCode } })
+      setIns(d)
+      pickSheet(d.Suggested, d)
+      setStep('map')
+    } catch (x) {
+      setErr(x.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function downloadTemplate(sCode) {
+    try {
+      const sName = await apiDownload(`/goals/${vData.GoalId}/templates/${sCode}/download`, 'template.xlsx')
+      toast.success(t('downloadedName', { name: sName }))
+    } catch (x) {
+      toast.error(x.message)
+    }
   }
 
   const [bDrag, setDrag] = useState(false)
@@ -237,6 +269,37 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
                 <li key={k}>{t(k)}</li>
               ))}
             </ul>
+            {vTpl && (
+              <div className="rounded-xl border border-line p-3">
+                <p className="font-semibold text-heading">{t('tplTitle')}</p>
+                <Note className="mt-1 text-xs text-muted" sTitle={t('howToRead')}>
+                  {t('tplIntro')} {bAgenda ? t('tplAgendaHint') : t('tplEduHint')}
+                </Note>
+                <ul className="mt-2 divide-y divide-line">
+                  {vTpl.Templates.filter((x) => x.Code !== 'BLANK' && (!bAgenda || x.Agenda > 0)).map((x) => (
+                    <li key={x.Code} className="flex flex-wrap items-center gap-2 py-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-ink">{t('tpl' + x.Code)}</span>
+                        <span className="block text-xs text-muted">
+                          {bAgenda ? t('tplAgendaCount', { n: x.Agenda }) : t('tplCount', { pos: x.Pos, items: x.Items })} · {t('tplDummy')}
+                        </span>
+                      </span>
+                      <button type="button" className="btn btn-sm" disabled={bBusy} onClick={() => applyTemplate(x.Code)}>{t('tplUse')}</button>
+                      {vTpl.CanDownload && (
+                        <button type="button" className="btn btn-sm" onClick={() => downloadTemplate(x.Code)}>{t('tplDownload')}</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {vTpl.CanDownload ? (
+                  <button type="button" className="mt-1 text-sm text-link hover:underline" onClick={() => downloadTemplate('BLANK')}>
+                    {t('tplBlank')}
+                  </button>
+                ) : (
+                  <p className="mt-1 text-xs text-muted">{t('demoNoDownload')}</p>
+                )}
+              </div>
+            )}
           </div>
         )}
 

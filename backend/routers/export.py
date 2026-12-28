@@ -2,6 +2,7 @@
 # ENDPOINT EXPORT EXCEL (/api/export)
 #   GET /api/export/{periode} -> file .xlsx laporan periode (berdua). Periode OPEN diberi label DRAFT.
 # =========================
+from core.demo import blocked as demo_blocked
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
@@ -24,6 +25,8 @@ def periods(vUser: dict = Depends(get_current_user)):
 
 @router.get("/{sCode}")
 def download(sCode: str, vUser: dict = Depends(get_current_user)):
+    if (vDemo := demo_blocked()) is not None:
+        return vDemo
     try:
         vRep = export_data.collect(get_db(), sCode)
     except TxnError as vError:

@@ -4,6 +4,7 @@
 #   GET  /export?keep=1|2|3    ZIP Excel per periode (+ tiket 24 jam)
 #   POST /run                  arsipkan (password + kalimat konfirmasi + tiket ZIP yang sama)
 # =========================
+from core.demo import blocked as demo_blocked
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -38,6 +39,8 @@ def preview(keep: int = 1, vUser: dict = Depends(get_current_user)):
 
 @router.get("/export")
 def export(keep: int = 1, vUser: dict = Depends(get_current_user)):
+    if (vDemo := demo_blocked()) is not None:
+        return vDemo
     try:
         bZip, sName = svc.export_zip(get_db(), vUser, keep)
     except TxnError as vError:

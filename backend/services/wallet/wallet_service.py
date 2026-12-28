@@ -126,7 +126,11 @@ def has_activity(vDb, iWalletId: int) -> bool:
 # =========================
 # TAMPILAN
 # =========================
-def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False, pReserved=dZERO) -> dict:
+def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False, pReserved=dZERO, pCard=None) -> dict:
+    bCredit = vW["VWALLETTYP"] == "CREDIT"
+    dLim = to_dec(vW["MCREDITLIM"]) if bCredit and vW.get("MCREDITLIM") is not None else None
+    dBlocked = (pCard or {}).get("Blocked", dZERO) if bCredit else dZERO
+    dBill = -min(dZERO, dBal) if bCredit else dZERO
     return {
         "WalletId": vW["IWALLETID"],
         "Name": vW["VWALLETNM"],
@@ -140,8 +144,11 @@ def _public(vW: dict, dBal, bMine: bool, bActivity: bool = False, pReserved=dZER
         "Balance": out(dBal),
         "Reserved": out(pReserved),
         "Free": out(dBal - pReserved),
-        "OverLimit": bool(vW["VWALLETTYP"] == "CREDIT" and vW.get("MCREDITLIM") is not None
-                          and -dBal > to_dec(vW["MCREDITLIM"])),
+        "OverLimit": bool(dLim is not None and dBill + dBlocked > dLim),
+        # kartu kredit: limit yang ditahan cicilan kartu & sisa limit (lihat card_limit)
+        "InstallBlocked": out(dBlocked) if bCredit else None,
+        "InstallCount": (pCard or {}).get("Count", 0) if bCredit else 0,
+        "AvailableLimit": out(dLim - dBill - dBlocked) if dLim is not None else None,
         "CanEdit": bMine,
         "HasActivity": bActivity,
     }
@@ -162,10 +169,14 @@ def list_wallets(vDb, vUser: dict, bIncludeArchived: bool) -> dict:
     vRes = reserved_by_wallet(vDb, [v["IWALLETID"] for v in aAll])
     vUsers = {v["IUSERID"]: v for v in vDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"})}
 
-    aMine = [_public(v, vBal[v["IWALLETID"]], True, has_activity(vDb, v["IWALLETID"]), vRes[v["IWALLETID"]])
+    from services.wallet.card_limit import blocked_by_card, unlinked_count  # noqa: PLC0415
+    vCard = blocked_by_card(vDb, [v["IWALLETID"] for v in aAll if v["VWALLETTYP"] == "CREDIT"])
+    aMine = [_public(v, vBal[v["IWALLETID"]], True, has_activity(vDb, v["IWALLETID"]), vRes[v["IWALLETID"]],
+                     vCard.get(v["IWALLETID"]))
              for v in aAll if v["IUSERID"] == vUser["IUSERID"]]
     vPartnerUser = next((v for k, v in vUsers.items() if k != vUser["IUSERID"]), None)
-    aPartner = [_public(v, vBal[v["IWALLETID"]], False, False, vRes[v["IWALLETID"]]) for v in aAll
+    aPartner = [_public(v, vBal[v["IWALLETID"]], False, False, vRes[v["IWALLETID"]], vCard.get(v["IWALLETID"]))
+                for v in aAll
                 if vPartnerUser and v["IUSERID"] == vPartnerUser["IUSERID"]]
 
     vG = prd.get_global_config(vDb)
@@ -179,6 +190,7 @@ def list_wallets(vDb, vUser: dict, bIncludeArchived: bool) -> dict:
         },
         "GoLive": wib_date(vG["DGOLIVE"]).isoformat() if vG.get("DGOLIVE") else None,
         "SetupDone": vG.get("BSETUPDONE") == "Y",
+        "UnlinkedCardInstallments": unlinked_count(vDb, vUser["IUSERID"]),
     }
 
 

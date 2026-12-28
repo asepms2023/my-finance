@@ -26,7 +26,23 @@ from services.installment.installment_common import (
 # =========================
 # KONTRAK: VALIDASI & PEMBUATAN JADWAL (PROCMYFFAFINGENSCHED)
 # =========================
-def _clean_contract(pDb, pIn: dict) -> dict:
+def _card(pDb, pUser: dict, pIn: dict, sLiab: str):
+    """Cicilan kartu kredit wajib menyebut dompet kartunya (supaya sisa limit kartu ikut berkurang)."""
+    if sLiab != "CREDITCARD":
+        return None
+    try:
+        iCard = int(pIn.get("cardWalletId") or 0)
+    except (TypeError, ValueError):
+        iCard = 0
+    if not iCard:
+        raise TxnError(422, "Choose the credit card this installment uses")
+    if not pDb["MYFFAFIN_MSTWALLETS"].find_one({"IWALLETID": iCard, "IUSERID": pUser["IUSERID"],
+                                                "VWALLETTYP": "CREDIT", "VSTATUS": "ACTIVE"}, {"_id": 1}):
+        raise TxnError(422, "Choose one of your active credit cards")
+    return iCard
+
+
+def _clean_contract(pDb, pIn: dict, pUser: dict | None = None) -> dict:
     sProvider = " ".join(str(pIn.get("provider") or "").split())
     if not 1 <= len(sProvider) <= 50:
         raise TxnError(422, "Provider / name must be 1-50 characters")
@@ -76,6 +92,7 @@ def _clean_contract(pDb, pIn: dict) -> dict:
         "MPRINCIPAL": to_d128(dPrincipal) if dPrincipal is not None else None,
         "MHISTPAID": to_d128(dHistPaid) if dHistPaid is not None else None,
         "VNOTE": clean_note(pIn.get("note")),
+        "ICARDWID": _card(pDb, pUser, pIn, sLiab) if pUser else None,
         "_first": (nY, nM), "_histPaidRaw": pIn.get("histPaidCount"),
     }
 
@@ -125,7 +142,7 @@ def create_contract(pDb, pUser: dict, pIn: dict, pTxn) -> dict:
     dGoLive = _golive(pDb)
     if not dGoLive:
         raise TxnError(409, "Set the start date first (Users & Settings → Initial Setup)")
-    vC = _clean_contract(pDb, pIn)
+    vC = _clean_contract(pDb, pIn, pUser)
     nY, nM = vC.pop("_first")
     aDates = _schedule_dates(nY, nM, vC["ITENOR"], vC["IDUEDAY"])
     nHist = _hist_count(vC, aDates, dGoLive)
@@ -181,8 +198,10 @@ def update_contract(pDb, pUser: dict, pId: int, pIn: dict, pTxn) -> dict:
         sMode = str(pIn.get("defaultMode") or vOld["VDEFMODE"]).upper()
         if sMode not in ("FLAT", "ADJUSTMENT"):
             raise TxnError(422, "Mode must be FLAT or ADJUSTMENT")
-        pDb[sCOL_I].update_one({"IINSTLID": pId}, {"$set": {
-            "VPROVIDER": sProvider, "VNOTE": clean_note(pIn.get("note")), "VDEFMODE": sMode, "DUPDATED": now_utc()}})
+        vSet = {"VPROVIDER": sProvider, "VNOTE": clean_note(pIn.get("note")), "VDEFMODE": sMode, "DUPDATED": now_utc()}
+        if vOld["VLIABTYPE"] == "CREDITCARD":  # kartunya tetap boleh dipilih / diganti
+            vSet["ICARDWID"] = _card(pDb, pUser, pIn, "CREDITCARD")
+        pDb[sCOL_I].update_one({"IINSTLID": pId}, {"$set": vSet})
         pDb[sCOL_S].update_many({"IINSTLID": pId, "VCONFSTAT": "PENDING", "VSTATUS": "ACTIVE"},
                                 {"$set": {"VMODE": sMode}})
         write_audit(pDb, pUser["IUSERID"], "INSTALL_UPDATED", "INSTALL", pId, {"Limited": True})
@@ -191,7 +210,7 @@ def update_contract(pDb, pUser: dict, pId: int, pIn: dict, pTxn) -> dict:
 
     # Belum ada aktivitas: kontrak & jadwal dibuat ulang
     dGoLive = _golive(pDb)
-    vC = _clean_contract(pDb, pIn)
+    vC = _clean_contract(pDb, pIn, pUser)
     nY, nM = vC.pop("_first")
     aDates = _schedule_dates(nY, nM, vC["ITENOR"], vC["IDUEDAY"])
     nHist = _hist_count(vC, aDates, dGoLive)

@@ -4,6 +4,7 @@
 // Tab Persiapan: hanya kalau goal punya Hari-H (agenda, lihat ../agenda/PrepTab.jsx). Dashboard & Setoran menyusul.
 // Pilihan tab & tampilan diingat.
 // =========================
+import { useDemo } from '../../../shared/demo.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import useFocusTarget from '../../../shared/useFocusTarget.js'
@@ -185,6 +186,7 @@ export default function GoalDetailPage() {
     load()
     if (sEvent) loadAgenda()
   }
+  const bDemo = useDemo()
   async function exportXlsx() {
     try {
       const sName = await apiDownload(`/goals/${goalId}/export`, 'anggaran.xlsx')
@@ -354,7 +356,7 @@ export default function GoalDetailPage() {
           <MoreMenu
             aItems={[
               bCanWrite && { sKey: 'link', sLabel: t('linkOld'), sIcon: 'link', onClick: () => setSheet({ type: 'link', node: null }), bDisabled: !aFlat.length },
-              { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aFlat.length, bSep: bCanWrite },
+              !bDemo && { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aFlat.length, bSep: bCanWrite },
               bCanWrite && { sKey: 'imp', sLabel: t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }) },
             ]}
           />

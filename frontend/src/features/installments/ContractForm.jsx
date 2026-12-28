@@ -28,6 +28,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           histPaidCount: String(vContract.HistPaidCount ?? ''),
           histPaidAmount: vContract.HistPaidAmount !== null ? String(vContract.HistPaidAmount) : '',
           note: vContract.Note || '',
+          cardWalletId: vContract.CardWalletId ? String(vContract.CardWalletId) : '',
         }
       : {
           provider: '',
@@ -41,6 +42,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           histPaidCount: '',
           histPaidAmount: '',
           note: '',
+          cardWalletId: vOptions.Cards?.length === 1 ? String(vOptions.Cards[0].WalletId) : '',
         },
   )
   const [nBefore, setBefore] = useState(0)
@@ -87,6 +89,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           histPaidCount: nBefore > 0 && vF.histPaidCount !== '' ? Number(vF.histPaidCount) : null,
           histPaidAmount: nBefore > 0 && vF.histPaidAmount ? vF.histPaidAmount : null,
           note: vF.note,
+          cardWalletId: vF.liabType === 'CREDITCARD' && vF.cardWalletId ? Number(vF.cardWalletId) : null,
         },
       })
       toast.success(bEdit ? t('installmentUpdated') : t('installmentCreated'))
@@ -124,6 +127,20 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           </SmartSelect>
         </label>
       </div>
+      {vF.liabType === 'CREDITCARD' && (
+        <label className="block">
+          <span className="text-sm font-medium text-body">{t('installCardLabel')}</span>
+          <SmartSelect value={vF.cardWalletId} onChange={set('cardWalletId')} className="mt-1 w-full input">
+            <option value="" disabled>{t('choose')}</option>
+            {(vOptions.Cards || []).map((w) => (
+              <option key={w.WalletId} value={w.WalletId}>{w.Name}</option>
+            ))}
+          </SmartSelect>
+          <span className="mt-1 block text-xs text-muted">
+            {(vOptions.Cards || []).length ? t('installCardHint') : t('installCardNone')}
+          </span>
+        </label>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <MoneyInput sLabel={t('monthlyInstallment')} sValue={vF.baseAmount} onChange={set('baseAmount')} disabled={bLocked} />
