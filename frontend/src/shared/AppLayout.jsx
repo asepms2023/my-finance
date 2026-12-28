@@ -4,7 +4,7 @@
 // - HP: bar atas ringkas + menu bawah (Overview, Transactions, ⊕, Budgets, More); More = menu geser lengkap
 // =========================
 import { NotesIntro } from './Explain.jsx'
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
 import { useAuth } from './AuthContext.jsx'
@@ -19,6 +19,7 @@ import { aMENU, aMENU_GROUPS } from './menu.js'
 import StudioBadge from './StudioBadge.jsx'
 import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
+import { useScrollMemory } from './scrollMemory.js'
 import { t } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
@@ -224,6 +225,8 @@ export default function AppLayout() {
   }, [bMenuOpen])
   const [bAdd, setAdd] = useState(false)
   const [vPeriod, setPeriod] = useState(null)
+  const refMain = useRef(null)
+  useScrollMemory(refMain) // kembali ke menu sebelumnya = posisi gulir terakhir
   const vActive = aMENU.find((vItem) => vLocation.pathname.startsWith(vItem.sPath))
 
   useEffect(() => {
@@ -282,7 +285,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
+        <main ref={refMain} className="flex-1 overflow-y-auto p-4 pb-28 lg:p-7 lg:pb-10">
           <NotesIntro />
           <Outlet />
           <p className="mt-8 text-center text-[11px] text-faint lg:hidden">

@@ -6,67 +6,11 @@
 // =========================
 import { useEffect, useMemo, useState } from 'react'
 import { apiDownload, apiFetch } from '../../../shared/api.service.js'
-import { Note } from '../../../shared/Explain.jsx'
-import { formatRp } from '../../../shared/money.js'
 import Sheet from '../../../shared/Sheet.jsx'
 import { useToast } from '../../../shared/Toast.jsx'
 import { t } from '../../../i18n/index.js'
-import { aFIELDS, aSINGLE, guessField } from './importWords.js'
-
-const sMAPKEY = 'myf.importMap:'
-const readMap = (aHead) => {
-  try {
-    const s = window.localStorage.getItem(sMAPKEY + aHead.join('|'))
-    return s ? JSON.parse(s) : null
-  } catch {
-    return null
-  }
-}
-const saveMap = (aHead, aMap) => {
-  try {
-    window.localStorage.setItem(sMAPKEY + aHead.join('|'), JSON.stringify(aMap))
-  } catch {
-    /* penyimpanan browser tidak tersedia: tebakan dipakai lagi lain kali */
-  }
-}
-const cellText = (v) => (v == null ? '' : String(v))
-const vRES = {
-  NEW: ['bg-success-soft text-success', 'impNew'],
-  UPDATE: ['bg-info-soft text-link', 'impUpdate'],
-  SAME: ['bg-sunken text-muted', 'impSame'],
-  ERROR: ['bg-danger-soft text-danger', 'impError'],
-  SKIP: ['bg-sunken text-faint', 'impSkip'],
-}
-
-// Konfigurasi bawaan = import anggaran. Persiapan memberi vCfg sendiri (endpoint, field, tebakan, kolom periksa).
-const vBUDGET = {
-  sBase: 'import',
-  aFields: aFIELDS,
-  aSingle: aSINGLE,
-  guess: guessField,
-  bPos: true,
-  bSplit: true,
-  sTitle: 'impTitle',
-  aRules: ['impRule1', 'impRule2', 'impRule3'],
-  sMapHint: 'impMapHint',
-  sCheckHint: 'impCheckHint',
-  hasName: (aMap) => aMap.includes('item') || aMap.includes('group') || aMap.includes('pos'),
-  sNeedName: 'impNeedName',
-  aCols: ['impResult', 'kindPos', 'kindGroup', 'colJenis', 'kindItem', 'itemBudget', 'itemEstimate', 'itemDeal', 'impNote'],
-  aRight: [5, 6, 7],
-  cells: (r) => [
-    r.Pos || '–',
-    r.Group || '–',
-    r.Jenis || '–',
-    <span key="i" className="font-medium text-ink">
-      {r.Item || '—'}
-      {r.Links?.length > 0 && <span className="ml-1 text-link">↗{r.Links.length > 1 ? r.Links.length : ''}</span>}
-    </span>,
-    r.Budget != null ? formatRp(r.Budget) : '–',
-    r.Estimate != null ? formatRp(r.Estimate) : '–',
-    r.Deal != null ? formatRp(r.Deal) : '–',
-  ],
-}
+import { cellText, readMap, saveMap, vBUDGET, vRES, whyText } from './importConfig.jsx'
+import UploadStep from './ImportUpload.jsx'
 
 export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) {
   const toast = useToast()
@@ -221,16 +165,7 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
     }
   }
 
-  const why = (r) => {
-    if (r.Result === 'UPDATE') return r.Changes.map((c) => t(`${vCfg.sFieldPrefix || 'impF_'}${c.Field}`)).join(', ')
-    if (r.Result === 'NEW' && r.Missing?.length) return t('impWillCreate', { names: r.Missing.join(', ') })
-    if (!r.Why) return ''
-    if (r.Why === 'badValue') return t('impBadValue', { cols: r.Cols.map((c) => t(`${vCfg.sFieldPrefix || 'impF_'}${c}`)).join(', ') })
-    if (r.Why === 'dupInFile') return t('impDupInFile', { row: r.First })
-    if (r.Why === 'parentIsItem') return t('impParentIsItem', { name: r.Parent })
-    if (r.Why === 'noTitle') return t('impWhy_noTitle')
-    return t(`impWhy_${r.Why}`)
-  }
+  const why = (r) => whyText(r, vCfg)
   const nSave = vPrev ? (vPrev.Count.NEW || 0) + (vPrev.Count.UPDATE || 0) : 0
   const aShown = vPrev ? vPrev.Rows.filter((r) => sShow === 'ALL' || r.Result === sShow) : []
   const aSteps = ['impStepUpload', 'impStepMap', 'impStepCheck', 'impStepSave']
@@ -253,55 +188,7 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
         </div>
 
         {sStep === 'upload' && (
-          <div className="space-y-3">
-            <label
-              onDragOver={(e) => (e.preventDefault(), setDrag(true))}
-              onDragLeave={() => setDrag(false)}
-              onDrop={drop}
-              className={`block cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center hover:bg-sunken/50 ${bDrag ? 'border-accent bg-accent-soft/50' : 'border-line-strong'}`}
-            >
-              <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={upload} disabled={bBusy} />
-              <p className="font-semibold text-heading">{bBusy ? t('impReading') : t('impPick')}</p>
-              <p className="mt-1 text-xs text-muted">{t('impPickHint')}</p>
-            </label>
-            <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
-              {vCfg.aRules.map((k) => (
-                <li key={k}>{t(k)}</li>
-              ))}
-            </ul>
-            {vTpl && (
-              <div className="rounded-xl border border-line p-3">
-                <p className="font-semibold text-heading">{t('tplTitle')}</p>
-                <Note className="mt-1 text-xs text-muted" sTitle={t('howToRead')}>
-                  {t('tplIntro')} {bAgenda ? t('tplAgendaHint') : t('tplEduHint')}
-                  <span className="mt-1 block">{t('tplFlow')}</span>
-                </Note>
-                <ul className="mt-2 divide-y divide-line">
-                  {vTpl.Templates.filter((x) => x.Code !== 'BLANK' && (!bAgenda || x.Agenda > 0)).map((x) => (
-                    <li key={x.Code} className="flex flex-wrap items-center gap-2 py-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium text-ink">{t('tpl' + x.Code)}</span>
-                        <span className="block text-xs text-muted">
-                          {bAgenda ? t('tplAgendaCount', { n: x.Agenda }) : t('tplCount', { pos: x.Pos, items: x.Items })} · {t('tplDummy')}
-                        </span>
-                      </span>
-                      <button type="button" className="btn btn-sm" disabled={bBusy} onClick={() => applyTemplate(x.Code)}>{t('tplUse')}</button>
-                      {vTpl.CanDownload && (
-                        <button type="button" className="btn btn-sm" onClick={() => downloadTemplate(x.Code)}>{t('tplDownload')}</button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {vTpl.CanDownload ? (
-                  <button type="button" className="mt-1 text-sm text-link hover:underline" onClick={() => downloadTemplate('BLANK')}>
-                    {t('tplBlank')}
-                  </button>
-                ) : (
-                  <p className="mt-1 text-xs text-muted">{t('demoNoDownload')}</p>
-                )}
-              </div>
-            )}
-          </div>
+          <UploadStep vCfg={vCfg} bBusy={bBusy} bDrag={bDrag} setDrag={setDrag} drop={drop} upload={upload} vTpl={vTpl} bAgenda={bAgenda} applyTemplate={applyTemplate} downloadTemplate={downloadTemplate} />
         )}
 
         {sStep === 'map' && vSheet && (
