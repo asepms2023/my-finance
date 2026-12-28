@@ -5,6 +5,7 @@ export default {
   addWallet2: ['+ Add wallet', '+ Tambah dompet'],
   bankEWallet2: ['Bank / E-wallet', 'Bank / E-wallet'],
   cardAvailable: ['Available limit', 'Sisa limit'],
+  cardAvailableEx: ['Example: limit Rp 20.000.000 − unpaid bill Rp 2.150.000 − card installments principal left Rp 4.500.000 = available limit Rp 13.350.000.', 'Contoh: limit Rp 20.000.000 − tagihan belum dibayar Rp 2.150.000 − sisa pokok cicilan kartu Rp 4.500.000 = sisa limit Rp 13.350.000.'],
   cardAvailableHint: ['Available limit = limit − unpaid bill − principal of card installments not paid yet. Each installment paid (or paid off early) frees its part of the limit.', 'Sisa limit = limit − tagihan belum dibayar − sisa pokok cicilan kartu yang belum dibayar. Tiap cicilan yang dibayar (atau dilunasi lebih awal) membebaskan bagian limitnya.'],
   cardBillUnpaid: ['Unpaid bill', 'Tagihan belum dibayar'],
   cardInstallHeld: ['Card installments, principal left ({n})', 'Sisa pokok cicilan kartu ({n})'],

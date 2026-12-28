@@ -32,6 +32,7 @@ export default function EmergencyNote({ vEF }) {
               { sSign: '−', sLabel: t('efBalance'), nValue: vEF.Balance, sTo: '/savings' },
             ]}
             vTotal={{ sLabel: t('efShort'), nValue: vEF.Gap, bWarn: true }}
+            sNote={t('efCalcNote')}
             aFrom={[{ sLabel: 'Savings Goals', sTo: '/savings' }, { sLabel: t('efEssentialCats'), sTo: '/settings?s=categories' }]}
           />
         </InfoIcon>

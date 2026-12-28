@@ -77,7 +77,7 @@ function Checklist({ c, sCode }) {
               {t('dupClosingRow', { recur: r.Recurring, ra: formatRp(r.RecurAmount), bill: r.Provider, ba: formatRp(r.BillAmount) })}
             </p>
           ))}
-          <p className="text-xs text-muted">{t('dupClosingHint')}</p>
+          <p className="text-xs text-muted">{t('dupClosingHint')} {t('dupClosingEx')}</p>
           <span className="flex gap-3 text-xs">
             <Link to={`/transactions?period=${sCode}`} className="text-link">{t('recurringItems')} →</Link>
             <Link to={`/installments?period=${sCode}`} className="text-link">{t('openBills')}</Link>

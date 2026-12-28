@@ -51,7 +51,7 @@ function EFParts({ vS, bJoint }) {
           {aP.flatMap((v) => v.MustPayGoals || []).map((g) => `${g.Name} ${formatRp(g.Amount)}/${t('monthShort')}`).join(' · ')}
         </span>
       )}
-      <span className="mt-1 block">{t('efSpreadNote')}</span>
+      <span className="mt-1 block">{t('efSpreadNote')} {t('efSpreadEx')}</span>
       <span className="mt-1 block">{t('efChangeCats')}</span>
     </span>
   )

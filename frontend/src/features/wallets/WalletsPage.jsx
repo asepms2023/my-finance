@@ -91,7 +91,7 @@ function WalletRow({ vW, onEdit, onArchive, onRestore }) {
             <span>{t('cardAvailable')}</span>
             <span className="whitespace-nowrap">{formatRp(vW.AvailableLimit)}</span>
           </p>
-          <Note className="mt-0.5 text-xs text-muted" sTitle={t('howToRead')}>{t('cardAvailableHint')}</Note>
+          <Note className="mt-0.5 text-xs text-muted" sTitle={t('howToRead')} ex={t('cardAvailableEx')}>{t('cardAvailableHint')}</Note>
         </div>
       )}
       {vW.CanEdit && (

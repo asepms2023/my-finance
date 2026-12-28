@@ -109,7 +109,11 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         <p className="mt-2 text-xs text-muted">
           <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-link">{t('everyNMonths', { n: g.RepeatMonths })}</span>
           {g.MustPay && <span className="ml-2">{t('goalMustPayTag')}</span>}
-          {g.LastCycleUnpaid && <span className="ml-2 text-warning">{t('goalLastCycleUnpaid', { m: periodLabel(g.LastCycle) })}</span>}
+          {g.LastCycleUnpaid && (
+            <span className="mt-1 block text-warning">
+              {t('goalLastCycleUnpaid', { m: periodLabel(g.LastCycle) })} <span className="text-muted">{t('goalLastCycleUnpaidHint')}</span>
+            </span>
+          )}
         </p>
       )}
       {g.Status === 'CANCELLED' && g.CleanupOn && (

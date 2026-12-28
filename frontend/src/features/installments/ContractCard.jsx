@@ -103,7 +103,7 @@ export default function ContractCard({ vC, vOptions, onChanged }) {
             <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{vLIAB[vC.LiabType]}</span>
             {vC.LiabType === 'CREDITCARD' && (
               <span className={`rounded-full px-2 py-0.5 text-xs ${vC.CardName ? 'bg-sunken text-muted' : 'bg-warning-soft text-warning'}`}>
-                {vC.CardName || t('cardNotChosen')}
+                {vC.CardName || `${t('cardNotChosen')} · ${t('cardNotChosenHint')}`}
               </span>
             )}
             {vC.Status !== 'ACTIVE' && (

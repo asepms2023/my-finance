@@ -100,6 +100,7 @@ function PlanCheck({ vData, sIncome, sSave }) {
   const calc = (
     <Calc
       sMeaning={t('calcMeanCap')}
+      sNote={t('capLumpyNote')}
       aRows={[
         { sLabel: bActual ? t('calcIncomeActual') : t('calcIncomePlan'), nValue: nIncome, sSub: bActual ? t('calcIncomeActualSub', { v1: formatRp(Number(sIncome || 0)) }) : null, sTo: bActual ? '/transactions' : null },
         nPartner !== 0 && { sSign: nPartner < 0 ? '−' : '+', sLabel: nPartner < 0 ? t('calcToName', { name: sWho }) : t('calcFromName', { name: sWho }), nValue: Math.abs(nPartner), sTo: '/transfers' },

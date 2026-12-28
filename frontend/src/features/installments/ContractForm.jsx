@@ -152,7 +152,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
         </label>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid items-end gap-3 sm:grid-cols-3">
         <MoneyInput sLabel={t('monthlyInstallment')} sValue={vF.baseAmount} onChange={set('baseAmount')} disabled={bLocked} />
         <FormField sLabel={t('tenorMonths')} type="number" min={1} max={vOptions.MaxTenor} value={vF.tenor} onChange={set('tenor')} disabled={bLocked} />
         <FormField sLabel={t('dueDay131')} type="number" min={1} max={31} value={vF.dueDay} onChange={set('dueDay')} disabled={bLocked} />

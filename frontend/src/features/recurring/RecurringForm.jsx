@@ -132,7 +132,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
 
       <FormField sLabel={t('name')} value={vF.note} maxLength={200} onChange={set('note')} placeholder={t('eGSalaryElectricityWifi')} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid items-end gap-3 sm:grid-cols-3">
         <MoneyInput sLabel={t('amount')} sValue={vF.amount} onChange={set('amount')} />
         <FormField sLabel={t('dayEachMonth131')} type="number" min={1} max={31} value={vF.dayOfMonth} onChange={set('dayOfMonth')} />
         <label className="block">
@@ -225,7 +225,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid items-end gap-3 sm:grid-cols-3">
         <FormField sLabel={t('repeatEveryMonths')} type="number" min={1} max={12} value={vF.everyMonths} onChange={set('everyMonths')} />
         <FormField sLabel={nEvery > 1 ? t('firstPaymentDate') : t('startDate')} type="date" value={vF.startDate} onChange={set('startDate')} />
         <FormField sLabel={t('endDateOptional')} type="date" value={vF.endDate} onChange={set('endDate')} />

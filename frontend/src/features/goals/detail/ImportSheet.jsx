@@ -274,6 +274,7 @@ export default function ImportSheet({ vData, onClose, onDone, vCfg = vBUDGET }) 
                 <p className="font-semibold text-heading">{t('tplTitle')}</p>
                 <Note className="mt-1 text-xs text-muted" sTitle={t('howToRead')}>
                   {t('tplIntro')} {bAgenda ? t('tplAgendaHint') : t('tplEduHint')}
+                  <span className="mt-1 block">{t('tplFlow')}</span>
                 </Note>
                 <ul className="mt-2 divide-y divide-line">
                   {vTpl.Templates.filter((x) => x.Code !== 'BLANK' && (!bAgenda || x.Agenda > 0)).map((x) => (

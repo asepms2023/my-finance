@@ -5,6 +5,7 @@
 // Tambah, ganti nama, nonaktifkan / aktifkan, hapus (hanya yang belum pernah dipakai). Centang langsung tersimpan.
 // Cari + filter (Status, Dipakai) + urutkan per kolom. Nonaktifkan & hapus selalu dengan konfirmasi.
 // =========================
+import { WhereToPut } from '../../shared/placeGuide.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import InfoTip from '../../shared/InfoTip.jsx'
@@ -175,6 +176,7 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
         </table>
       </div>
 
+      <div className="mt-3"><WhereToPut sHere="" /></div>
       <Note className="mt-3 space-y-1 text-xs text-muted">
         {aCols.map(([k, , sT, sB]) => (
           <p key={k}>

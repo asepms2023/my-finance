@@ -24,6 +24,7 @@ export default {
   confirmThemFirst: ['Confirm them first →', 'Konfirmasi dulu →'],
   datesEdited: ['· dates edited', '· tanggal diubah'],
   debtLeft: ['Debt left', 'Sisa utang'],
+  dupClosingEx: ['Example: recurring "Pay phone" Rp 755.000 and installment "Kredivo phone" Rp 750.000 in the same week.', 'Contoh: transaksi berulang "Bayar HP" Rp 755.000 dan cicilan "Kredivo HP" Rp 750.000 di minggu yang sama.'],
   dupClosingHint: ['Only a reminder: you can still close the period.', 'Cuma pengingat: periode tetap bisa ditutup.'],
   dupClosingRow: ['{recur} {ra} and installment {bill} {ba} look alike. Make sure it isn\'t recorded twice.', '{recur} {ra} dan cicilan {bill} {ba} mirip. Pastikan nggak tercatat dua kali.'],
   eGForgotToRecordA: ['e.g. Forgot to record a receipt', 'misalnya Lupa mencatat struk'],

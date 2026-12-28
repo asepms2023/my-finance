@@ -147,6 +147,7 @@ function Today({ t, vOptions, onAdded }) {
                     <InfoIcon sTitle={tr('expenseCap')}>
                       <Calc
                         sMeaning={tr('calcMeanCap')}
+                        sNote={tr('capLumpyNote')}
                         aRows={[
                           {
                             sLabel: Number(t.CapParts.ActualIncome) > Number(t.CapParts.Planned) ? tr('calcIncomeActual') : tr('calcIncomePlan'),
