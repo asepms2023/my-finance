@@ -257,6 +257,9 @@ def advisor_view(pDb, pUser: dict) -> dict:
         "Period": vCalc.sCur,
         "HasData": vAvg["Count"] > 0, "Limited": vAvg["Limited"], "Count": vAvg["Count"],
         "Periods": [_label(pDb, r["Period"]) for r in vAvg["Periods"]],
+        # angka per periode yang dipakai rata-rata (untuk "contoh hitungan" di panel ⓘ)
+        "PerPeriod": [{"Period": r["Period"], "Label": _label(pDb, r["Period"]), "Regular": out(r["IncomeRegular"]),
+                       "Partner": out(r["PartnerNet"]), "Routine": out(r["RoutineCore"])} for r in vAvg["Periods"]],
         # AvgIncome = uang masuk yang dipakai Advisor (income + partner, versi hati-hati); rinciannya ikut dikirim
         "AvgIncome": out(vCalc.dIncome + vCalc.dPartner) if vAvg["Count"] else None,
         "AvgRoutine": out(vAvg["AvgRoutine"]) if vAvg["AvgRoutine"] is not None else None,
@@ -268,6 +271,7 @@ def advisor_view(pDb, pUser: dict) -> dict:
         "SaveTarget": out(vNow["SaveTarget"]), "SaveFrom": vNow["SaveFrom"], "GoalNeed": out(vNow["GoalNeed"]),
         "Reserve": out(vNow["Reserve"]), "ReserveFrom": vNow["ReserveFrom"],
         "Ceiling": out(vNow["Ceiling"]), "SafeLimitNow": out(vNow["SafeLimit"]),
+        "DebtNow": out(vNow["DebtPlan"]), "PenaltyNow": out(vNow["Penalty"]),
         "Best": {"Period": vBest["Period"], "Label": vBest["Label"], "SafeLimit": vBest["SafeLimit"]} if vBest else None,
         "Timeline": aRows,
         "Emergency": emergency_fund(pDb, pUser, vAvg["AvgRoutine"]),

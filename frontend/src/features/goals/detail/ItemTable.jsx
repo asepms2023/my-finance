@@ -10,7 +10,7 @@ import { useMemo } from 'react'
 import { useColTable } from '../../../shared/table/useColTable.jsx'
 import { usePaged } from '../../../shared/Collapsible.jsx'
 import { formatRp } from '../../../shared/money.js'
-import { t } from '../../../i18n/index.js'
+import { t, useLang } from '../../../i18n/index.js'
 import { tableRows } from './budgetModel.js'
 import { Diff, PayBadge, WhoChip } from './ItemTree.jsx'
 
@@ -28,6 +28,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
   const bJoint = vData.Scope === 'JOINT' && vData.People.length > 1
   const bCanEdit = vData.CanEdit && vData.Status !== 'CANCELLED'
   const aBase = useMemo(() => tableRows(vData, aShaped, vData.Items, vF), [vData, aShaped, vF])
+  const sLang = useLang() // judul kolom ikut berganti bahasa tanpa memuat ulang
   const aColDefs = useMemo(() => {
     const pay = { None: t('payNone'), Partial: t('payPartial'), Paid: t('payPaid'), Cancelled: t('payCancelled') }
     const n = (k) => (r) => (r[k] == null ? null : Number(r[k]))
@@ -45,7 +46,7 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
       { sKey: 'Remaining', sLabel: bPhone ? t('remainingShort') : t('remainingToPay'), sKind: 'num', bRight: true, get: n('Remaining') },
       { sKey: 'PayStatus', sLabel: t('status'), sKind: 'list', get: (r) => (r.bUnalloc ? '' : r.PayStatus || 'None'), fmt: (x) => pay[x] || '–' },
     ]
-  }, [bPhone])
+  }, [bPhone, sLang])
   const { aOut: aRows, head, chips, sResetKey } = useColTable(aBase, aColDefs, `goal.${vData.GoalId}.items`)
   const { aPage: aRaw, footer } = usePaged(aRows, 3, `${JSON.stringify(vF)}-${sResetKey}`, { sKey: `goal${vData.GoalId}`, nStartAt: Math.max(0, aRows.findIndex((r) => !r.bUnalloc && r.v.ItemId === iFocus)) }) // urutkan tidak mengubah jumlah baris yang tampil
   // nama pos / kelompok yang sama dengan baris di atasnya dibuat samar (lebih mudah dibaca seperti Excel)

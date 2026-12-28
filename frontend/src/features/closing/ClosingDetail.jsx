@@ -1,4 +1,5 @@
 // Detail satu periode: OPEN -> 3 langkah (cek item, cocokkan saldo, tutup); CLOSED -> angka tersimpan & Reopen
+import { Calc, InfoIcon } from '../../shared/Explain.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
@@ -75,15 +76,16 @@ function Checklist({ c, sCode }) {
 const nFmt = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
 function Summary({ aRows, bSaved }) {
+  // [kunci, label, penjelasan ⓘ, link asal]
   const aCols = [
-    ['Total', t('totalMoney')],
-    ['Debt', t('debtLeft')],
-    ['Net', t('net2')],
-    ['Income', t('income2')],
-    ['Routine', t('routineSpending')],
-    ['Cap', t('expenseCap2')],
-    ['Deposited', t('putIntoSavings')],
-    ['UsedPlanned', t('usedFromSavingsPlanned')],
+    ['Total', t('totalMoney'), t('clTotalTip'), '/wallets'],
+    ['Debt', t('debtLeft'), t('clDebtTip'), '/installments'],
+    ['Net', t('net2'), t('clNetTip')],
+    ['Income', t('income2'), t('clIncomeTip'), '/transactions'],
+    ['Routine', t('routineSpending'), t('advRoutineMeaning'), '/transactions'],
+    ['Cap', t('expenseCap2'), t('calcMeanCap'), '/budgets'],
+    ['Deposited', t('putIntoSavings'), t('clDepositTip'), '/savings'],
+    ['UsedPlanned', t('usedFromSavingsPlanned'), t('clUsedTip'), '/savings'],
   ]
   return (
     <div className="tbl-scroll">
@@ -97,9 +99,14 @@ function Summary({ aRows, bSaved }) {
           </tr>
         </thead>
         <tbody>
-          {aCols.map(([k, s]) => (
+          {aCols.map(([k, s, sTip, sTo]) => (
             <tr key={k} className="border-t border-line">
-              <td className="py-1.5 pr-1 text-muted">{s}</td>
+              <td className="py-1.5 pr-1 text-muted">
+                {s}
+                <InfoIcon sTitle={s}>
+                  <Calc sMeaning={sTip} aFrom={sTo ? [{ sLabel: t('clOpenMenu'), sTo }] : []} />
+                </InfoIcon>
+              </td>
               {aRows.map((r) => (
                 <td key={r.UserId} className={`py-1.5 pl-3 text-right whitespace-nowrap tabular-nums ${r.UserId === 0 ? 'font-semibold text-heading' : ''}`}>{nFmt.format(r[k] ?? 0)}</td>
               ))}

@@ -14,17 +14,18 @@ import MoneyNow from './MoneyNow.jsx'
 import WhatIf from './WhatIf.jsx'
 import { lazy, t, pl } from '../../i18n/index.js'
 import { useReloadOnLang } from '../../shared/events.js'
-import { InfoIcon, Note } from '../../shared/Explain.jsx'
+import { Calc, InfoIcon, Note } from '../../shared/Explain.jsx'
 
 const vSAVE_FROM = lazy(() => ({ plan: t('fromYourPlan'), 'current plan': t('thisPeriodSPlan'), '60% of what is left after installments': t('n60OfWhatIsLeftAfter') }))
 
 // sHint = penjelasan (ikut pengaturan ⓘ); sSub = data yang selalu tampil (mis. nama periode)
-function Card({ sLabel, nValue, sHint, sSub, sCls = 'text-heading' }) {
+// calc = isi panel ⓘ dengan penjelasan + contoh hitungan (menggantikan ⓘ penjelasan singkat)
+function Card({ sLabel, nValue, sHint, sSub, calc, sCls = 'text-heading' }) {
   return (
     <div className="card p-4">
       <p className="text-xs text-muted">
         {sLabel}
-        {sHint && <InfoIcon sTitle={sLabel} aLines={[sHint]} />}
+        {calc ? <InfoIcon sTitle={sLabel}>{calc}</InfoIcon> : sHint && <InfoIcon sTitle={sLabel} aLines={[sHint]} />}
       </p>
       <p className={`mt-1 text-lg font-bold ${sCls}`}>{fmt(nValue)}</p>
       {sSub && <p className="text-xs text-muted">{sSub}</p>}
@@ -114,6 +115,8 @@ export default function AdvisorPage() {
   }, [])
   if (sError) return <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{sError}</p>
   if (!vData) return <p className="text-sm text-muted">{t('loading')}</p>
+  const vB = vData.IncomeBasis || {}
+  const aPer = [...(vData.PerPeriod || [])].reverse() // periode terlama dulu
 
   return (
     <div className="page">
@@ -135,15 +138,53 @@ export default function AdvisorPage() {
             <Card
               sLabel={t('avgMoneyIn')}
               nValue={vData.AvgIncome}
-              sHint={
-                vData.IncomeBasis?.From === 'expected'
-                  ? t('yourExpectedIncomeLowerThanYour')
-                  : t('averageRegularIncomeSalaryPartner')
-              }
+              sHint={vData.IncomeBasis?.From === 'expected' ? t('yourExpectedIncomeLowerThanYour') : t('averageRegularIncomeSalaryPartner')}
               sCls="text-success"
+              calc={
+                <Calc
+                  sMeaning={t('advIncomeMeaning')}
+                  aRows={[
+                    { sLabel: t('advRegularAvg'), nValue: vB.AvgRegular, sTo: '/transactions' },
+                    Number(vB.Expected) > 0 && { sLabel: t('advExpectedPlan'), nValue: vB.Expected, sTo: '/budgets' },
+                    { sLabel: t('advIncomeUsed'), nValue: vB.Used, sSub: vB.From === 'expected' ? t('advUsedPlan') : t('advUsedAvg') },
+                    Number(vB.PartnerUsed) !== 0 && { sSign: Number(vB.PartnerUsed) < 0 ? '−' : '+', sLabel: t('advPartner'), nValue: Math.abs(Number(vB.PartnerUsed)), sTo: '/transfers' },
+                  ]}
+                  vTotal={{ sLabel: t('avgMoneyIn'), nValue: vData.AvgIncome }}
+                  aAvg={aPer.map((r) => ({ sLabel: r.Label, nValue: r.Regular }))}
+                  sAvgTitle={t('advRegularPerPeriod')}
+                  sAvgNote={t('calcAvgRule')}
+                />
+              }
             />
-            <Card sLabel={t('avgRoutineExpense')} nValue={vData.AvgRoutine} sHint={t('withoutInstallmentsAndOneOffExpenses')} sCls="text-danger" />
-            <Card sLabel={t('avgSurplus')} nValue={vData.AvgSurplus} />
+            <Card
+              sLabel={t('avgRoutineExpense')}
+              nValue={vData.AvgRoutine}
+              sHint={t('withoutInstallmentsAndOneOffExpenses')}
+              sCls="text-danger"
+              calc={
+                <Calc
+                  sMeaning={t('advRoutineMeaning')}
+                  aFrom={[{ sLabel: 'Income & Expense', sTo: '/transactions' }]}
+                  aAvg={aPer.map((r) => ({ sLabel: r.Label, nValue: r.Routine }))}
+                  sAvgTitle={t('calcRoutinePerPeriod', { n: aPer.length })}
+                  sAvgNote={t('calcAvgRule')}
+                />
+              }
+            />
+            <Card
+              sLabel={t('avgSurplus')}
+              nValue={vData.AvgSurplus}
+              calc={
+                <Calc
+                  sMeaning={t('advSurplusMeaning')}
+                  aRows={[
+                    { sLabel: t('avgMoneyIn'), nValue: vData.AvgIncome },
+                    { sSign: '−', sLabel: t('avgRoutineExpense'), nValue: vData.AvgRoutine },
+                  ]}
+                  vTotal={{ sLabel: t('avgSurplus'), nValue: vData.AvgSurplus, bWarn: Number(vData.AvgSurplus) < 0 }}
+                />
+              }
+            />
             <Card
               sLabel={t('savingsSetAside')}
               nValue={vData.Reserve}
@@ -152,13 +193,52 @@ export default function AdvisorPage() {
                   ? t('goalsNeedThisTargetOnlyV1', { v1: fmt(vData.SaveTarget) })
                   : t('targetV1V2', { v1: vSAVE_FROM[vData.SaveFrom], v2: vData.GoalNeed > 0 ? t('goalsNeedV1', { v1: fmt(vData.GoalNeed) }) : '' })
               }
+              calc={
+                <Calc
+                  sMeaning={t('advReserveMeaning')}
+                  aRows={[
+                    { sLabel: t('savingsTarget2'), nValue: vData.SaveTarget, sTo: '/budgets' },
+                    { sLabel: t('advGoalNeed'), nValue: vData.GoalNeed, sTo: '/savings' },
+                  ]}
+                  vTotal={{ sLabel: t('advReserveUsed'), nValue: vData.Reserve }}
+                  aUsed={[{ sLabel: t('debtCeiling') }]}
+                />
+              }
             />
-            <Card sLabel={t('debtCeiling')} nValue={vData.Ceiling} sHint={t('surplusSavingsMaxInstallmentsMonth')} />
+            <Card
+              sLabel={t('debtCeiling')}
+              nValue={vData.Ceiling}
+              sHint={t('surplusSavingsMaxInstallmentsMonth')}
+              calc={
+                <Calc
+                  sMeaning={t('advCeilingMeaning')}
+                  aRows={[
+                    { sLabel: t('avgSurplus'), nValue: vData.AvgSurplus },
+                    { sSign: '−', sLabel: t('savingsSetAside'), nValue: vData.Reserve },
+                  ]}
+                  vTotal={{ sLabel: t('debtCeiling'), nValue: Math.max(0, Number(vData.AvgSurplus) - Number(vData.Reserve)) }}
+                  sNote={Number(vData.AvgSurplus) - Number(vData.Reserve) < 0 ? t('advMinusIsZero') : null}
+                />
+              }
+            />
             <Card
               sLabel={t('safeLimitThisPeriod')}
               nValue={vData.SafeLimitNow}
               sHint={t('roomForANewInstallment')}
               sCls={vData.SafeLimitNow > 0 ? 'text-link' : 'text-danger'}
+              calc={
+                <Calc
+                  sMeaning={t('advSafeMeaning')}
+                  sNote={t('advSafeExample')}
+                  aRows={[
+                    { sLabel: t('debtCeiling'), nValue: vData.Ceiling },
+                    { sSign: '−', sLabel: t('advDebtNow'), nValue: vData.DebtNow, sTo: '/installments' },
+                    Number(vData.PenaltyNow) > 0 && { sSign: '−', sLabel: t('overspentLastPeriod'), nValue: vData.PenaltyNow, bWarn: true, sTo: '/budgets' },
+                  ]}
+                  vTotal={{ sLabel: t('safeLimitThisPeriod'), nValue: vData.SafeLimitNow }}
+                  aUsed={[{ sLabel: t('advWhatIf') }, { sLabel: t('advTimeline') }]}
+                />
+              }
             />
             <Card sLabel={t('bestIn6Periods')} nValue={vData.Best?.SafeLimit} sSub={vData.Best?.Label} sCls="text-link" />
           </div>

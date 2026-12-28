@@ -12,12 +12,13 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FilterBar from '../../../shared/FilterBar.jsx'
 import { useColTable } from '../../../shared/table/useColTable.jsx'
+import { Calc, InfoIcon } from '../../../shared/Explain.jsx'
 import MoneyInput from '../../../shared/MoneyInput.jsx'
 import { apiFetch } from '../../../shared/api.service.js'
 import { fmtDate } from '../../../shared/dates.js'
 import { formatRp } from '../../../shared/money.js'
 import { useToast } from '../../../shared/Toast.jsx'
-import { sLOCALE, t } from '../../../i18n/index.js'
+import { sLOCALE, t, useLang } from '../../../i18n/index.js'
 import { Note } from '../../../shared/Explain.jsx'
 
 const vSRC = { TERM: 'stSrcTerm', AGENDA: 'stSrcAgenda', NODATE: 'stSrcNoDate', UNALLOC: 'stSrcUnalloc' }
@@ -105,6 +106,30 @@ function Status({ r }) {
   return <span className="text-success">{t('stSafe')}</span>
 }
 
+// ⓘ Sisa berjalan: penjelasan + contoh hitungan dari periode pertama yang punya jatuh tempo
+function RunTip({ aRows }) {
+  const i = Math.max(0, aRows.findIndex((r) => Number(r.Due) > 0))
+  const r = aRows[i]
+  if (!r) return null
+  const nPrev = i === 0 ? Number(r.Start ?? 0) : Number(aRows[i - 1].Running)
+  return (
+    <InfoIcon sTitle={t('stRunning')}>
+      <Calc
+        sMeaning={t('stRunMeaning')}
+        sNote={t('stFormula')}
+        aRows={[
+          { sLabel: i === 0 ? t('stRunStart') : t('stRunPrev', { period: aRows[i - 1].Label }), nValue: nPrev },
+          { sSign: '+', sLabel: t('stRunPlan', { period: r.Label }), nValue: Number(r.Funds) - nPrev },
+          { sLabel: t('stFunds'), nValue: r.Funds },
+          { sSign: '−', sLabel: t('stRunDue', { period: r.Label }), nValue: r.Due },
+        ]}
+        vTotal={{ sLabel: `${t('stRunning')} · ${r.Label}`, nValue: r.Running, bWarn: Number(r.Running) < 0 }}
+        aUsed={[{ sLabel: t('stRunUsed') }]}
+      />
+    </InfoIcon>
+  )
+}
+
 export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
   const toast = useToast()
   const navigate = useNavigate()
@@ -125,6 +150,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
     [vS, vF],
   )
   // judul kolom bersama (laptop): urutkan Periode / Dana / Sisa berjalan, filter Status
+  const sLang = useLang() // judul kolom ikut berganti bahasa tanpa memuat ulang
   const aColDefs = useMemo(
     () => [
       { sKey: 'period', sLabel: t('period'), sKind: null, sSort: 'date', get: (r) => r.Period },
@@ -132,7 +158,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
       { sKey: 'running', sLabel: t('stRunning'), sKind: null, bNum: true, bRight: true, get: (r) => Number(r.Running) },
       { sKey: 'status', sLabel: t('status'), sKind: 'list', get: (r) => (r.Running < 0 ? 'short' : 'safe'), fmt: (x) => (x === 'short' ? t('stShortOpt') : t('stSafe')) },
     ],
-    [],
+    [sLang], // eslint-disable-line react-hooks/exhaustive-deps -- teks t() ikut bahasa aktif
   )
   const { aOut: aRows, head, chips } = useColTable(aFiltered, aColDefs, `setoran.${vS.GoalId}`)
   // 12 periode per halaman (satu tahun); Lebih banyak / Lebih sedikit ±12; Sebelumnya / Berikutnya per 12
@@ -314,7 +340,10 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
                   <DueList r={r} bOpen={vOpen[r.Period]} onToggle={() => toggleDue(r.Period)} onGo={goItem} />
                 </div>
                 <div className="mt-2 flex items-baseline justify-between border-t border-line pt-2 text-sm">
-                  <span className="text-xs text-muted">{t('stRunning')}</span>
+                  <span className="text-xs text-muted">
+                    {t('stRunning')}
+                    <RunTip aRows={vS.Rows} />
+                  </span>
                   <span className={`font-bold tabular-nums ${r.Running < 0 ? 'text-danger' : 'text-heading'}`}>{formatRp(r.Running)}</span>
                 </div>
                 <p className="text-right text-xs"><Status r={r} /></p>
@@ -330,7 +359,10 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
                   <th className="w-56 px-3 py-2 text-left">{t('stPlanCol')}</th>
                   <th className="px-3 py-2 text-left">{t('stDue')}</th>
                   <th className="px-3 py-2 text-right">{head('funds')}</th>
-                  <th className="px-3 py-2 text-right">{head('running')}</th>
+                  <th className="px-3 py-2 text-right">
+                    {head('running')}
+                    <RunTip aRows={vS.Rows} />
+                  </th>
                   <th className="px-3 py-2 text-left">{head('status')}</th>
                 </tr>
               </thead>

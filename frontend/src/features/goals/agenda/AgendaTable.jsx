@@ -5,12 +5,13 @@
 import { useMemo } from 'react'
 import { fmtDate } from '../../../shared/dates.js'
 import { useColTable } from '../../../shared/table/useColTable.jsx'
-import { t } from '../../../i18n/index.js'
+import { t, useLang } from '../../../i18n/index.js'
 import { hLabel, stateOf, subBits, vSTATE } from './agendaModel.js'
 import { DoneBox, PayTag, PicChip, StatePill } from './AgendaList.jsx'
 
 export default function AgendaTable({ vList, aItems: aIn, onOpen, onToggle, sTblKey = 'agenda.tbl' }) {
   const sTH = 'px-2 py-2 text-left font-semibold whitespace-nowrap'
+  const sLang = useLang() // judul kolom ikut berganti bahasa tanpa memuat ulang
   const aCols = useMemo(
     () => [
       { sKey: 'title', sLabel: t('agTitle'), sKind: 'list', get: (a) => a.Title || '', fmt: (x) => x || '–' },
@@ -23,7 +24,7 @@ export default function AgendaTable({ vList, aItems: aIn, onOpen, onToggle, sTbl
       { sKey: 'moved', sLabel: t('agMoved'), sKind: null, bNum: true, get: (a) => (a.Moves ? Number(a.Moves) : null) },
       { sKey: 'note', sLabel: t('note'), sKind: 'list', get: (a) => (a.Kind === 'PAY' ? subBits(a).join(' · ') : a.Note || ''), fmt: (x) => x || '–' },
     ],
-    [],
+    [sLang], // eslint-disable-line react-hooks/exhaustive-deps -- teks t() ikut bahasa aktif
   )
   const { aOut: aItems, head, chips } = useColTable(aIn, aCols, sTblKey)
   return (

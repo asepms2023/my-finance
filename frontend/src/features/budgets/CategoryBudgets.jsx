@@ -154,7 +154,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
                 { sSign: '−', sLabel: t('calcCatTotal'), nValue: nTotal },
               ]}
               vTotal={{ sLabel: nGap < 0 ? t('calcOverCap') : t('notAssigned2'), nValue: nGap, bWarn: nGap < 0 }}
-              sNote={t('onlyForWatchingWhereMoneyGoes')}
+              sMeaning={t('onlyForWatchingWhereMoneyGoes')}
             />
           </InfoIcon>
         </p>

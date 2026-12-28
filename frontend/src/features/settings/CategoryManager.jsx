@@ -17,7 +17,7 @@ import { Note } from '../../shared/Explain.jsx'
 import { useColTable } from '../../shared/table/useColTable.jsx'
 import { useSticky } from '../../shared/sticky.js'
 import { textMatch } from '../../shared/filterUtils.js'
-import { t } from '../../i18n/index.js'
+import { t, useLang } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm'
 // [tanda, judul kolom, judul penjelasan, isi penjelasan]
@@ -73,12 +73,13 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
       (!vF.aStatus.length || vF.aStatus.includes(r.Active ? 'on' : 'off')) &&
       (!vF.aUsed.length || vF.aUsed.includes(r.Used > 0 || !r.CanDelete ? 'yes' : 'no')),
   )
+  const sLang = useLang() // judul kolom ikut berganti bahasa tanpa memuat ulang
   const aColDefs = useMemo(
     () => [
       { sKey: 'name', sLabel: t('category'), sKind: null, get: (r) => r.Name },
       { sKey: 'used', sLabel: t('used'), sKind: null, bNum: true, bRight: true, get: (r) => r.Used },
     ],
-    [],
+    [sLang], // eslint-disable-line react-hooks/exhaustive-deps -- teks t() ikut bahasa aktif
   )
   const { aOut: aRows, head } = useColTable(aFiltered, aColDefs, 'cat.tbl', { bSortOnly: true })
 

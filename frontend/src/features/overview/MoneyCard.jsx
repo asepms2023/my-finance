@@ -185,7 +185,7 @@ export default function MoneyCard({ m, vEF, vEFKita }) {
                 { sSign: '−', sLabel: t('calcDebtPaid'), nValue: m.Surplus.Installments, sTo: '/installments' },
               ]}
               vTotal={{ sLabel: t('surplusThisPeriod'), nValue: m.Surplus.Amount, bWarn: Number(m.Surplus.Amount) < 0 }}
-              sNote={t('surplusHelp')}
+              sMeaning={t('surplusHelp')}
             />
           </InfoIcon>
         </div>

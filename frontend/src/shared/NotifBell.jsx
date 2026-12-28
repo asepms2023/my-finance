@@ -7,6 +7,7 @@
 // - Filter Semua / Belum dibaca / Sudah dibaca; 3 baris per halaman, Show more/less ±3, ‹ › (standar daftar).
 // - Ikon ⚙ membuka Settings › Notifikasi.
 // =========================
+import { useReloadOnLang } from './events.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from './api.service.js'
@@ -153,6 +154,9 @@ export default function NotifBell() {
       })
       .catch(() => setData({ Unread: 0, Items: [], KeepDays: 14 }))
   }
+
+  // daftar yang sedang terbuka ikut berganti bahasa (teks notifikasi dibuat server sesuai bahasa)
+  useReloadOnLang(() => bOpen && load())
 
   function toggle() {
     if (bOpen) return setOpen(false)

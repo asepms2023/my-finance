@@ -86,8 +86,8 @@ function PaceRing({ t }) {
 function Stat({ sLabel, sValue, sTone = 'text-ink', tip }) {
   return (
     <div className="min-w-0">
-      <span className="block truncate text-xs text-muted">
-        {sLabel}
+      <span className="flex min-w-0 items-center text-xs text-muted">
+        <span className="truncate">{sLabel}</span>
         {tip}
       </span>
       <b className={`block truncate text-sm font-semibold sm:text-base ${sTone}`}>{sValue}</b>
@@ -106,13 +106,14 @@ function Today({ t, vOptions, onAdded }) {
             {tr('todaySafeToSpend')}
             <InfoIcon sTitle={tr('todaySafeToSpend')}>
               <Calc
+                sMeaning={tr('calcMeanDaily')}
                 aRows={[
                   { sLabel: tr('expenseCap'), nValue: t.Cap },
                   { sSign: '−', sLabel: tr('spentSoFar'), nValue: t.Spent },
                 ]}
                 vTotal={{ sLabel: bOver ? tr('overTheCapBy') : tr('calcRemainLeft'), nValue: t.Remain, bWarn: bOver }}
-                sNote={tr('calcDailySafe', { v1: rp(t.Remain), n: t.DaysLeft, v2: rp(t.DailySafe) })}
               />
+              {t.DaysLeft > 0 && Number(t.Remain) > 0 && <p className="mt-2 text-xs text-muted">{tr('calcDailySafe', { v1: rp(t.Remain), n: t.DaysLeft, v2: rp(t.DailySafe) })}</p>}
             </InfoIcon>
           </p>
           <p className={`mt-2 text-4xl font-bold tracking-tight sm:text-5xl ${bOver ? 'text-danger' : 'text-ink'}`}>{rp(t.DailySafe)}</p>
@@ -145,6 +146,7 @@ function Today({ t, vOptions, onAdded }) {
                   t.CapParts && (
                     <InfoIcon sTitle={tr('expenseCap')}>
                       <Calc
+                        sMeaning={tr('calcMeanCap')}
                         aRows={[
                           {
                             sLabel: Number(t.CapParts.ActualIncome) > Number(t.CapParts.Planned) ? tr('calcIncomeActual') : tr('calcIncomePlan'),
@@ -177,7 +179,8 @@ function Today({ t, vOptions, onAdded }) {
                           Number(t.SpentParts.GoalOver) > 0 && { sSign: '+', sLabel: tr('calcGoalOver'), nValue: t.SpentParts.GoalOver, sTo: '/savings' },
                         ]}
                         vTotal={{ sLabel: tr('spentSoFar'), nValue: t.Spent }}
-                        sNote={tr('calcSpentNote')}
+                        sMeaning={tr('calcSpentNote')}
+                        aFrom={[{ sLabel: 'Income & Expense', sTo: '/transactions' }]}
                       />
                     </InfoIcon>
                   )

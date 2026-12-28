@@ -11,6 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import SaveToGoals from './SaveToGoals.jsx'
 import { t } from '../../i18n/index.js'
+import { Calc } from '../../shared/Explain.jsx'
 
 const sINPUT = 'input input-sm w-20 text-right'
 const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0))
@@ -38,13 +39,27 @@ export function MoveLeftover({ sPeriod, nRev, onDone }) {
         : Number(v.Leftover) <= 0
           ? nOver > 0
             ? Number(v.Penalty) > 0 && Number(v.Penalty) < nOver
-              ? t('overLimitPenaltyV1', { fromLabel: v.FromLabel, v2: formatRp(nOver), v3: formatRp(v.Penalty), v4: formatRp(nOver - Number(v.Penalty)) })
+              ? t('overLimitShortV1', { fromLabel: v.FromLabel, v2: formatRp(nOver), v3: formatRp(v.Penalty) })
               : t('fromlabelWentOverTheLimitBy', { fromLabel: v.FromLabel, v2: formatRp(nOver) })
             : t('fromlabelUsedTheWholeLimit', { fromLabel: v.FromLabel })
           : t('allV1FromFromlabelHasAlready', { v1: formatRp(v.Leftover), fromLabel: v.FromLabel })
     return (
       <Collapsible sTitle={t('leftoverFromLastPeriodRp0')} sSub={sWhy} className="text-sm">
         <p className="text-sm text-muted">{t('nothingToMoveThisPeriod')}</p>
+        {nOver > 0 && Number(v.Leftover) <= 0 && v.Status !== 'NOT_AVAILABLE' && (
+          <div className="mt-3 rounded-xl border border-line p-3">
+            <Calc
+              sMeaning={Number(v.Penalty) > 0 && Number(v.Penalty) < nOver ? t('penaltyMeaningUnsaved', { fromLabel: v.FromLabel }) : t('penaltyMeaning', { fromLabel: v.FromLabel })}
+              aRows={[
+                { sLabel: t('penaltySpent', { fromLabel: v.FromLabel }), nValue: v.Spent, sTo: '/transactions' },
+                { sSign: '−', sLabel: t('penaltyCap', { fromLabel: v.FromLabel }), nValue: v.Cap },
+                Number(v.Penalty) < nOver && { sSign: '−', sLabel: t('penaltyUnsaved'), nValue: nOver - Number(v.Penalty) },
+              ]}
+              vTotal={{ sLabel: t('penaltyCharged'), nValue: Number(v.Penalty) > 0 ? v.Penalty : nOver, bWarn: true }}
+              aUsed={[{ sLabel: t('overspentLastPeriod') + ' (' + t('expenseCap') + ')' }]}
+            />
+          </div>
+        )}
       </Collapsible>
     )
   }

@@ -11,7 +11,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
-import { lazy, sLOCALE, t } from '../../i18n/index.js'
+import { lazy, sLOCALE, t, useLang } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
 import { useColTable } from '../../shared/table/useColTable.jsx'
 import { InfoIcon, Note as ExNote } from '../../shared/Explain.jsx'
@@ -174,6 +174,7 @@ function catTip(r, p, sSide) {
 // Baris ringkasan di atas tetap di tempatnya.
 function useCatTable(vData, sOwner) {
   const aP = vData.Periods
+  const sLang = useLang() // judul kolom ikut berganti bahasa tanpa memuat ulang
   const aCols = useMemo(() => {
     const n = (v) => (v === null || v === undefined ? null : Number(v))
     const a = [
@@ -186,7 +187,7 @@ function useCatTable(vData, sOwner) {
       if (p.Kind !== 'future') a.push({ sKey: `a${p.Code}`, sLabel: `${t('actual')} · ${shortCode(p.Code)}`, sShort: t('actual'), bNum: true, bRight: true, get: (r) => n(r.Cells[i]?.Actual) })
     })
     return a
-  }, [aP])
+  }, [aP, sLang])
   return useColTable(vData.Rows, aCols, `bva.${sOwner}`)
 }
 

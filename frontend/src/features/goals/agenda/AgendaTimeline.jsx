@@ -10,7 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Segmented from '../../../shared/Segmented.jsx'
 import { useSticky } from '../../../shared/sticky.js'
-import { t } from '../../../i18n/index.js'
+import { t, useLang } from '../../../i18n/index.js'
 import { dayMonth, fromDay, monthName, stateOf, toDay, vSTATE_COLOR } from './agendaModel.js'
 import { allKeys, buildTree, flatten, sUMUM } from './timelineTree.js'
 
@@ -101,6 +101,7 @@ export default function AgendaTimeline({ vList, aItems, onOpen, bPhone = false, 
     return a
   }, [nFrom, nTo])
   // baris kedua: awal minggu (Senin) atau tanggal
+  const sLang = useLang() // tanggal (nama bulan) ikut bahasa
   const aTicks = useMemo(() => {
     if (sZoom === 'month') return []
     const a = []
@@ -110,7 +111,7 @@ export default function AgendaTimeline({ vList, aItems, onOpen, bPhone = false, 
       else if (nDow === 1) a.push({ n, s: dayMonth(fromDay(n)) })
     }
     return a
-  }, [sZoom, nFrom, nTo])
+  }, [sZoom, nFrom, nTo, sLang])
 
   const scrollTo = (nDay) => {
     const el = refBox.current

@@ -190,38 +190,33 @@ function Go({ v }) {
   )
 }
 
-export function Calc({ aRows = [], vTotal, aAvg, sAvgTitle, sAvgNote, aFrom = [], aUsed = [], sNote }) {
+// "Lihat contoh hitungan" — buka/tutup diingat per perangkat; menutup contoh tidak menutup penjelasannya
+function useExampleOpen() {
+  const [b, setB] = useState(() => {
+    try {
+      return window.localStorage.getItem('myf_calc_ex') === '1'
+    } catch {
+      return false
+    }
+  })
+  const set = (v) => {
+    setB(v)
+    try {
+      window.localStorage.setItem('myf_calc_ex', v ? '1' : '0')
+    } catch {
+      /* penyimpanan browser tidak tersedia */
+    }
+  }
+  return [b, set]
+}
+
+export function Calc({ sMeaning, aRows = [], vTotal, aAvg, sAvgTitle, sAvgNote, aFrom = [], aUsed = [], sNote, bExample }) {
   const aShow = aRows.filter(Boolean)
+  const [bOpen, setOpen] = useExampleOpen()
+  const bHasEx = aShow.length > 0 || (aAvg && aAvg.length > 0)
   return (
     <div className="space-y-2.5 text-xs">
-      {aShow.length > 0 && (
-        <div className="rounded-lg bg-sunken px-2.5 py-2 tabular-nums">
-          {aShow.map((r, i) => (
-            <div key={i} className="flex gap-2 py-0.5">
-              <span className="w-3 shrink-0 text-muted">{r.sSign || ''}</span>
-              <span className={`min-w-0 flex-1 ${r.bWarn ? 'text-warning' : 'text-body'}`}>
-                {r.sTo ? <Go v={r} /> : r.sLabel}
-                {r.sSub && <span className="block text-[11px] text-muted">{r.sSub}</span>}
-              </span>
-              <span className={`shrink-0 text-right ${r.bWarn ? 'text-warning' : 'text-ink'}`}>{formatRp(r.nValue)}</span>
-            </div>
-          ))}
-          {vTotal && (
-            <div className="mt-1 flex gap-2 border-t border-line pt-1.5 font-semibold">
-              <span className="w-3 shrink-0">=</span>
-              <span className={`min-w-0 flex-1 ${vTotal.bWarn ? 'text-danger' : 'text-heading'}`}>{vTotal.sLabel}</span>
-              <span className={`shrink-0 text-right ${vTotal.bWarn ? 'text-danger' : 'text-heading'}`}>{formatRp(vTotal.nValue)}</span>
-            </div>
-          )}
-        </div>
-      )}
-      {aAvg && aAvg.length > 0 && (
-        <div>
-          <p className="font-semibold text-muted">{sAvgTitle || t('calcAvgOf')}</p>
-          <p className="text-body">{aAvg.map((x) => `${x.sLabel} ${formatRp(x.nValue)}`).join(' · ')}</p>
-          {sAvgNote && <p className="text-muted">{sAvgNote}</p>}
-        </div>
-      )}
+      {sMeaning && <p className="text-body">{sMeaning}</p>}
       {sNote && <p className="text-muted">{sNote}</p>}
       {aFrom.length > 0 && (
         <p>
@@ -244,6 +239,48 @@ export function Calc({ aRows = [], vTotal, aAvg, sAvgTitle, sAvgNote, aFrom = []
             </span>
           ))}
         </p>
+      )}
+      {bHasEx && (
+        <div>
+          <button type="button" onClick={() => setOpen(!bOpen)} aria-expanded={bOpen} className="inline-flex items-center gap-1 font-semibold text-link hover:underline">
+            <span aria-hidden="true" className={`inline-block transition-transform ${bOpen ? 'rotate-90' : ''}`}>
+              ▸
+            </span>
+            {bExample ? t('calcExampleSample') : t('calcExample')}
+          </button>
+          {bOpen && (
+            <div className="mt-1.5 space-y-2">
+              {aShow.length > 0 && (
+                <div className="rounded-lg bg-sunken px-2.5 py-2 tabular-nums">
+                  {aShow.map((r, i) => (
+                    <div key={i} className="flex gap-2 py-0.5">
+                      <span className="w-3 shrink-0 text-muted">{r.sSign || ''}</span>
+                      <span className={`min-w-0 flex-1 ${r.bWarn ? 'text-warning' : 'text-body'}`}>
+                        {r.sTo ? <Go v={r} /> : r.sLabel}
+                        {r.sSub && <span className="block text-[11px] text-muted">{r.sSub}</span>}
+                      </span>
+                      <span className={`shrink-0 text-right ${r.bWarn ? 'text-warning' : 'text-ink'}`}>{formatRp(r.nValue)}</span>
+                    </div>
+                  ))}
+                  {vTotal && (
+                    <div className="mt-1 flex gap-2 border-t border-line pt-1.5 font-semibold">
+                      <span className="w-3 shrink-0">=</span>
+                      <span className={`min-w-0 flex-1 ${vTotal.bWarn ? 'text-danger' : 'text-heading'}`}>{vTotal.sLabel}</span>
+                      <span className={`shrink-0 text-right ${vTotal.bWarn ? 'text-danger' : 'text-heading'}`}>{formatRp(vTotal.nValue)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+              {aAvg && aAvg.length > 0 && (
+                <div>
+                  <p className="font-semibold text-muted">{sAvgTitle || t('calcAvgOf')}</p>
+                  <p className="text-body">{aAvg.map((x) => `${x.sLabel} ${formatRp(x.nValue)}`).join(' · ')}</p>
+                  {sAvgNote && <p className="text-muted">{sAvgNote}</p>}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

@@ -25,6 +25,7 @@ function Analyzer({ a, sOpt, onPick, bDisabled }) {
   const aPer = [...(a.Periods || [])].reverse()
   const calc = (
     <Calc
+      sMeaning={t('calcMeanSave')}
       aRows={[
         {
           sLabel: t('calcIncome'),
@@ -98,6 +99,7 @@ function PlanCheck({ vData, sIncome, sSave }) {
   const nSave = Number(sSave || 0)
   const calc = (
     <Calc
+      sMeaning={t('calcMeanCap')}
       aRows={[
         { sLabel: bActual ? t('calcIncomeActual') : t('calcIncomePlan'), nValue: nIncome, sSub: bActual ? t('calcIncomeActualSub', { v1: formatRp(Number(sIncome || 0)) }) : null, sTo: bActual ? '/transactions' : null },
         nPartner !== 0 && { sSign: nPartner < 0 ? '−' : '+', sLabel: nPartner < 0 ? t('calcToName', { name: sWho }) : t('calcFromName', { name: sWho }), nValue: Math.abs(nPartner), sTo: '/transfers' },
@@ -190,7 +192,8 @@ export default function PlanForm({ vData, onSaved }) {
               <Calc
                 aAvg={[...(a.Periods || [])].reverse().map((r) => ({ sLabel: periodLabel(r.Period), nValue: r.Partner }))}
                 sAvgTitle={t('calcPartnerPerPeriod')}
-                sAvgNote={`${t('netAverageOfLast3Periods')} ${nTrf < 0 ? t('setAsideFromTheStartOf') : t('moneyYouReceiveIsCountedOnly')}`}
+                sMeaning={t('capPartnerTip')}
+                sAvgNote={t('calcAvgRule')}
                 aFrom={[{ sLabel: 'Transfers', sTo: '/transfers' }]}
                 aUsed={[{ sLabel: t('expenseCap') }]}
               />
@@ -216,7 +219,7 @@ export default function PlanForm({ vData, onSaved }) {
               ? t('calcGoalsNeedWarn', { v1: formatRp(nMinSave), v2: formatRp(Math.max(0, Number(a.BaseRaw ?? a.Base))) })
               : t('calcGoalsNeed', { v1: formatRp(nMinSave) })}
             <InfoIcon sTitle={t('calcGoalsNeedTitle')}>
-              <Calc sNote={t('thisPeriodYourPartAllGoals')} aFrom={[{ sLabel: 'Savings Goals › Setoran', sTo: '/savings' }]} aUsed={[{ sLabel: t('savingsTargetThisPeriod') }]} />
+              <Calc sMeaning={t('calcMeanGoalsNeed')} aFrom={[{ sLabel: 'Savings Goals › Setoran', sTo: '/savings' }]} aUsed={[{ sLabel: t('savingsTargetThisPeriod') }]} />
             </InfoIcon>
           </p>
         )}

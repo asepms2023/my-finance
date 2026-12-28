@@ -2,10 +2,11 @@
 import { Link } from 'react-router-dom'
 import { formatRp } from '../../shared/money.js'
 import { t } from '../../i18n/index.js'
+import { Calc, InfoIcon } from '../../shared/Explain.jsx'
 
 // Laptop: satu baris per pos (nama | Plan | Done | Left | aksi).
 // HP: nama + aksi di baris pertama, lalu Plan / Done / Left sejajar di bawah satu header kolom (tidak ambigu).
-function Row({ sLabel, sSub, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
+function Row({ sLabel, sSub, tip, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
   const sBase = bTotal ? 'border-t-2 border-line pt-2 font-semibold text-heading' : 'border-t border-line pt-2'
   const vBtn = vAction && (
     <Link to={vAction.sPath} className="btn btn-outline btn-sm">
@@ -16,7 +17,10 @@ function Row({ sLabel, sSub, nPlan, nDone, nLeft, sLeftCls, vAction, bTotal }) {
     <div className={`pb-2 sm:grid sm:grid-cols-[1.4fr_1fr_1fr_1fr_5.5rem] sm:items-center sm:gap-x-3 ${sBase}`}>
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-sm font-semibold text-ink">{sLabel}</span>
+          <span className="text-sm font-semibold text-ink">
+            {sLabel}
+            {tip}
+          </span>
           {sSub && <span className="block text-xs font-normal text-muted">{sSub}</span>}
         </div>
         <span className="sm:hidden">{vBtn}</span>
@@ -91,11 +95,36 @@ export default function AllocationTable({ vData }) {
         vAction={bMine && nSaveLeft > 0 ? { sPath: '/savings', sLabel: t('deposit') } : null}
       />
       {c.Penalty > 0 && (
-        <Row sLabel={t('overspentLastPeriod')} sSub={t('takenFromThisPeriodNotSpent')} nPlan={c.Penalty} nDone={null} nLeft={null} />
+        <Row
+          sLabel={t('overspentLastPeriod')}
+          sSub={t('takenFromThisPeriodNotSpent')}
+          tip={
+            <InfoIcon sTitle={t('overspentLastPeriod')}>
+              <Calc sMeaning={t('penaltyMeaningRow')} />
+            </InfoIcon>
+          }
+          nPlan={c.Penalty}
+          nDone={null}
+          nLeft={null}
+        />
       )}
       <Row
         sLabel={t('spendingExpenseCap')}
         sSub={nOver > 0 ? `${sDaily} · ${t('inclGoalOver', { v1: formatRp(nOver) })}` : sDaily}
+        tip={
+          <InfoIcon sTitle={t('spendingExpenseCap')}>
+            <Calc
+              sMeaning={t('calcMeanDaily')}
+              aRows={[
+                { sLabel: t('expenseCap'), nValue: c.Cap },
+                { sSign: '−', sLabel: t('spentSoFar'), nValue: nSpendDone, sTo: '/transactions' },
+              ]}
+              vTotal={{ sLabel: t('calcRemainLeft'), nValue: c.Remain, bWarn: c.Remain < 0 }}
+              sAvgNote={null}
+            />
+            {c.DaysLeft > 0 && c.Remain > 0 && <p className="mt-2 text-xs text-muted">{t('calcDailySafe', { v1: formatRp(c.Remain), n: c.DaysLeft, v2: formatRp(c.DailySafe) })}</p>}
+          </InfoIcon>
+        }
         nPlan={c.Cap}
         nDone={nSpendDone}
         nLeft={c.Remain}
