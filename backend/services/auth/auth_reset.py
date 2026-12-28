@@ -65,8 +65,8 @@ def request_otp(vDb, sEmail: str) -> None:
     def part(sLang):
         bId = sLang == "ID"
         sHi = f"{'Halo' if bId else 'Hi'} {sName},"
-        sLead = "Kode reset password myfinaa Anda:" if bId else "Your myfinaa password reset code is:"
-        sNote = (f"Kode berlaku {nOTP_VALID_MINUTES} menit. Jika Anda tidak memintanya, abaikan email ini."
+        sLead = "Kode reset password myfinaa kamu:" if bId else "Your myfinaa password reset code is:"
+        sNote = (f"Kode berlaku {nOTP_VALID_MINUTES} menit. Kalau kamu nggak memintanya, abaikan saja email ini."
                  if bId else f"The code is valid for {nOTP_VALID_MINUTES} minutes. "
                  "If you did not request this, you can ignore this email.")
         return ([sHi, "", f"{sLead} {sOtp}", "", sNote],

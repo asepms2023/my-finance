@@ -103,7 +103,7 @@ def put_go_live(vBody: GoLiveIn, vUser: dict = Depends(get_current_user)):
     def act():
         svc.set_go_live(get_db(), vUser, vBody.periodCode)
         return svc.get_settings_view(get_db(), vUser)
-    return _run(act, "Go-live date saved")
+    return _run(act, "Start date saved")
 
 
 @router.get("/periods")

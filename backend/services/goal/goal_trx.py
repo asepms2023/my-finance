@@ -94,7 +94,8 @@ def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     vNames = {v["IUSERID"]: v.get("VDISPNAME") or v["VUSERNAME"] for v in aUsers}
     vPartner = next((v for v in aUsers if v["IUSERID"] != iMe and v.get("BACTIVE") == "Y"), None)
     aUserIds = [iMe] + ([vPartner["IUSERID"]] if vPartner else [])
-    vFilter = {"$or": [{"VSCOPE": "JOINT"}, {"IOWNERID": {"$in": aUserIds}}]}
+    # goal yang dibatalkan > 30 hari & punya riwayat uang diarsipkan (goal_cleanup): tidak tampil di daftar
+    vFilter = {"$or": [{"VSCOPE": "JOINT"}, {"IOWNERID": {"$in": aUserIds}}], "BARCHIVED": {"$ne": "Y"}}
     if not pIncludeClosed:
         vFilter["VSTATUS"] = {"$ne": "CANCELLED"}
     aGoals = list(pDb[sCOL_G].find(vFilter).sort([("VSTATUS", 1), ("DCREATED", 1)]))

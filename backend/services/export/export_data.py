@@ -242,7 +242,7 @@ def collect(pDb, pCode: str) -> dict:
     vP = pDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": pCode})
     sGo = go_live_code(pDb)
     if not vP or not sGo or pCode < sGo:
-        raise TxnError(404, "Choose a period from go-live onwards")
+        raise TxnError(404, "Choose a period from the start date onwards")
     if pCode > prd.current_period(pDb)["VPERIODCD"]:
         raise TxnError(422, "This period has not started yet")
     aUsers = _users(pDb)

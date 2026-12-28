@@ -16,6 +16,7 @@ from services.period import period_service as prd
 from services.recurring.recurring_service import generate_items
 from services.settings import storage_service as stg
 
+from services.goal.goal_cleanup import purge_cancelled
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
@@ -33,6 +34,7 @@ def daily(x_myf_job_key: str | None = Header(default=None)):
     aGrace = ca.auto_close_due(vDb, run_txn)  # Period Closing otomatis setelah masa tenggang (3 / 7 hari)
     aLocked = prd.lock_old_periods(vDb)     # PROCMYFFAFINLOCKPRD
     nRecur = generate_items(vDb)            # PROCMYFFAFINGENRECUR
+    vGoals = purge_cancelled(vDb)           # goal dibatalkan > 30 hari: dihapus (tanpa riwayat uang) / diarsipkan
     try:
         vStorage = stg.daily_check(vDb)     # sampel storage, bersih-bersih log lama, notifikasi bila ≥ 90% / 95%
     except Exception as vErr:  # storage tidak boleh menggagalkan job harian lainnya
@@ -40,7 +42,7 @@ def daily(x_myf_job_key: str | None = Header(default=None)):
     vNotif = ns.daily_notify(vDb)           # PROCMYFFAFINSENDNOTIF: lonceng + 1 email per user, hanya bila ada isi
     return res(1, "Daily job done", {"CurrentPeriod": vCur["VPERIODCD"], "AutoClosed": aAuto + aGrace,
                                      "Locked": aLocked, "RecurringItems": nRecur, "Emails": vNotif,
-                                     "Storage": vStorage})
+                                     "Storage": vStorage, "CancelledGoals": vGoals})
 
 
 @router.post("/daily-notify")

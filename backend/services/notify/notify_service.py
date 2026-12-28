@@ -107,7 +107,7 @@ def build_single(pUser: dict, pDoc: dict) -> tuple[str, str, str]:
 
     sText, sHtml = bilingual(
         part, "Buka myfinaa", "Open myfinaa", sHref,
-        "Email keamanan ini selalu dikirim dan tidak bisa dimatikan." if bSec else
+        "Email keamanan ini selalu dikirim dan nggak bisa dinonaktifkan." if bSec else
         "Atur jenis notifikasi di Users & Settings › Notifikasi.",
         "Security emails are always sent and cannot be turned off." if bSec else
         "Choose which notifications you get in Users & Settings › Notifications.")

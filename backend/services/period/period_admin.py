@@ -37,7 +37,7 @@ def shift_boundary(pDb, pActor: dict, pCode: str, pNewEnd: date, pReason: str, p
     # (termasuk batas dengan periode go-live, karena akan menggeser tanggal mulai periode go-live)
     vG = get_global_config(pDb)
     if vG.get("DGOLIVE") and vA["DSTART"] < vG["DGOLIVE"]:
-        raise PeriodError(409, f"Period {vA['VLABEL']} is before go-live (history only); its dates cannot be changed")
+        raise PeriodError(409, f"Period {vA['VLABEL']} is before the start date (history only); its dates cannot be changed")
 
     dStartA, dOldEnd = _bounds(vA)
     if pNewEnd == dOldEnd:

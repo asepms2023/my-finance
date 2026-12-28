@@ -50,7 +50,7 @@ def close_block(pDb, pP: dict, pGoLive: str | None, pOldest: str) -> str | None:
     if pP["VSTATUS"] != "OPEN":
         return "Already closed" if pP["VSTATUS"] == "CLOSED" else "Locked"
     if not pGoLive or sCode < pGoLive:
-        return "Before go-live (history only)"
+        return "Before the start date (history only)"
     if sCode < pOldest:
         return "Locked"
     if wib_date(pP["DEND"]) >= today_wib():

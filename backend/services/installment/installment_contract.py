@@ -117,21 +117,21 @@ def _hist_count(pC: dict, pDates: list[date], pGoLive: date | None) -> int:
     except (TypeError, ValueError):
         raise TxnError(422, "Number of installments already paid must be a number") from None
     if not 0 <= nHist <= nBefore:
-        raise TxnError(422, f"Already paid must be 0-{nBefore} (installments due before go-live)")
+        raise TxnError(422, f"Already paid must be 0-{nBefore} (installments due before the start date)")
     return nHist
 
 
 def create_contract(pDb, pUser: dict, pIn: dict, pTxn) -> dict:
     dGoLive = _golive(pDb)
     if not dGoLive:
-        raise TxnError(409, "Set the go-live date first (Users & Settings → Initial Setup)")
+        raise TxnError(409, "Set the start date first (Users & Settings → Initial Setup)")
     vC = _clean_contract(pDb, pIn)
     nY, nM = vC.pop("_first")
     aDates = _schedule_dates(nY, nM, vC["ITENOR"], vC["IDUEDAY"])
     nHist = _hist_count(vC, aDates, dGoLive)
     vC.pop("_histPaidRaw")
     if vC["MHISTPAID"] is not None and nHist == 0:
-        raise TxnError(422, "Total already paid needs at least 1 installment paid before go-live")
+        raise TxnError(422, "Total already paid needs at least 1 installment paid before the start date")
 
     dNow = now_utc()
     iId = next_seq(pDb, "SE_MSTINSTALLS")

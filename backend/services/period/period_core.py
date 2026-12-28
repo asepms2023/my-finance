@@ -286,7 +286,7 @@ def assert_code_writable(pDb, pCode: str) -> dict:
         raise PeriodError(404, f"Period {pCode} not found")
     vCfg = get_global_config(pDb)
     if vCfg.get("DGOLIVE") and vPeriod["DEND"] < vCfg["DGOLIVE"]:
-        raise PeriodError(409, f"Period {vPeriod['VLABEL']} is before go-live")
+        raise PeriodError(409, f"Period {vPeriod['VLABEL']} is before the start date")
     if pCode < oldest_open_code(pDb) or vPeriod["VSTATUS"] == "LOCKED":
         raise PeriodError(409, "Period is locked")
     if vPeriod["VSTATUS"] == "CLOSED":
@@ -298,7 +298,7 @@ def assert_date_writable(pDb, pDate: date) -> str:
     """Dipakai modul transaksi: kembalikan VPERIODCD, atau tolak bila sebelum go-live / periode tidak OPEN."""
     vCfg = get_global_config(pDb)
     if vCfg.get("DGOLIVE") and pDate < wib_date(vCfg["DGOLIVE"]):
-        raise PeriodError(409, f"Date is before go-live ({wib_date(vCfg['DGOLIVE']).isoformat()})")
+        raise PeriodError(409, f"Date is before the start date ({wib_date(vCfg['DGOLIVE']).isoformat()})")
     vPeriod = ensure_period(pDb, pDate)
     if vPeriod["VPERIODCD"] < oldest_open_code(pDb) or vPeriod["VSTATUS"] == "LOCKED":
         raise PeriodError(409, "Period is locked")

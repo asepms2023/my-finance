@@ -235,7 +235,7 @@ def _used_by_recurring_expense(vDb, iWalletId: int) -> bool:
 def _open_date(vDb, sOpenDate: str | None) -> date:
     vG = prd.get_global_config(vDb)
     if not vG.get("DGOLIVE"):
-        raise WalletError(409, "Set the go-live date first (Users & Settings → Initial Setup)")
+        raise WalletError(409, "Set the start date first (Users & Settings → Initial Setup)")
     dGoLive = wib_date(vG["DGOLIVE"])
     # Sebelum Finish Setup semua dompet dibuka pada tanggal go-live (BRD 6.10 langkah 2)
     if vG.get("BSETUPDONE") != "Y":
@@ -247,7 +247,7 @@ def _open_date(vDb, sOpenDate: str | None) -> date:
     except ValueError:
         raise WalletError(422, "Open date is invalid") from None
     if dOpen < dGoLive or dOpen > today_wib():
-        raise WalletError(422, f"Open date must be between go-live ({dGoLive}) and today")
+        raise WalletError(422, f"Open date must be between the start date ({dGoLive}) and today")
     return dOpen
 
 

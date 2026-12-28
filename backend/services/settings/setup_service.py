@@ -91,7 +91,7 @@ def get_setup(vDb, vUser: dict) -> dict:
 def save_history(vDb, vUser: dict, aRows: list[dict]) -> None:
     vG = prd.get_global_config(vDb)
     if not vG.get("DGOLIVE"):
-        raise SetupError(409, "Set the go-live date first")
+        raise SetupError(409, "Set the start date first")
     bDone = vG.get("BSETUPDONE") == "Y"
     vPeriods = {v["VPERIODCD"]: v for v in history_periods(vDb)}
 
@@ -100,7 +100,7 @@ def save_history(vDb, vUser: dict, aRows: list[dict]) -> None:
         sCode = vRow.get("periodCode")
         vP = vPeriods.get(sCode)
         if not vP:
-            raise SetupError(422, f"Period {sCode} is not one of the 3 periods before go-live")
+            raise SetupError(422, f"Period {sCode} is not one of the 3 periods before the start date")
         if not _editable(vDb, vP, bDone):
             raise SetupError(409, f"Period {vP['VLABEL']} is locked")
         if all(vRow.get(k) in (None, "") for k in ("income", "routineExpense", "partnerNet")):
@@ -160,7 +160,7 @@ def finish_blockers(pDb) -> list[str]:
     vG = prd.get_global_config(pDb)
     aOut = []
     if not vG.get("DGOLIVE"):
-        aOut.append("Go-live date is not set")
+        aOut.append("Start date is not set")
     for vU in pDb["MYFFAFIN_MSTUSERS"].find({"BACTIVE": "Y"}):
         if not pDb["MYFFAFIN_MSTWALLETS"].find_one({"IUSERID": vU["IUSERID"], "VSTATUS": "ACTIVE"}):
             aOut.append(f"{vU.get('VDISPNAME') or vU['VUSERNAME']} has no wallet yet")

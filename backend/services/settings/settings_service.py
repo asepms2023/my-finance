@@ -145,16 +145,16 @@ def update_me(vDb, vUser: dict, nPayDay: int, bNotifEmail: bool | None = None) -
 def set_go_live(vDb, vUser: dict, sPeriodCode: str) -> date:
     vG = prd.get_global_config(vDb)
     if vG.get("BSETUPDONE") == "Y":
-        raise SettingsError(409, "Initial Setup is finished; go-live date can no longer be changed")
+        raise SettingsError(409, "Initial Setup is finished; the start date can no longer be changed")
     vOpt = next((v for v in go_live_options(vDb) if v["Code"] == sPeriodCode), None)
     if not vOpt:
-        raise SettingsError(422, "Go-live must be the start of the current period or one of the next 12 periods")
+        raise SettingsError(422, "The start date must be the start of the current period or one of the next 12 periods")
     vPeriod = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPeriodCode})
     if vG.get("DGOLIVE") and wib_date(vG["DGOLIVE"]) == wib_date(vPeriod["DSTART"]):
         return wib_date(vPeriod["DSTART"])  # tanggal sama: tidak ada perubahan
     for sColl in ("MYFFAFIN_TXNTRANS", "MYFFAFIN_TXNTRANSFRS", "MYFFAFIN_TXNPAYMENTS"):
         if vDb[sColl].find_one({}, {"_id": 1}):
-            raise SettingsError(409, "Go-live date cannot be changed after transactions have been recorded")
+            raise SettingsError(409, "The start date cannot be changed after transactions have been recorded")
     vPeriod = vDb[prd.sCOL_PERIODS].find_one({"VPERIODCD": sPeriodCode})
     vDb[sCOL].update_one({"IUSERID": 0}, {"$set": {"DGOLIVE": vPeriod["DSTART"], "DUPDATED": now_utc()}})
     from services.wallet.wallet_service import sync_initial_open_dates

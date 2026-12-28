@@ -105,6 +105,9 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         </p>
       )}
 
+      {g.Status === 'CANCELLED' && g.CleanupOn && (
+        <p className="mt-2 text-xs text-warning">{t('goalCleanupOn', { date: fmtDate(g.CleanupOn) })}</p>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         <Link to={`/savings/${g.GoalId}`} className="font-semibold text-link hover:underline">
           {g.HasItems ? t('openBudgetDetail') : t('addCostItems')} →

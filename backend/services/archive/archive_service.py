@@ -51,7 +51,7 @@ def _scope(pDb, nKeepMonths: int) -> dict:
     sGo = go_live_code(pDb)
     vOut = {"Current": sCur, "KeepFrom": sKeep, "LastArchived": sLast, "GoLive": sGo, "Periods": [], "Blocked": None}
     if not sGo:
-        vOut["Blocked"] = "Set the go-live date first."
+        vOut["Blocked"] = "Set the start date first."
         return vOut
     if sLast < sGo:
         vP = prd.period_by_code(pDb, sGo)

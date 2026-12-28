@@ -119,7 +119,7 @@ def create_goal(pDb, pUser: dict, pIn: dict) -> dict:
         if vG.get("BSETUPDONE") == "Y":
             raise TxnError(409, "Initial balance is only for Initial Setup. Use Deposit instead.")
         if not vG.get("DGOLIVE"):
-            raise TxnError(409, "Set the go-live date first (Users & Settings → Initial Setup)")
+            raise TxnError(409, "Set the start date first (Users & Settings → Initial Setup)")
         try:
             dInit = parse_amount(pIn["initialBalance"], "Current balance")
         except MoneyError as vErr:
@@ -147,7 +147,7 @@ def create_goal(pDb, pUser: dict, pIn: dict) -> dict:
             "IGLTRXID": next_seq(pDb, "SE_TXNGOALTRXS"), "IGOALID": iGoalId, "IUSERID": pUser["IUSERID"],
             "IWALLETID": None, "IHOLDWLT": vHold["IWALLETID"], "VOUTMODE": None, "ITRANSID": None,
             "VDIRECTION": "IN", "MAMOUNT": to_d128(dInit), "DTRXDATE": wib_start(dGoLive),
-            "VPERIODCD": prd.ensure_period(pDb, dGoLive)["VPERIODCD"], "VNOTE": "Balance before go-live",
+            "VPERIODCD": prd.ensure_period(pDb, dGoLive)["VPERIODCD"], "VNOTE": "Balance before the start date",
             "BHISTORIC": "Y", "VSTATUS": "ACTIVE", "VVOIDRSN": None, "DCREATED": dNow, "DUPDATED": dNow})
     write_audit(pDb, pUser["IUSERID"], "GOAL_CREATED", "GOAL", iGoalId,
                 {"Name": vFields["VGOALNM"], "Scope": vFields["VSCOPE"], "Initial": str(dInit)})
@@ -185,13 +185,27 @@ def set_status(pDb, pUser: dict, pGoalId: int, pStatus: str) -> None:
         if dBal != 0:
             sRp = f"{out(dBal):,}".replace(",", ".")
             raise TxnError(409, f"Withdraw the remaining Rp {sRp} first, then cancel.")
-    pDb[sCOL_G].update_one({"IGOALID": pGoalId}, {"$set": {"VSTATUS": sStatus, "DUPDATED": now_utc()}})
+    if vGoal.get("BARCHIVED") == "Y" and sStatus != "CANCELLED":
+        raise TxnError(409, "This goal was cancelled more than 30 days ago and is archived. Create a new goal instead.")
+    dNow = now_utc()
+    # tanggal batal dipakai bersih-bersih otomatis (goal_cleanup: dihapus / diarsipkan setelah 30 hari)
+    vSet = {"VSTATUS": sStatus, "DUPDATED": dNow, "DCANCELLED": dNow if sStatus == "CANCELLED" else None}
+    pDb[sCOL_G].update_one({"IGOALID": pGoalId}, {"$set": vSet})
     write_audit(pDb, pUser["IUSERID"], f"GOAL_{sStatus}", "GOAL", pGoalId, {"From": vGoal["VSTATUS"]})
 
 
 # =========================
 # TAMPILAN + FORMULA H (kebutuhan per bulan)
 # =========================
+def _cleanup_on(pGoal: dict):
+    if pGoal.get("VSTATUS") != "CANCELLED":
+        return None
+    from datetime import timedelta
+    from core.timeutil import wib_date
+    dCancel = pGoal.get("DCANCELLED") or pGoal.get("DUPDATED")
+    return (wib_date(dCancel) + timedelta(days=30)).isoformat() if dCancel else None
+
+
 def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: dict,
               pPeriodNet: Decimal = dZERO, pMySaved: Decimal = dZERO, pHoldings: list | None = None) -> dict:
     from services.goal.goal_progress import collected, left_now, left_start
@@ -226,6 +240,8 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
         "Shares": [{"Name": pNames.get(s["IUSERID"]), "Pct": int(to_dec(s["NSHAREPCT"]) * 100)}
                    for s in pGoal.get("ASHARES") or []],
         "Emergency": pGoal.get("BEMERGENCY") == "Y", "Note": pGoal.get("VNOTE"), "Status": pGoal["VSTATUS"],
+        # dibatalkan: tanggal goal ini dibersihkan otomatis (dihapus / diarsipkan), lihat goal_cleanup
+        "CleanupOn": _cleanup_on(pGoal),
         "CanEdit": can_edit(pGoal, pUser["IUSERID"]),
         "Holdings": pHoldings or [],
     }

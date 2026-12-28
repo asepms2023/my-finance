@@ -281,7 +281,7 @@ def editable_codes(pDb) -> list[str]:
 
 def _assert_editable(pDb, pCode: str) -> None:
     if not go_live_code(pDb):
-        raise TxnError(409, "Set the go-live date first (Users & Settings → Initial Setup)")
+        raise TxnError(409, "Set the start date first (Users & Settings → Initial Setup)")
     aCodes = editable_codes(pDb)
     if pCode not in aCodes:
         if aCodes and pCode > aCodes[-1]:
@@ -343,7 +343,7 @@ def save_budgets(pDb, pUser: dict, pCode: str, pRows: list[dict]) -> None:
     vCap = expense_cap(pDb, pUser["IUSERID"], pCode)
     if dTotal > vCap["Cap"]:
         sOver = f"{out(dTotal - vCap['Cap']):,}".replace(",", ".")
-        raise TxnError(422, f"Category budgets are Rp {sOver} over the Expense Cap. Lower some budgets first.")
+        raise TxnError(422, f"Category budgets are Rp {sOver} over the spending limit. Lower some budgets first.")
     _upsert(pDb, pUser["IUSERID"], pCode, {"ABUDGETS": aClean})
     write_audit(pDb, pUser["IUSERID"], "BUDGET_SAVED", "PLAN", None, {"Period": pCode, "Total": str(dTotal)})
 

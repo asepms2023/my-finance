@@ -136,7 +136,7 @@ def void_trx(pDb, pUser: dict, pTrxId: int, pReason: str) -> None:
     sReason = clean_reason(pReason)
     if vX.get("BHISTORIC") == "Y":
         if prd.get_global_config(pDb).get("BSETUPDONE") == "Y":
-            raise TxnError(409, "The balance before go-live is locked after Finish Setup")
+            raise TxnError(409, "The balance before the start date is locked after Finish Setup")
     else:
         try:
             prd.assert_date_writable(pDb, wib_date(vX["DTRXDATE"]))

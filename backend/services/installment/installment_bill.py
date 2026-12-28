@@ -39,7 +39,7 @@ def _own_schedule(pDb, pUser: dict, pSchedId: int) -> dict:
     if vS["VSTATUS"] != "ACTIVE":
         raise TxnError(409, "This bill is cancelled")
     if vS.get("BHISTORIC") == "Y":
-        raise TxnError(409, "This bill was paid before go-live (history)")
+        raise TxnError(409, "This bill was paid before the start date (history)")
     return vS
 
 
