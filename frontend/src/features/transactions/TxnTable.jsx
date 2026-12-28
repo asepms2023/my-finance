@@ -3,11 +3,9 @@
 // Kolom: Date | Category | Source | Wallet | Note | In | Out | (aksi). Paging 3/5/10 sama dengan tampilan list.
 // Filter ala Excel di judul kolom (ColumnFilterMenu.jsx + txnColumns.js), terpisah dari filter tampilan List.
 // Baris Total = semua transaksi yang lolos filter (bukan hanya halaman ini); VOID tidak dihitung.
-// Di layar kecil tabel bisa digeser ke samping. "Freeze" mengunci kolom Date (dan Category) di kiri saat digeser.
+// Di layar kecil tabel bisa digeser ke samping; kolom Date selalu menempel di kiri.
 // Header (judul kolom) dan baris Total selalu menempel di atas/bawah area tabel saat di-scroll ke bawah
 // (area tabel maksimal 70% tinggi layar, lalu scroll di dalam tabel).
-// Default Off. Pilihan disimpan terpisah untuk layar kecil (HP, < 640 px) dan layar besar (laptop);
-// di layar kecil hanya Off / Date (Date + Category terlalu lebar).
 // =========================
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -17,107 +15,28 @@ import { textMatch } from '../../shared/filterUtils.js'
 import { fmtDate } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import VoidAction from '../../shared/VoidAction.jsx'
-import ColumnFilterMenu from './ColumnFilterMenu.jsx'
-import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive, vEMPTY_TABLE_FILTER } from './txnColumns.js'
+import ColHead from '../../shared/table/ColHead.jsx'
+import { ColChips } from '../../shared/table/useColTable.jsx'
+import { aCOLUMNS, applyFilters, applySort, distinctValues, isColActive } from './txnColumns.js'
 import { bIn, sourceLabel, sumInOut, walletLabel } from './txnFilter.jsx'
 import NoteText from '../../shared/NoteText.jsx'
-import { lazy, t } from '../../i18n/index.js'
+import { t } from '../../i18n/index.js'
 
 const sTH = 'px-2 py-2 text-left text-xs font-bold tracking-wide text-link uppercase whitespace-nowrap'
 const sTD = 'px-2 py-2 align-top'
 
-// Kolom beku: lebar tetap supaya kolom ke-2 tahu posisi kirinya
-const nSMALL_PX = 640
-const isSmall = () => typeof window !== 'undefined' && window.innerWidth < nSMALL_PX
-const freezeKey = () => (isSmall() ? 'myf-txn-freeze-hp' : 'myf-txn-freeze-laptop')
-const aFREEZE = lazy(() => ([
-  [0, t('off')],
-  [1, t('date')],
-  [2, t('dateCategory')],
-]))
-const aFRZ_CLS = [
-  'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft',
-  'sticky left-[112px] z-10 w-[132px] min-w-[132px] max-w-[132px] bg-accent-soft',
-]
-const sFRZ_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
-
-// Header & Total menempel (z lebih tinggi dari kolom beku; sudut kiri = keduanya)
+// Kolom Tanggal selalu menempel di kiri saat tabel digeser; judul & baris Total menempel atas/bawah
+const sFRZ = 'sticky left-0 z-10 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft shadow-[inset_-1px_0_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 const sHEAD = 'sticky top-0 z-20 bg-accent-soft shadow-[inset_0_-1px_0_var(--c-line)]'
-const aHEAD_FRZ = [
-  'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft',
-  'sticky top-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-accent-soft',
-]
-const sHEAD_LINE = 'shadow-[inset_0_-1px_0_var(--c-line)]'
-const sHEAD_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),inset_0_-1px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
+const sHEAD_FRZ = 'sticky top-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft shadow-[inset_-1px_0_0_var(--c-line),inset_0_-1px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 const sFOOT = 'sticky bottom-0 z-20 bg-panel shadow-[inset_0_2px_0_var(--c-line)]'
-const aFOOT_FRZ = [
-  'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft',
-  'sticky bottom-0 left-[112px] z-30 w-[132px] min-w-[132px] max-w-[132px] bg-accent-soft',
-]
-const sFOOT_LINE = 'shadow-[inset_0_2px_0_var(--c-line)]'
-const sFOOT_EDGE = 'shadow-[inset_-1px_0_0_var(--c-line),inset_0_2px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
-
-function readFreeze() {
-  try {
-    const n = Number(window.localStorage.getItem(freezeKey()))
-    return n === 1 || (n === 2 && !isSmall()) ? n : 0
-  } catch {
-    return 0
-  }
-}
-
-function FreezeToggle({ nFreeze, onChange }) {
-  return (
-    <div
-      className="mt-2 flex flex-wrap items-center justify-end gap-1 text-xs"
-      role="group"
-      aria-label={t('freezeColumns')}
-    >
-      <span className="mr-1 text-muted">{t('freeze')}</span>
-      {aFREEZE
-        .filter(([n]) => !(n === 2 && isSmall()))
-        .map(([n, sLabel]) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onChange(n)}
-            aria-pressed={nFreeze === n}
-            className={`rounded-md border px-2 py-0.5 ${
-              nFreeze === n
-                ? 'sel'
-                : 'border-line-strong text-muted hover:bg-sunken'
-            }`}
-          >
-            {sLabel}
-          </button>
-        ))}
-    </div>
-  )
-}
-
-// Teks chip untuk filter satu kolom
-function chipText(vCol, vF) {
-  if (vF.aSel) return vF.aSel.map((x) => (vCol.fmt ? vCol.fmt(x) : x)).join(', ')
-  if (vF.sText) return `"${vF.sText}"`
-  return [vF.sMin && `≥ ${formatRp(vF.sMin)}`, vF.sMax && `≤ ${formatRp(vF.sMax)}`].filter(Boolean).join(' ')
-}
+const sFOOT_FRZ = 'sticky bottom-0 left-0 z-30 w-[112px] min-w-[112px] max-w-[112px] bg-accent-soft shadow-[inset_-1px_0_0_var(--c-line),inset_0_2px_0_var(--c-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
 
 export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, onVoided, iFocus = 0 }) {
   const { vCols, vSort } = vFilter
-  const [nSaved, setFreezeState] = useState(readFreeze)
-  const nFreeze = nSaved === 2 && isSmall() ? 0 : nSaved // layar mengecil (mis. diputar): tidak pakai Date + Category
-  const setFreeze = (n) => {
-    setFreezeState(n)
-    try {
-      window.localStorage.setItem(freezeKey(), String(n))
-    } catch {
-      // penyimpanan browser tidak tersedia: berlaku sampai halaman ditutup
-    }
-  }
-  // kelas sel untuk kolom ke-i (0 = Date, 1 = Category) jika dibekukan
-  const frz = (i) => (i < nFreeze ? `${aFRZ_CLS[i]} ${i === nFreeze - 1 ? sFRZ_EDGE : ''}` : '')
-  const head = (i) => (i < nFreeze ? `${aHEAD_FRZ[i]} ${i === nFreeze - 1 ? sHEAD_EDGE : sHEAD_LINE}` : sHEAD)
-  const foot = (i) => (i < nFreeze ? `${aFOOT_FRZ[i]} ${i === nFreeze - 1 ? sFOOT_EDGE : sFOOT_LINE}` : sFOOT)
+  const frz = (i) => (i === 0 ? sFRZ : '')
+  const head = (i) => (i === 0 ? sHEAD_FRZ : sHEAD)
+  const foot = (i) => (i === 0 ? sFOOT_FRZ : sFOOT)
   const [sQuery, setQuery] = useState('')
   const aSearched = sQuery
     ? aAll.filter((v) => textMatch(sQuery, [fmtDate(v.Date), v.Category, sourceLabel(v.Source), walletLabel(v), v.Note, v.Amount]))
@@ -146,38 +65,19 @@ export default function TxnTable({ aAll, vFilter, setFilter, sResetKey, onEdit, 
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
-      {(bAnyFilter || vSort || sQuery) && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-          {aCOLUMNS.filter((c) => isColActive(vCols[c.sKey])).map((c) => (
-            <button key={c.sKey} type="button" onClick={() => setCol(c.sKey, null)} className="chip sel" title={t('removeFilter')}>
-              {c.sLabel}: {chipText(c, vCols[c.sKey])} ✕
-            </button>
-          ))}
-          {vSort && (
-            <button type="button" onClick={() => setFilter({ vCols, vSort: null })} className="chip sel" title={t('removeFilter')}>
-              {t('sortBy')}: {aCOLUMNS.find((c) => c.sKey === vSort.sKey)?.sLabel} {vSort.sDir === 'asc' ? '↑' : '↓'} ✕
-            </button>
-          )}
-          <span>
-            {t('showing')} <b>{aItems.length}</b> {t('of')} {aAll.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => (setFilter(vEMPTY_TABLE_FILTER), setQuery(''))}
-            className="ml-auto font-semibold text-link hover:underline"
-          >
-            {t('clearFiltersSort')}
-          </button>
-        </div>
+      <ColChips aCols={aCOLUMNS} vF={vFilter} setF={setFilter} nShown={aItems.length} nTotal={aAll.length} onClearExtra={() => setQuery('')} />
+      {sQuery && !bAnyFilter && !vSort && (
+        <p className="mt-2 text-xs text-muted">
+          {t('showing')} <b>{aItems.length}</b> {t('of')} {aAll.length}
+        </p>
       )}
-      <FreezeToggle nFreeze={nFreeze} onChange={setFreeze} />
       <div className="tbl-scroll mt-2">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="thead-acc">
             <tr>
               {aCOLUMNS.map((c, i) => (
                 <th key={c.sKey} className={`${sTH} ${c.bRight ? 'text-right' : ''} ${head(i)}`}>
-                  <ColumnFilterMenu
+                  <ColHead
                     vCol={c}
                     vFilter={vCols[c.sKey]}
                     vSort={vSort}

@@ -6,6 +6,7 @@ import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const sSEL = 'input mt-1 w-full'
 
@@ -107,10 +108,10 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         <FormField sLabel={t('dayEachMonth131')} type="number" min={1} max={31} value={vF.dayOfMonth} onChange={set('dayOfMonth')} />
         <label className="block">
           <span className="text-sm font-medium text-body">{t('amountEachMonth')}</span>
-          <select value={vF.mode} onChange={set('mode')} className={sSEL}>
+          <SmartSelect value={vF.mode} onChange={set('mode')} className={sSEL}>
             <option value="FLAT">{t('fixedFlat')}</option>
             <option value="ADJUSTMENT">{t('variesEnterWhenConfirmingAdjustment')}</option>
-          </select>
+          </SmartSelect>
         </label>
       </div>
 
@@ -137,24 +138,24 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium text-body">{t('from')}</span>
-              <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
+              <SmartSelect value={vF.walletId} onChange={set('walletId')} className={sSEL}>
                 {aFrom.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
                     {w.Name}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </label>
             <label className="block">
               <span className="text-sm font-medium text-body">{t('to')}</span>
-              <select value={vF.toWalletId} onChange={set('toWalletId')} className={sSEL}>
+              <SmartSelect value={vF.toWalletId} onChange={set('toWalletId')} className={sSEL}>
                 <option value="" disabled>{t('choose')}</option>
                 {aTo.map((w) => (
                   <option key={w.WalletId} value={w.WalletId}>
                     {w.Name}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </label>
           </div>
         </>
@@ -162,24 +163,24 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="text-sm font-medium text-body">{t('category')}</span>
-            <select value={vF.categoryId} onChange={set('categoryId')} className={sSEL}>
+            <SmartSelect value={vF.categoryId} onChange={set('categoryId')} className={sSEL}>
               <option value="" disabled>{t('choose')}</option>
               {vOptions.Categories.filter((c) => c.Type === vF.type).map((c) => (
                 <option key={c.CategoryId} value={c.CategoryId}>
                   {c.Name}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </label>
           <label className="block">
             <span className="text-sm font-medium text-body">{t('wallet')}</span>
-            <select value={vF.walletId} onChange={set('walletId')} className={sSEL}>
+            <SmartSelect value={vF.walletId} onChange={set('walletId')} className={sSEL}>
               {aTxnW.map((w) => (
                 <option key={w.WalletId} value={w.WalletId}>
                   {w.Name}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </label>
         </div>
       )}

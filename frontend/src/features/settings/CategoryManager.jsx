@@ -2,14 +2,20 @@
 // KATEGORI (dipakai berdua) - kartu ringkas + pop-up "Kelola kategori" berisi matrix tanda
 // Pengeluaran: Tetap (tidak dipotong "Sesuaikan ke batas") · Kebutuhan pokok (dasar target dana darurat)
 // Pemasukan  : Rutin (penghasilan tetap, untuk rata-rata) · Pengembalian (uang kembali, mengurangi belanja)
-// Tambah, ganti nama, nonaktifkan / aktifkan. Tidak ada hapus agar laporan lama utuh. Centang langsung tersimpan.
+// Tambah, ganti nama, nonaktifkan / aktifkan, hapus (hanya yang belum pernah dipakai). Centang langsung tersimpan.
+// Cari + filter (Status, Dipakai) + urutkan per kolom. Nonaktifkan & hapus selalu dengan konfirmasi.
 // =========================
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import InfoTip from '../../shared/InfoTip.jsx'
 import Segmented from '../../shared/Segmented.jsx'
 import Sheet from '../../shared/Sheet.jsx'
 import { useToast } from '../../shared/Toast.jsx'
+import FilterBar from '../../shared/FilterBar.jsx'
+import { useConfirm } from '../../shared/useConfirm.jsx'
+import { useColTable } from '../../shared/table/useColTable.jsx'
+import { useSticky } from '../../shared/sticky.js'
+import { textMatch } from '../../shared/filterUtils.js'
 import { t } from '../../i18n/index.js'
 
 const sINPUT = 'input input-sm'
@@ -56,8 +62,24 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
   const [sType, setType] = useState('EXPENSE')
   const [sName, setName] = useState('')
   const [bBusy, setBusy] = useState(false)
-  const aRows = sType === 'EXPENSE' ? vData.Expense : vData.Income
+  const [ask, confirmNode] = useConfirm()
+  const [vF, setF] = useSticky('cat.filter', { sText: '', aStatus: [], aUsed: [] })
+  const aAll = sType === 'EXPENSE' ? vData.Expense : vData.Income
   const aCols = vCOLS[sType]
+  const aFiltered = aAll.filter(
+    (r) =>
+      textMatch(vF.sText, [r.Name]) &&
+      (!vF.aStatus.length || vF.aStatus.includes(r.Active ? 'on' : 'off')) &&
+      (!vF.aUsed.length || vF.aUsed.includes(r.Used > 0 || !r.CanDelete ? 'yes' : 'no')),
+  )
+  const aColDefs = useMemo(
+    () => [
+      { sKey: 'name', sLabel: t('category'), sKind: null, get: (r) => r.Name },
+      { sKey: 'used', sLabel: t('used'), sKind: null, bNum: true, bRight: true, get: (r) => r.Used },
+    ],
+    [],
+  )
+  const { aOut: aRows, head } = useColTable(aFiltered, aColDefs, 'cat.tbl', { bSortOnly: true })
 
   async function call(sPath, sMethod, vBody, sOk) {
     setBusy(true)
@@ -77,6 +99,17 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
     if (await call('/categories', 'POST', { name: sName, type: sType }, t('v1Added', { v1: sName.trim() }))) setName('')
   }
   const flag = (r, k, b) => call(`/categories/${r.CategoryId}/flag`, 'POST', { flag: k, value: b })
+  async function setActive(r) {
+    if (r.Active) {
+      const bOk = await ask({ sTitle: t('catDeactivateT', { name: r.Name }), sBody: t('catDeactivateB'), sOk: t('deactivate') })
+      if (!bOk) return
+    }
+    await call(`/categories/${r.CategoryId}/active`, 'POST', { active: !r.Active }, r.Active ? t('catDeactivated') : t('catActivated'))
+  }
+  async function remove(r) {
+    const bOk = await ask({ sTitle: t('catDeleteT', { name: r.Name }), sBody: t('catDeleteB'), sOk: t('delete') })
+    if (bOk) await call(`/categories/${r.CategoryId}`, 'DELETE', undefined, t('catDeleted', { name: r.Name }))
+  }
   // Rutin & Pengembalian tidak bisa bersamaan
   const blocked = (r, k) => (k === 'regular' && r.Refund) || (k === 'refund' && r.Regular)
 
@@ -100,11 +133,23 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
         </form>
       </div>
 
+      <FilterBar
+        sText={vF.sText}
+        onText={(x) => setF((o) => ({ ...o, sText: x }))}
+        sPlaceholder={t('catSearch')}
+        nShown={aRows.length}
+        nTotal={aAll.length}
+        aSelects={[
+          { sKey: 'status', sLabel: t('status'), aValue: vF.aStatus, onChange: (a) => setF((o) => ({ ...o, aStatus: a })), aOptions: [['on', t('catStatusActive')], ['off', t('catStatusInactive')]] },
+          { sKey: 'used', sLabel: t('used'), aValue: vF.aUsed, onChange: (a) => setF((o) => ({ ...o, aUsed: a })), aOptions: [['yes', t('catEverUsed')], ['no', t('catNeverUsed')]] },
+        ]}
+      />
+
       <div className="tbl-scroll mt-3 rounded-xl border border-line">
         <table className="w-full text-sm">
           <thead className="thead-acc text-left text-xs">
             <tr>
-              <th className="px-3 py-2 font-semibold">{t('category')}</th>
+              <th className="px-3 py-2 font-semibold">{head('name')}</th>
               {aCols.map(([k, , sT, sB]) => (
                 <th key={k} className="w-20 px-1 py-2 text-center font-semibold sm:w-32">
                   <InfoTip sTitle={t(sT)} aLines={[t(sB)]}>
@@ -112,13 +157,18 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
                   </InfoTip>
                 </th>
               ))}
-              <th className="hidden px-3 py-2 text-right font-semibold sm:table-cell">{t('used')}</th>
+              <th className="hidden px-3 py-2 text-right font-semibold sm:table-cell">{head('used')}</th>
             </tr>
           </thead>
           <tbody>
             {aRows.map((r) => (
-              <Row key={`${r.CategoryId}-${r.Name}`} r={r} aCols={aCols} bBusy={bBusy} flag={flag} blocked={blocked} call={call} />
+              <Row key={`${r.CategoryId}-${r.Name}`} r={r} aCols={aCols} bBusy={bBusy} flag={flag} blocked={blocked} call={call} onActive={setActive} onDelete={remove} />
             ))}
+            {aRows.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-3 py-4 text-sm text-muted">{t('noMatch')}</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -131,12 +181,14 @@ function ManageSheet({ vData, setData, onClose, bInline = false }) {
         ))}
         <p>{sType === 'INCOME' ? t('catOneOfTwo') : t('catBothOk')}</p>
         <p>{t('catAutoSave')}</p>
+        <p>{t('catDeleteRule')}</p>
       </div>
+      {confirmNode}
     </Wrap>
   )
 }
 
-function Row({ r, aCols, bBusy, flag, blocked, call }) {
+function Row({ r, aCols, bBusy, flag, blocked, call, onActive, onDelete }) {
   const [bEdit, setEdit] = useState(false)
   const [sName, setName] = useState(r.Name)
   return (
@@ -159,7 +211,7 @@ function Row({ r, aCols, bBusy, flag, blocked, call }) {
             <span className="font-semibold text-ink">{r.Name}</span>
             <span className="block text-xs text-muted">
               <span className="sm:hidden">{r.Used} {t('transactionS')} · </span>
-              {!r.Active && `${t('inactive')} · `}
+              {!r.Active && `${t('catStatusInactive')} · `}
               {r.Locked ? (
                 t('system').replace(/^[\s·]+/, '')
               ) : (
@@ -168,14 +220,17 @@ function Row({ r, aCols, bBusy, flag, blocked, call }) {
                     {t('rename')}
                   </button>
                   {' · '}
-                  <button
-                    type="button"
-                    disabled={bBusy}
-                    onClick={() => call(`/categories/${r.CategoryId}/active`, 'POST', { active: !r.Active })}
-                    className="cursor-pointer hover:underline"
-                  >
+                  <button type="button" disabled={bBusy} onClick={() => onActive(r)} className="cursor-pointer hover:underline">
                     {r.Active ? t('deactivate') : t('activate')}
                   </button>
+                  {r.CanDelete && (
+                    <>
+                      {' · '}
+                      <button type="button" disabled={bBusy} onClick={() => onDelete(r)} className="cursor-pointer text-danger hover:underline">
+                        {t('delete')}
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </span>

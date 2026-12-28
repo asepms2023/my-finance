@@ -18,6 +18,7 @@ import ImportSheet from '../detail/ImportSheet.jsx'
 import AgendaForm from './AgendaForm.jsx'
 import AgendaList from './AgendaList.jsx'
 import AgendaTable from './AgendaTable.jsx'
+import MoreMenu from '../../../shared/MoreMenu.jsx'
 import AgendaTimeline from './AgendaTimeline.jsx'
 import { aSTATUS_OPTS, dayMonth, filterAgenda, monthKey, monthName, payLink, summarize } from './agendaModel.js'
 import { aAGENDA_FIELDS, aAGENDA_SINGLE, guessAgendaField } from './agendaWords.js'
@@ -190,21 +191,21 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
           onChange={setView}
           aOptions={[['list', t('agViewList')], ['timeline', t('agViewTimeline')], ['table', t('viewTable')]]}
         />
-        <span className="ml-auto flex flex-wrap gap-2">
-          <button type="button" className="btn btn-sm" disabled={!aItems.length} onClick={exportXlsx}>⇩ {t('exportExcel')}</button>
-          {bEdit && (
-            <>
-              <button type="button" className="btn btn-sm" onClick={() => setSheet({ type: 'import' })}>⇧ {t('importExcel')}</button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setSheet({ type: 'add' })}>+ {t('agAddShort')}</button>
-            </>
-          )}
+        <span className="ml-auto flex items-center gap-2">
+          <MoreMenu
+            aItems={[
+              { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aItems.length },
+              bEdit && { sKey: 'imp', sLabel: t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }) },
+            ]}
+          />
+          {bEdit && <button type="button" className="btn btn-primary btn-sm" onClick={() => setSheet({ type: 'add' })}>+ {t('agAddShort')}</button>}
         </span>
       </div>
 
       {sView === 'timeline' ? (
         <AgendaTimeline vList={vList} aItems={aShown} onOpen={open} bPhone={bPhone} sFocus={sFocus ? `${sFocus}|${sNonce}` : ''} />
       ) : sView === 'table' ? (
-        <AgendaTable vList={{ ...vList, CanEdit: bEdit }} aItems={aShown} onOpen={open} onToggle={toggle} />
+        <AgendaTable vList={{ ...vList, CanEdit: bEdit }} aItems={aShown} onOpen={open} onToggle={toggle} sTblKey={`agenda.${vGoal.GoalId}.tbl`} />
       ) : (
         <AgendaList vList={{ ...vList, CanEdit: bEdit }} aItems={aShown} bPhone={bPhone} onOpen={open} onToggle={toggle} />
       )}

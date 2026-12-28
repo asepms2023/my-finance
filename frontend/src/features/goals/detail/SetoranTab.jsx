@@ -11,6 +11,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FilterBar from '../../../shared/FilterBar.jsx'
+import { useColTable } from '../../../shared/table/useColTable.jsx'
 import MoneyInput from '../../../shared/MoneyInput.jsx'
 import { apiFetch } from '../../../shared/api.service.js'
 import { fmtDate } from '../../../shared/dates.js'
@@ -113,7 +114,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
   const setF = (fn) => (setFRaw(fn), setPage(0), setMore(0)) // filter berubah: kembali ke halaman pertama
   const bEdit = vS.CanEdit
   const bDirty = Object.keys(vDraft).length > 0
-  const aRows = useMemo(
+  const aFiltered = useMemo(
     () =>
       vS.Rows.filter(
         (r) =>
@@ -122,6 +123,17 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
       ),
     [vS, vF],
   )
+  // judul kolom bersama (laptop): urutkan Periode / Dana / Sisa berjalan, filter Status
+  const aColDefs = useMemo(
+    () => [
+      { sKey: 'period', sLabel: t('period'), sKind: null, sSort: 'date', get: (r) => r.Period },
+      { sKey: 'funds', sLabel: t('stFunds'), sKind: null, bNum: true, bRight: true, get: (r) => Number(r.Funds) },
+      { sKey: 'running', sLabel: t('stRunning'), sKind: null, bNum: true, bRight: true, get: (r) => Number(r.Running) },
+      { sKey: 'status', sLabel: t('status'), sKind: 'list', get: (r) => (r.Running < 0 ? 'short' : 'safe'), fmt: (x) => (x === 'short' ? t('stShortOpt') : t('stSafe')) },
+    ],
+    [],
+  )
+  const { aOut: aRows, head, chips } = useColTable(aFiltered, aColDefs, `setoran.${vS.GoalId}`)
   // 12 periode per halaman (satu tahun); Lebih banyak / Lebih sedikit ±12; Sebelumnya / Berikutnya per 12
   const [nPage, setPage] = useState(0)
   const [nMore, setMore] = useState(0)
@@ -285,6 +297,7 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
           nShown={aRows.length}
           nTotal={vS.Rows.length}
         />
+        {!bPhone && chips}
 
         {bPhone ? (
           <ul className="mt-3 space-y-3">
@@ -312,12 +325,12 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
             <table className="w-full text-sm">
               <thead className="thead-acc text-xs">
                 <tr>
-                  <th className="px-3 py-2 text-left">{t('period')}</th>
+                  <th className="px-3 py-2 text-left">{head('period')}</th>
                   <th className="w-56 px-3 py-2 text-left">{t('stPlanCol')}</th>
                   <th className="px-3 py-2 text-left">{t('stDue')}</th>
-                  <th className="px-3 py-2 text-right">{t('stFunds')}</th>
-                  <th className="px-3 py-2 text-right">{t('stRunning')}</th>
-                  <th className="px-3 py-2 text-left">{t('status')}</th>
+                  <th className="px-3 py-2 text-right">{head('funds')}</th>
+                  <th className="px-3 py-2 text-right">{head('running')}</th>
+                  <th className="px-3 py-2 text-left">{head('status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

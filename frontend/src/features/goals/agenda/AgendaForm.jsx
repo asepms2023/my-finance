@@ -9,6 +9,7 @@ import Sheet from '../../../shared/Sheet.jsx'
 import { useToast } from '../../../shared/Toast.jsx'
 import { t } from '../../../i18n/index.js'
 import { dayMonth } from './agendaModel.js'
+import SmartSelect from '../../../shared/SmartSelect.jsx'
 
 export default function AgendaForm({ vList, aFlat, vAgenda, onClose, onSaved }) {
   const toast = useToast()
@@ -94,12 +95,12 @@ export default function AgendaForm({ vList, aFlat, vAgenda, onClose, onSaved }) 
         </div>
         <label className="block">
           <span className="text-sm font-medium text-body">{t('agItemOpt')}</span>
-          <select className="input mt-1 w-full" value={vF.itemId} onChange={set('itemId')}>
+          <SmartSelect className="input mt-1 w-full" value={vF.itemId} onChange={set('itemId')}>
             <option value="">{t('agNoItem')}</option>
             {aFlat.map((n) => (
               <option key={n.ItemId} value={n.ItemId}>{n.Path}</option>
             ))}
-          </select>
+          </SmartSelect>
           <span className="mt-1 block text-xs text-muted">{t('agItemHint')}</span>
         </label>
         <label className="block">

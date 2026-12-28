@@ -14,6 +14,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 import { t } from '../../i18n/index.js'
 import GoalPart, { mixedOk, vGOAL_EMPTY } from './GoalPart.jsx'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 function daysAgo(sDate) {
   const nMs = new Date(`${todayWib()}T00:00:00`) - new Date(`${sDate}T00:00:00`)
@@ -201,7 +202,7 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
         <CategorySelect aCategories={aCats} sValue={vForm.categoryId} onChange={set('categoryId')} />
         {!bFromGoal && <label className="block">
           <span className="text-sm font-medium text-body">{t('wallet')}</span>
-          <select
+          <SmartSelect
             value={vForm.walletId}
             onChange={set('walletId')}
             className="mt-1 w-full input"
@@ -214,7 +215,7 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
                 {w.Name} ({formatRp(w.Balance)}){w.IsSavings ? t('savings2') : ''}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>}
       </div>
 
@@ -231,14 +232,14 @@ export default function TransactionForm({ vOptions, vItem, vPreset, sDefaultDate
       {bRefund && (
         <label className="block">
           <span className="text-sm font-medium text-body">{t('refundForCategory')}</span>
-          <select value={vForm.refCategoryId} onChange={set('refCategoryId')} className="mt-1 w-full input">
+          <SmartSelect value={vForm.refCategoryId} onChange={set('refCategoryId')} className="mt-1 w-full input">
             <option value="">{t('refundDefaultOther')}</option>
             {aExpenseCats.map((c) => (
               <option key={c.CategoryId} value={c.CategoryId}>
                 {c.Name}
               </option>
             ))}
-          </select>
+          </SmartSelect>
           <span className="mt-1 block text-xs text-muted">{t('refundHint')}</span>
         </label>
       )}

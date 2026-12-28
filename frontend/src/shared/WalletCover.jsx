@@ -11,6 +11,7 @@ import MoneyInput from './MoneyInput.jsx'
 import { formatRp } from './money.js'
 import Icon from './Icon.jsx'
 import { t } from '../i18n/index.js'
+import SmartSelect from './SmartSelect.jsx'
 
 const nMAX_PARTS = 3
 
@@ -58,7 +59,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
             <div key={p.id} className="grid grid-cols-[1fr_9rem_auto] items-end gap-2">
               <label className="block">
                 <span className="text-xs text-muted">{t('restFrom')}</span>
-                <select
+                <SmartSelect
                   value={p.id}
                   onChange={(e) => setPart(k, { id: e.target.value })}
                   className="mt-1 w-full input"
@@ -68,7 +69,7 @@ export function useWalletCover({ aWallets, sMainId, nTotal, nRelease = 0, bEnabl
                       {w.Name} ({formatRp(w.Balance)})
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               </label>
               <MoneyInput aria-label={t('amountFromName', { name: vW.Name })} sValue={p.amount} onChange={(s) => setPart(k, { amount: s })} />
               <button type="button" onClick={() => setParts(aValid.filter((_, i) => i !== k))} className="pb-2 text-faint hover:text-danger" aria-label={t('remove')}>

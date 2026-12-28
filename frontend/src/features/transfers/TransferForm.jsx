@@ -8,6 +8,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 import { t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onSaved, onCancel }) {
   const toast = useToast()
@@ -114,7 +115,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm font-medium text-body">{t('from')}</span>
-          <select
+          <SmartSelect
             value={vForm.fromWalletId}
             onChange={(e) => setForm((v) => ({ ...v, fromWalletId: e.target.value, toWalletId: '' }))}
             className="mt-1 w-full input"
@@ -124,11 +125,11 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
                 {w.Name} ({formatRp(w.Balance)})
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
         <label className="block">
           <span className="text-sm font-medium text-body">{t('to')}</span>
-          <select
+          <SmartSelect
             value={vForm.toWalletId}
             onChange={set('toWalletId')}
             className="mt-1 w-full input"
@@ -141,7 +142,7 @@ export default function TransferForm({ vData, sDefaultDate, vInit, vBalance, onS
                 {w.Balance !== undefined ? ` (${formatRp(w.Balance)})` : ''}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
       </div>
       {vTarget?.Type === 'CREDIT' && vTarget.Balance < 0 && (

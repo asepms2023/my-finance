@@ -11,6 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { Collapsible, PagedList } from '../../shared/Collapsible.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import WalletForm from './WalletForm.jsx'
+import { useConfirm } from '../../shared/useConfirm.jsx'
 import { vEMPTY, vTYPE } from './walletTypes.js'
 import { t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
@@ -101,6 +102,7 @@ export default function WalletsPage() {
   const [sError, setError] = useState('')
   const [bArchived, setArchived] = useSticky('wallets.archived', false)
   const [vEditing, setEditing] = useState(null) // null | 'new' | wallet
+  const [ask, confirmNode] = useConfirm()
 
   const load = useCallback(() => {
     apiFetch(`/wallets?includeArchived=${bArchived}`).then(setData).catch((vErr) => setError(vErr.message))
@@ -110,6 +112,7 @@ export default function WalletsPage() {
   useReloadOnLang(load)
 
   async function changeStatus(vW, sAction) {
+    if (sAction === 'archive' && !(await ask({ sTitle: t('walletArchiveT', { name: vW.Name }), sBody: t('walletArchiveB'), sOk: t('archive') }))) return
     try {
       await apiFetch(`/wallets/${vW.WalletId}/${sAction}`, { sMethod: 'POST' })
       toast.success(sAction === 'archive' ? t('nameArchived', { name: vW.Name }) : t('nameRestored', { name: vW.Name }))
@@ -225,6 +228,7 @@ export default function WalletsPage() {
           />
         </Collapsible>
       )}
+      {confirmNode}
     </div>
   )
 }

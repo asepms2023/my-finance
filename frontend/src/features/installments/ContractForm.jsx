@@ -6,6 +6,7 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('creditCardInstallment'), LOAN: t('loan'), OTHER: t('other') }))
 
@@ -109,7 +110,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
         <FormField sLabel={t('providerName')} value={vF.provider} maxLength={50} onChange={set('provider')} placeholder={t('eGKredivoHp')} />
         <label className="block">
           <span className="text-sm font-medium text-body">{t('type')}</span>
-          <select
+          <SmartSelect
             value={vF.liabType}
             disabled={bLocked}
             onChange={set('liabType')}
@@ -120,7 +121,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
                 {s}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
       </div>
 
@@ -141,14 +142,14 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
         />
         <label className="block">
           <span className="text-sm font-medium text-body">{t('monthlyAmount')}</span>
-          <select
+          <SmartSelect
             value={vF.defaultMode}
             onChange={set('defaultMode')}
             className="mt-1 w-full input"
           >
             <option value="FLAT">{t('fixedEveryMonthFlat')}</option>
             <option value="ADJUSTMENT">{t('canChangeConfirmEachMonthAdjustment')}</option>
-          </select>
+          </SmartSelect>
         </label>
       </div>
 

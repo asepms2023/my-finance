@@ -8,6 +8,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 import { t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const sBTN = 'btn btn-primary'
 const sBTN2 = 'btn'
@@ -131,7 +132,7 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
         />
         <label className="block">
           <span className="text-sm font-medium text-body">{t('payFrom')}</span>
-          <select
+          <SmartSelect
             value={sWallet}
             onChange={(e) => setWallet(e.target.value)}
             className="mt-1 w-full input"
@@ -141,7 +142,7 @@ export function PayForm({ vBill, aWallets: aAll, onDone, onCancel }) {
                 {w.Name} ({formatRp(w.Balance)})
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

@@ -6,13 +6,14 @@
 // Kolom Average (periode yang sudah selesai) ditaruh tepat setelah nama baris agar selalu terlihat.
 // Actual merah = melewati budget. Judul kolom & nama baris menempel saat tabel di-scroll.
 // =========================
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
 import { lazy, sLOCALE, t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import { useColTable } from '../../shared/table/useColTable.jsx'
 
 const sTH = 'px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-muted'
 const sTD = 'px-2 py-1.5 text-right whitespace-nowrap tabular-nums'
@@ -168,8 +169,29 @@ function catTip(r, p, sSide) {
   return { sTitle, aLines: [sSide === 'b' ? (p.Kind === 'future' ? t('tipCatBFuture') : t('tipCatB')) : t('tipCatA')] }
 }
 
-function Report({ vData }) {
+// Baris kategori bisa diurutkan per kolom (Budget / Actual tiap periode, rata-rata) dan disaring per nama.
+// Baris ringkasan di atas tetap di tempatnya.
+function useCatTable(vData, sOwner) {
   const aP = vData.Periods
+  const aCols = useMemo(() => {
+    const n = (v) => (v === null || v === undefined ? null : Number(v))
+    const a = [
+      { sKey: 'name', sLabel: t('item'), sKind: 'list', get: (r) => r.Name },
+      { sKey: 'avgB', sLabel: `${t('budget')} · ${t('avgShort')}`, sShort: t('budget'), bNum: true, bRight: true, get: (r) => n(r.AvgBudget) },
+      { sKey: 'avgA', sLabel: `${t('actual')} · ${t('avgShort')}`, sShort: t('actual'), bNum: true, bRight: true, get: (r) => n(r.AvgActual) },
+    ]
+    aP.forEach((p, i) => {
+      a.push({ sKey: `b${p.Code}`, sLabel: `${t('budget')} · ${shortCode(p.Code)}`, sShort: t('budget'), bNum: true, bRight: true, get: (r) => n(r.Cells[i]?.Budget) })
+      if (p.Kind !== 'future') a.push({ sKey: `a${p.Code}`, sLabel: `${t('actual')} · ${shortCode(p.Code)}`, sShort: t('actual'), bNum: true, bRight: true, get: (r) => n(r.Cells[i]?.Actual) })
+    })
+    return a
+  }, [aP])
+  return useColTable(vData.Rows, aCols, `bva.${sOwner}`)
+}
+
+function Report({ vData, sOwner }) {
+  const aP = vData.Periods
+  const { aOut: aCatRows, head, chips } = useCatTable(vData, sOwner)
   if (aP.length === 0) return <p className="mt-3 text-sm text-muted">{t('noPeriodsSinceGoLiveYet')}</p>
   const S = vData.SumAvg || {}
   // Rata-rata baru tampil bila sudah ada minimal 2 periode selesai (2 → rata-rata 2, 3+ → rata-rata 3)
@@ -178,12 +200,14 @@ function Report({ vData }) {
     ? { sTitle: t('averageNPeriods', { n: vData.AvgPeriods.length }), aLines: [t('tipAvgV1', { v1: [...vData.AvgPeriods].reverse().map(shortCode).join(', ') })] }
     : null
   return (
+    <>
+    {chips}
     <div className="tbl-scroll mt-3 rounded-lg border border-line">
       <table className="w-full text-sm">
         <thead className="thead-acc">
           <tr>
             <th rowSpan={2} className={`${sTH} ${sCORNER} ${nRow1} align-bottom shadow-[inset_-1px_-1px_0_var(--c-line)]`}>
-              {t('item')}
+              {head('name')}
             </th>
             {bAvg && (
               <th colSpan={2} className={`${sTH} ${sHEAD} ${nRow1} text-center text-body sm:left-[160px] sm:z-30 sm:shadow-[inset_-1px_0_0_var(--c-line-strong)]`}>
@@ -200,13 +224,13 @@ function Report({ vData }) {
                 key={`${p.Code}b`}
                 className={`${sTH} ${sHEAD} ${nRow2} ${p.Code === 'avg' ? 'sm:left-[160px] sm:z-30' : `border-l ${p.IsCurrent ? 'border-accent' : 'border-line'}`} text-right shadow-[inset_0_-1px_0_var(--c-line)]`}
               >
-                {t('budget')}
+                {head(p.Code === 'avg' ? 'avgB' : `b${p.Code}`)}
               </th>,
               <th
                 key={`${p.Code}a`}
                 className={`${sTH} ${sHEAD} ${nRow2} text-right shadow-[inset_0_-1px_0_var(--c-line)] ${p.Code === 'avg' ? 'sm:left-[264px] sm:z-30 sm:shadow-[inset_-1px_-1px_0_var(--c-line-strong)]' : ''}`}
               >
-                {p.Kind === 'future' ? '' : t('actual')}
+                {p.Kind === 'future' ? '' : head(p.Code === 'avg' ? 'avgA' : `a${p.Code}`)}
               </th>,
             ])}
           </tr>
@@ -252,7 +276,7 @@ function Report({ vData }) {
           ))}
         </tbody>
         <tbody className="divide-y divide-line border-t-2 border-line">
-          {vData.Rows.map((r) => (
+          {aCatRows.map((r) => (
             <tr key={r.CategoryId}>
               <td className={`${sCAT} px-2 py-1.5 font-medium text-body`}>
                 <InfoTip
@@ -286,9 +310,15 @@ function Report({ vData }) {
               ))}
             </tr>
           ))}
+          {aCatRows.length === 0 && (
+            <tr>
+              <td colSpan={99} className="px-2 py-3 text-xs text-muted">{t('noMatch')}</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
+    </>
   )
 }
 
@@ -393,7 +423,7 @@ function Body({ sOwner }) {
         <>
           <Note vData={vData} />
           <GoalLine g={vData.Goals} />
-          <Report vData={vData} />
+          <Report vData={vData} sOwner={sOwner} />
         </>
       )}
     </>

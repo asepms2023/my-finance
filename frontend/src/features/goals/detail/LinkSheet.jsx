@@ -9,6 +9,7 @@ import { textMatch } from '../../../shared/filterUtils.js'
 import { formatRp } from '../../../shared/money.js'
 import { useToast } from '../../../shared/Toast.jsx'
 import { t } from '../../../i18n/index.js'
+import SmartSelect from '../../../shared/SmartSelect.jsx'
 
 export default function LinkSheet({ vData, aFlat, iTarget, onClose, onSaved }) {
   const toast = useToast()
@@ -46,11 +47,11 @@ export default function LinkSheet({ vData, aFlat, iTarget, onClose, onSaved }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm font-medium text-body">{t('toPos')}</span>
-          <select value={sTarget} onChange={(e) => setTarget(e.target.value)} className="mt-1 w-full input">
+          <SmartSelect value={sTarget} onChange={(e) => setTarget(e.target.value)} className="mt-1 w-full input">
             {aFlat.map((n) => (
               <option key={n.ItemId} value={n.ItemId}>{n.Path}</option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
         <label className="block">
           <span className="text-sm font-medium text-body">{t('search2')}</span>

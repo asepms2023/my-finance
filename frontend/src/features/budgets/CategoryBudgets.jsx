@@ -10,6 +10,7 @@ import InfoTip from '../../shared/InfoTip.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { sLOCALE, t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const shortCode = (sCode) =>
   new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
@@ -173,7 +174,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
         {bEdit && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {aHidden.length > 0 && (
-              <select
+              <SmartSelect
                 value=""
                 onChange={(e) => setExtra((a) => [...a, Number(e.target.value)])}
                 className="input input-sm"
@@ -184,7 +185,7 @@ export default function CategoryBudgets({ vData, onSaved }) {
                     {r.Name}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             )}
             {/* tombol nonaktif harus menjelaskan alasannya (dulu hanya abu-abu tanpa keterangan) */}
             {nGap < 0 && (

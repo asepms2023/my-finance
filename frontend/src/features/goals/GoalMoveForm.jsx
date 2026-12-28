@@ -11,6 +11,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import OutlookBox from './OutlookBox.jsx'
 import { lazy, t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const sSELECT = 'input mt-1 w-full'
 const aMODES = lazy(() => ([
@@ -23,14 +24,14 @@ function WalletSelect({ sLabel, sValue, onChange, aOptions, sHint, sHintCls = 't
   return (
     <label className="block">
       <span className="text-sm font-medium text-body">{sLabel}</span>
-      <select value={sValue} onChange={(e) => onChange(e.target.value)} className={sSELECT}>
+      <SmartSelect value={sValue} onChange={(e) => onChange(e.target.value)} className={sSELECT}>
         {aOptions.length === 0 && <option value="" disabled>—</option>}
         {aOptions.map(([v, s]) => (
           <option key={v} value={v} disabled={v === ''}>
             {s}
           </option>
         ))}
-      </select>
+      </SmartSelect>
       {sHint && <span className={`mt-1 block text-xs ${sHintCls}`}>{sHint}</span>}
     </label>
   )

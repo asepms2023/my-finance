@@ -1,6 +1,7 @@
 // =========================
 // DAFTAR TEMPLATE TRANSAKSI BERULANG (gaji, listrik, wifi, uang bulanan ke pasangan, ...)
 // =========================
+import { useConfirm } from '../../shared/useConfirm.jsx'
 import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
@@ -14,6 +15,7 @@ export default function RecurringPanel({ onChanged }) {
   const toast = useToast()
   const [vData, setData] = useState(null)
   const [vEdit, setEdit] = useState(null) // null | 'new' | template
+  const [ask, confirmNode] = useConfirm()
 
   const load = useCallback(() => {
     apiFetch('/recurring').then(setData).catch((e) => toast.error(e.message))
@@ -31,6 +33,7 @@ export default function RecurringPanel({ onChanged }) {
   }
 
   async function toggle(vT) {
+    if (vT.Active && !(await ask({ sTitle: tr('recurStopT', { name: vT.Name }), sBody: tr('recurStopB'), sOk: tr('stop') }))) return
     try {
       await apiFetch(`/recurring/${vT.RecurringId}/active`, { sMethod: 'POST', vBody: { active: !vT.Active } })
       toast.success(vT.Active ? tr('nameStopped', { name: vT.Name }) : tr('nameResumed', { name: vT.Name }))
@@ -99,6 +102,7 @@ export default function RecurringPanel({ onChanged }) {
           ),
         )}
       </ul>
+      {confirmNode}
     </section>
   )
 }

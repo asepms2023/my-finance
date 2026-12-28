@@ -11,6 +11,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import { formatRp } from '../../shared/money.js'
 import { t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 export const vGOAL_EMPTY = { on: false, goalId: '', itemId: '', from: 'MONTHLY', holdWalletId: '', splitOn: false, myPct: 50, markDone: true, goalPart: '' }
 
@@ -91,21 +92,21 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium text-body">{t('goal')}</span>
-              <select value={vVal.goalId} onChange={(e) => set({ goalId: e.target.value, itemId: '', holdWalletId: '' })} className="mt-1 w-full input">
+              <SmartSelect value={vVal.goalId} onChange={(e) => set({ goalId: e.target.value, itemId: '', holdWalletId: '' })} className="mt-1 w-full input">
                 <option value="" disabled>{t('choose')}</option>
                 {aGoals.map((g) => (
                   <option key={g.GoalId} value={g.GoalId}>{g.Name}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </label>
             <label className="block">
               <span className="text-sm font-medium text-body">{t('posItem')}</span>
-              <select value={vVal.itemId} onChange={(e) => pickItem(e.target.value)} className="mt-1 w-full input" disabled={!vGoal}>
+              <SmartSelect value={vVal.itemId} onChange={(e) => pickItem(e.target.value)} className="mt-1 w-full input" disabled={!vGoal}>
                 <option value="" disabled>{vGoal && vGoal.Items.length === 0 ? t('noPosYet') : t('choose')}</option>
                 {vGoal?.Items.map((i) => (
                   <option key={i.ItemId} value={i.ItemId}>{i.Path}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </label>
           </div>
 
@@ -132,14 +133,14 @@ export default function GoalPart({ vVal, onChange, bEdit, nAmount, sPartner, onA
             ) : (
               <label className="block">
                 <span className="text-sm font-medium text-body">{t('takeFromWallet')}</span>
-                <select value={vVal.holdWalletId} onChange={(e) => set({ holdWalletId: e.target.value })} className="mt-1 w-full input">
+                <SmartSelect value={vVal.holdWalletId} onChange={(e) => set({ holdWalletId: e.target.value })} className="mt-1 w-full input">
                   <option value="" disabled>{t('choose')}</option>
                   {aHold.map((w) => (
                     <option key={w.WalletId} value={w.WalletId}>
                       {w.Name} · {t('goalSavingsShort')} {formatRp(w.Amount)}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
                 {vVal.from === 'MIXED' && (
                   <span className="mt-2 block">
                     <span className="text-sm font-medium text-body">{t('mixedFromGoal')}</span>

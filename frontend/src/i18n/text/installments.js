@@ -19,6 +19,7 @@ export default {
   cardInstallment: ['Card installment', 'Cicilan kartu'],
   changeBillAmount: ['Change bill amount', 'Ubah nominal tagihan'],
   closeEarly: ['Close early', 'Lunasi lebih awal'],
+  closeEarlyT: ['Close {name} early?', 'Lunasi {name} lebih awal?'],
   confirmAmount: ['Confirm amount', 'Konfirmasi nominal'],
   confirmDelete: ['Confirm delete', 'Konfirmasi hapus'],
   confirmSetsTheBillAmountE: ['Confirm sets the bill amount (e.g. after a fee or penalty). Your wallet balance does not change until you pay.', 'Konfirmasi menetapkan nominal tagihan (misalnya setelah biaya atau denda). Saldo dompet enggak berubah sampai Anda membayar.'],

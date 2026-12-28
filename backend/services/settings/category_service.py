@@ -1,7 +1,8 @@
 # =========================
 # KATEGORI (MYFFAFIN_MSTCATEGRS) - dipakai berdua, dikelola dari Users & Settings → Categories
 # - Tambah kategori INCOME / EXPENSE, ganti nama, nonaktifkan / aktifkan lagi
-# - Tidak ada hapus: kategori yang sudah dipakai tetap ada agar laporan lama utuh; yang nonaktif hilang dari pilihan
+# - Hapus hanya untuk kategori yang BELUM PERNAH dipakai di data mana pun (transaksi termasuk yang void, recurring,
+#   split, cicilan, rencana anggaran, goal). Yang sudah dipakai cukup dinonaktifkan agar laporan lama utuh.
 # - Kategori sistem dikunci: "Installment" (DEBT, dipakai Installments & Bills) dan "Bank Fee" (biaya transfer)
 # - Kategori yang dipakai recurring aktif tidak bisa dinonaktifkan (konfirmasi recurring akan gagal)
 # - Tanda (YES / kosong), diatur sekali:
@@ -69,8 +70,24 @@ def _usage(pDb) -> dict:
     return vOut
 
 
+# Koleksi yang menyimpan ICATID (top-level); rencana anggaran menyimpan di ABUDGETS.ICATID
+aREF_COLS = ("MYFFAFIN_TXNTRANS", "MYFFAFIN_MSTRECURS", "MYFFAFIN_TXNRECURS", "MYFFAFIN_TXNSPLITS",
+             "MYFFAFIN_TXNSCHEDS", "MYFFAFIN_MSTINSTALLS", "MYFFAFIN_TXNGOALTRXS", "MYFFAFIN_TXNPAYMENTS",
+             "MYFFAFIN_MSTGOALITEMS", "MYFFAFIN_TXNGOALAGENDA")
+
+
+def used_ids(pDb) -> set:
+    """Semua ICATID yang pernah dipakai di data mana pun (status apa pun)."""
+    aIds = set()
+    for sName in aREF_COLS:
+        aIds.update(x for x in pDb[sName].distinct("ICATID") if x is not None)
+    aIds.update(x for x in pDb["MYFFAFIN_TXNPLANS"].distinct("ABUDGETS.ICATID") if x is not None)
+    return aIds
+
+
 def list_view(pDb) -> dict:
     vUse = _usage(pDb)
+    aEver = used_ids(pDb)
     vRecur = {}
     for r in pDb["MYFFAFIN_MSTRECURS"].find({"BACTIVE": "Y"}, {"ICATID": 1}):
         vRecur[r.get("ICATID")] = vRecur.get(r.get("ICATID"), 0) + 1
@@ -78,7 +95,8 @@ def list_view(pDb) -> dict:
               "Active": c.get("BACTIVE") == "Y", "Used": vUse.get(c["ICATID"], 0),
               "Recurring": vRecur.get(c["ICATID"], 0), "Locked": _locked(c),
               "Regular": c.get("BREGULAR") == "Y", "Fixed": c.get("BFIXED") == "Y", "Refund": c.get("BREFUND") == "Y",
-              "Essential": is_essential(c)}
+              "Essential": is_essential(c),
+              "CanDelete": not _locked(c) and c["ICATID"] not in aEver}
              for c in pDb[sCOL].find({"VCATTYPE": {"$in": list(aTYPES)}}).sort([("VCATNM", 1)])]
     return {"Expense": [r for r in aRows if r["Type"] == "EXPENSE"],
             "Income": [r for r in aRows if r["Type"] == "INCOME"]}
@@ -129,6 +147,18 @@ def set_active(pDb, pUser: dict, pId: int, pActive: bool) -> None:
     pDb[sCOL].update_one({"ICATID": pId}, {"$set": {"BACTIVE": "Y" if pActive else "N", "DUPDATED": now_utc()}})
     write_audit(pDb, pUser["IUSERID"], "CATEGORY_ACTIVATED" if pActive else "CATEGORY_DEACTIVATED", "CATEGORY", pId,
                 {"Name": vC["VCATNM"]})
+
+
+def delete(pDb, pUser: dict, pId: int) -> None:
+    vC = _get(pDb, pId)
+    if pId in used_ids(pDb):
+        raise TxnError(409, f"'{vC['VCATNM']}' has been used, so it can only be deactivated")
+    if vC.get("BACTIVE") == "Y":
+        nLeft = pDb[sCOL].count_documents({"VCATTYPE": vC["VCATTYPE"], "BACTIVE": "Y", "ICATID": {"$ne": pId}})
+        if nLeft == 0:
+            raise TxnError(409, "Keep at least one active category of this type")
+    pDb[sCOL].delete_one({"ICATID": pId})
+    write_audit(pDb, pUser["IUSERID"], "CATEGORY_DELETED", "CATEGORY", pId, {"Name": vC["VCATNM"]})
 
 
 def set_flag(pDb, pUser: dict, pId: int, pFlag: str, pValue: bool) -> None:

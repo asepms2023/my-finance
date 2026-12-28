@@ -1,12 +1,13 @@
 // =========================
 // TAMPILAN TABEL DATAR: satu baris per item (seperti sheet Excel)
 // - Laptop: Pos · Kelompok · Jenis · Item · Ditanggung · Anggaran · Estimasi · Aktual · Selisih · Dibayar · Sisa · Status
-// - HP: kolom Item tetap di kiri, geser ke kanan untuk kolom lain
-// - Klik judul kolom untuk mengurutkan; baris total di bawah; pos tanpa rincian = satu baris (item "—")
+// - Kolom Pos selalu menempel di kiri saat tabel digeser (laptop & HP)
+// - Judul kolom bersama (shared/table): klik label = urutkan, corong = filter; baris total di bawah;
+//   pos tanpa rincian = satu baris (item "—")
 // - Sisa batas pos yang belum dirinci tampil sebagai baris kuning
 // =========================
-import { useMemo, useState } from 'react'
-import { useSticky } from '../../../shared/sticky.js'
+import { useMemo } from 'react'
+import { useColTable } from '../../../shared/table/useColTable.jsx'
 import { usePaged } from '../../../shared/Collapsible.jsx'
 import { formatRp } from '../../../shared/money.js'
 import { t } from '../../../i18n/index.js'
@@ -24,41 +25,29 @@ const LinkIco = ({ a }) =>
   ) : null
 
 export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEdit, onPay }) {
-  const [vSort, setSort] = useSticky(`goal.${vData.GoalId}.tableSort`, { k: '', bDesc: false })
-  const sFzKey = bPhone ? 'myf-goaltbl-freeze-hp' : 'myf-goaltbl-freeze-laptop'
-  const aFzOpt = bPhone ? [[0, t('off')], [1, t('kindPos')]] : [[0, t('off')], [1, t('kindPos')], [4, t('freezePosToItem')]]
-  const [vFzAll, setFzAll] = useState(() => {
-    const read = (k, d) => {
-      try {
-        const v = window.localStorage.getItem(k)
-        return v == null ? d : Number(v)
-      } catch {
-        return d
-      }
-    }
-    return { 'myf-goaltbl-freeze-hp': read('myf-goaltbl-freeze-hp', 1), 'myf-goaltbl-freeze-laptop': read('myf-goaltbl-freeze-laptop', 4) }
-  })
-  const nFz = vFzAll[sFzKey]
-  const setFz = (n) => {
-    try {
-      window.localStorage.setItem(sFzKey, String(n)) // diingat per perangkat (laptop / HP), seperti tabel Expense
-    } catch {
-      /* penyimpanan browser tidak tersedia */
-    }
-    setFzAll((o) => ({ ...o, [sFzKey]: n }))
-  }
   const bJoint = vData.Scope === 'JOINT' && vData.People.length > 1
   const bCanEdit = vData.CanEdit && vData.Status !== 'CANCELLED'
   const aBase = useMemo(() => tableRows(vData, aShaped, vData.Items, vF), [vData, aShaped, vF])
-  const aRows = useMemo(() => {
-    if (!vSort.k) return aBase
-    const vNum = ['Budget', 'Estimate', 'Actual', 'Diff', 'Paid', 'Remaining'].includes(vSort.k)
-    const a = [...aBase].sort((x, y) =>
-      vNum ? (x[vSort.k] ?? -Infinity) - (y[vSort.k] ?? -Infinity) : String(x[vSort.k] || '').localeCompare(String(y[vSort.k] || '')),
-    )
-    return vSort.bDesc ? a.reverse() : a
-  }, [aBase, vSort])
-  const { aPage: aRaw, footer } = usePaged(aRows, 3, JSON.stringify(vF), { sKey: `goal${vData.GoalId}`, nStartAt: Math.max(0, aRows.findIndex((r) => !r.bUnalloc && r.v.ItemId === iFocus)) }) // urutkan tidak mengubah jumlah baris yang tampil
+  const aColDefs = useMemo(() => {
+    const pay = { None: t('payNone'), Partial: t('payPartial'), Paid: t('payPaid'), Cancelled: t('payCancelled') }
+    const n = (k) => (r) => (r[k] == null ? null : Number(r[k]))
+    return [
+      { sKey: 'sPos', sLabel: t('kindPos'), sKind: 'list', get: (r) => r.sPos || '' },
+      { sKey: 'sGroup', sLabel: t('kindGroup'), sKind: 'list', get: (r) => r.sGroup || '', fmt: (x) => x || '–' },
+      { sKey: 'sJenis', sLabel: t('colJenis'), sKind: 'list', get: (r) => r.sJenis || '', fmt: (x) => x || '–' },
+      { sKey: 'sItem', sLabel: bPhone ? t('colItemGroup') : t('kindItem'), sKind: 'text', get: (r) => [r.sItem, bPhone ? r.sGroup : ''].filter(Boolean).join(' ') },
+      { sKey: 'sWho', sLabel: t('colWho'), sKind: 'list', get: (r) => r.sWho || '', fmt: (x) => x || '–' },
+      { sKey: 'Budget', sLabel: t('itemBudget'), sKind: 'num', bRight: true, get: n('Budget') },
+      { sKey: 'Estimate', sLabel: t('itemEstimate'), sKind: 'num', bRight: true, get: n('Estimate') },
+      { sKey: 'Actual', sLabel: t('actual'), sKind: 'num', bRight: true, get: n('Actual') },
+      { sKey: 'Diff', sLabel: t('difference'), sKind: 'num', bRight: true, get: n('Diff') },
+      { sKey: 'Paid', sLabel: t('paid'), sKind: 'num', bRight: true, get: n('Paid') },
+      { sKey: 'Remaining', sLabel: bPhone ? t('remainingShort') : t('remainingToPay'), sKind: 'num', bRight: true, get: n('Remaining') },
+      { sKey: 'PayStatus', sLabel: t('status'), sKind: 'list', get: (r) => (r.bUnalloc ? '' : r.PayStatus || 'None'), fmt: (x) => pay[x] || '–' },
+    ]
+  }, [bPhone])
+  const { aOut: aRows, head, chips, sResetKey } = useColTable(aBase, aColDefs, `goal.${vData.GoalId}.items`)
+  const { aPage: aRaw, footer } = usePaged(aRows, 3, `${JSON.stringify(vF)}-${sResetKey}`, { sKey: `goal${vData.GoalId}`, nStartAt: Math.max(0, aRows.findIndex((r) => !r.bUnalloc && r.v.ItemId === iFocus)) }) // urutkan tidak mengubah jumlah baris yang tampil
   // nama pos / kelompok yang sama dengan baris di atasnya dibuat samar (lebih mudah dibaca seperti Excel)
   const aPage = aRaw.map((r, i) => ({
     ...r,
@@ -69,30 +58,18 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
   const nAct = aRows.filter((r) => r.Actual != null)
   const nDiff = nAct.reduce((n, r) => n + (r.Diff || 0), 0)
 
-  const Th = ({ k, sLabel, bRight, className = '' }) => (
-    <th className={`${sTH} ${bRight ? 'text-right' : 'text-left'} ${className}`}>
-      <button
-        type="button"
-        className="cursor-pointer hover:text-ink"
-        onClick={() => setSort((o) => (o.k === k ? (o.bDesc ? { k: '', bDesc: false } : { k, bDesc: true }) : { k, bDesc: false }))}
-      >
-        {sLabel}
-        {vSort.k === k && <span className="ml-0.5">{vSort.bDesc ? '▼' : '▲'}</span>}
-      </button>
-    </th>
-  )
+  // fungsi biasa (bukan komponen) agar menu filter tidak tertutup saat tabel dirender ulang
+  const th = (k, bRight = false, className = '') => <th key={k} className={`${sTH} ${bRight ? 'text-right' : 'text-left'} ${className}`}>{head(k)}</th>
 
-  // kolom beku (bisa dimatikan): laptop Mati / Pos / Pos s.d. Item, HP Mati / Pos. Lebar tetap supaya posisi kiri pas.
-  const sFz = 'sticky z-10 bg-panel'
-  const sEdge = 'shadow-[1px_0_0_var(--color-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
-  const fz = (i, sCls) => (i < nFz ? `${sFz} ${sCls} ${i === nFz - 1 ? sEdge : ''}` : '')
+  // kolom Pos selalu menempel di kiri (lebar tetap); kolom lain lebar tetap agar tabel rapi
+  const sEdge = 'sticky left-0 z-10 bg-panel shadow-[1px_0_0_var(--color-line),4px_0_6px_-4px_rgba(15,23,42,0.15)]'
   const vFZ = bPhone
-    ? { pos: fz(0, 'left-0 w-[110px] min-w-[110px] max-w-[110px]') }
+    ? { pos: `${sEdge} w-[110px] min-w-[110px] max-w-[110px]` }
     : {
-        pos: `${fz(0, 'left-0')} w-[150px] min-w-[150px] max-w-[150px]`,
-        grp: `${fz(1, 'left-[150px]')} w-[150px] min-w-[150px] max-w-[150px]`,
-        jen: `${fz(2, 'left-[300px]')} w-[100px] min-w-[100px] max-w-[100px]`,
-        itm: `${fz(3, 'left-[400px]')} w-[200px] min-w-[200px] max-w-[200px]`,
+        pos: `${sEdge} w-[150px] min-w-[150px] max-w-[150px]`,
+        grp: 'w-[150px] min-w-[150px] max-w-[150px]',
+        jen: 'w-[100px] min-w-[100px] max-w-[100px]',
+        itm: 'w-[200px] min-w-[200px] max-w-[200px]',
       }
   const cells = (r) => {
     const v = r.v
@@ -178,50 +155,37 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
   const nCols = bPhone ? 8 + (bJoint ? 1 : 0) : 12 + (bJoint ? 1 : 0)
   return (
     <div>
-      <div className="mb-1.5 flex flex-wrap items-center gap-1 text-xs">
-        {bPhone && <span className="mr-auto text-muted">{t('tableSwipeHint')}</span>}
-        <span className={`mr-1 text-muted ${bPhone ? '' : 'ml-auto'}`}>{t('freeze')}</span>
-        {aFzOpt.map(([n, sLabel]) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => setFz(n)}
-            aria-pressed={nFz === n}
-            className={`rounded-md border px-2 py-0.5 ${nFz === n ? 'sel' : 'border-line-strong text-muted hover:bg-sunken'}`}
-          >
-            {sLabel}
-          </button>
-        ))}
-      </div>
+      {bPhone && <p className="mb-1.5 text-xs text-muted">{t('tableSwipeHint')}</p>}
+      {chips}
       <div className="tbl-scroll rounded-xl border border-line bg-panel">
         <table className={`w-full text-sm ${bPhone ? 'min-w-[620px]' : 'min-w-[1240px]'}`}>
           <thead className="thead-acc text-xs">
             {bPhone ? (
               <tr>
-                <Th k="sPos" sLabel={t('kindPos')} className={`${vFZ.pos} !bg-accent-soft`} />
-                <Th k="sItem" sLabel={t('colItemGroup')} />
-                <Th k="sJenis" sLabel={t('colJenis')} />
-                {bJoint && <Th k="sWho" sLabel={t('colWho')} />}
-                <Th k="Budget" sLabel={t('itemBudget')} bRight />
-                <Th k="Paid" sLabel={t('paid')} bRight />
-                <Th k="Remaining" sLabel={t('remainingShort')} bRight />
-                <Th k="PayStatus" sLabel={t('status')} />
+                {th('sPos', false, `${vFZ.pos} !bg-accent-soft`)}
+                {th('sItem')}
+                {th('sJenis')}
+                {bJoint && th('sWho')}
+                {th('Budget', true)}
+                {th('Paid', true)}
+                {th('Remaining', true)}
+                {th('PayStatus')}
                 <th className={sTH} />
               </tr>
             ) : (
               <tr>
-                <Th k="sPos" sLabel={t('kindPos')} className={`${vFZ.pos} !bg-accent-soft`} />
-                <Th k="sGroup" sLabel={t('kindGroup')} className={`${vFZ.grp} !bg-accent-soft`} />
-                <Th k="sJenis" sLabel={t('colJenis')} className={`${vFZ.jen} !bg-accent-soft`} />
-                <Th k="sItem" sLabel={t('kindItem')} className={`${vFZ.itm} !bg-accent-soft`} />
-                {bJoint && <Th k="sWho" sLabel={t('colWho')} />}
-                <Th k="Budget" sLabel={t('itemBudget')} bRight />
-                <Th k="Estimate" sLabel={t('itemEstimate')} bRight />
-                <Th k="Actual" sLabel={t('actual')} bRight />
-                <Th k="Diff" sLabel={t('difference')} bRight />
-                <Th k="Paid" sLabel={t('paid')} bRight />
-                <Th k="Remaining" sLabel={t('remainingToPay')} bRight />
-                <Th k="PayStatus" sLabel={t('status')} />
+                {th('sPos', false, `${vFZ.pos} !bg-accent-soft`)}
+                {th('sGroup', false, `${vFZ.grp} !bg-accent-soft`)}
+                {th('sJenis', false, `${vFZ.jen} !bg-accent-soft`)}
+                {th('sItem', false, `${vFZ.itm} !bg-accent-soft`)}
+                {bJoint && th('sWho')}
+                {th('Budget', true)}
+                {th('Estimate', true)}
+                {th('Actual', true)}
+                {th('Diff', true)}
+                {th('Paid', true)}
+                {th('Remaining', true)}
+                {th('PayStatus')}
                 <th className={sTH} />
               </tr>
             )}
@@ -254,9 +218,9 @@ export default function ItemTable({ vData, aShaped, vF, bPhone, iFocus = 0, onEd
               ) : (
                 <tr>
                   <td className={`px-2 py-2 ${vFZ.pos} !bg-sunken`}>{t('totalRowsN', { n: aRows.length })}</td>
-                  <td className={`${vFZ.grp} !bg-accent-soft`} />
-                  <td className={`${vFZ.jen} !bg-accent-soft`} />
-                  <td className={`${vFZ.itm} !bg-accent-soft`} />
+                  <td className={vFZ.grp} />
+                  <td className={vFZ.jen} />
+                  <td className={vFZ.itm} />
                   {bJoint && <td />}
                   <td className={sNUM}>{formatRp(sum('Budget'))}</td>
                   <td className={sNUM}>{formatRp(sum('Estimate'))}</td>

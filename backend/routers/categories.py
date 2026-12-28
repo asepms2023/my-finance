@@ -63,3 +63,8 @@ def activate_category(iId: int, vBody: ActiveIn, vUser: dict = Depends(get_curre
 @router.post("/{iId}/flag")
 def flag_category(iId: int, vBody: FlagIn, vUser: dict = Depends(get_current_user)):
     return _run(lambda: svc.set_flag(get_db(), vUser, iId, vBody.flag, vBody.value), "Category updated")
+
+
+@router.delete("/{iId}")
+def delete_category(iId: int, vUser: dict = Depends(get_current_user)):
+    return _run(lambda: svc.delete(get_db(), vUser, iId), "Category deleted")

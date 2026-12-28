@@ -9,6 +9,7 @@ import { apiFetch } from '../../shared/api.service.js'
 import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { t as tr } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const sPCT_KEY = 'myf-urgent-pct'
 const sINPUT = 'input input-sm'
@@ -147,23 +148,23 @@ export default function SaveToGoals({ nAmount, sSubmitLabel, fnSubmit, bBusy }) 
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
           <span className="text-body">{tr('takeFrom')}</span>
-          <select value={sFrom} onChange={(e) => setFrom(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
+          <SmartSelect value={sFrom} onChange={(e) => setFrom(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
             {vData.Wallets.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
                 {w.Name} {tr('free')} {formatRp(w.Free)})
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
         <label className="text-sm">
           <span className="text-body">{tr('keepTheSavingsIn')}</span>
-          <select value={sKeep} onChange={(e) => setTo(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
+          <SmartSelect value={sKeep} onChange={(e) => setTo(e.target.value)} className={`${sINPUT} mt-1 w-full`}>
             {aOther.map((w) => (
               <option key={w.WalletId} value={w.WalletId}>
                 {w.Name}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
       </div>
       {bNoFree && <p className="text-xs text-danger">{vFromW.Name} {tr('onlyHas')} {formatRp(vFromW.Free)} {tr('free2')}</p>}

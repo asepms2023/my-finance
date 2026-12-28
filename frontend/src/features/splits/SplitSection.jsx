@@ -15,6 +15,7 @@ import SplitBalanceBanner from './SplitBalanceBanner.jsx'
 import SplitForm from './SplitForm.jsx'
 import { lazy, t } from '../../i18n/index.js'
 import { useSticky } from '../../shared/sticky.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const vSTATE_CLS = {
   WAITING: 'bg-warning-soft text-warning',
@@ -114,13 +115,13 @@ function InboxRow({ v, aWallets, onDone }) {
         <span className="ml-auto font-semibold text-danger">−{formatRp(v.MyShare)}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2 text-sm">
-        <select value={sWallet} onChange={(e) => setWallet(e.target.value)} className="input input-sm">
+        <SmartSelect value={sWallet} onChange={(e) => setWallet(e.target.value)} className="input input-sm">
           {aWallets.map((w) => (
             <option key={w.WalletId} value={w.WalletId}>
               {w.Name} ({formatRp(w.Balance)})
             </option>
           ))}
-        </select>
+        </SmartSelect>
         <VoidAction sPath={`/splits/${v.SplitId}/reject`} sLabel={t('reject')} sConfirm={t('confirmReject')} sSuccess={t('shareRejected')} onDone={onDone} />
         {bEnough ? (
           <button type="button" disabled={bBusy} onClick={confirm} className="btn btn-primary btn-sm">

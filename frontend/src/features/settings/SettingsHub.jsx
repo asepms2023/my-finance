@@ -6,7 +6,7 @@
 // - Cari: menyaring judul & keterangan bagian.
 // - Urutan kartu memakai nOrder (CSS order) karena bagian berasal dari beberapa komponen.
 // =========================
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Collapsible } from '../../shared/Collapsible.jsx'
 import Icon from '../../shared/Icon.jsx'
@@ -20,7 +20,16 @@ const Ctx = createContext(null)
 export function useSettingsHub() {
   const [vParams] = useSearchParams()
   const fnNav = useNavigate()
-  const [sView, setView] = useSticky('settings.view', 'CARD')
+  const [sSaved, setView] = useSticky('settings.view', 'CARD')
+  // HP: hanya Daftar dan Semua bagian (Kartu cocok untuk layar lebar); pilihan Kartu otomatis jadi Daftar
+  const [bPhone, setPhone] = useState(() => window.matchMedia('(max-width: 639px)').matches)
+  useEffect(() => {
+    const vMq = window.matchMedia('(max-width: 639px)')
+    const fn = () => setPhone(vMq.matches)
+    vMq.addEventListener?.('change', fn)
+    return () => vMq.removeEventListener?.('change', fn)
+  }, [])
+  const sView = bPhone && sSaved === 'CARD' ? 'LIST' : sSaved
   const [sQuery, setQuery] = useSticky('settings.q', '')
   const sKey = vParams.get('s') || (vParams.get('open') === 'notif' ? 'notif' : '')
   const sMode = sView === 'ALL' ? 'ALL' : sKey ? 'DETAIL' : 'HUB'
@@ -29,7 +38,7 @@ export function useSettingsHub() {
   useEffect(() => {
     if (sKey) document.querySelector('main')?.scrollTo({ top: 0 })
   }, [sKey])
-  return { sView, setView, sQuery, setQuery, sKey, sMode, open }
+  return { sView, setView, sQuery, setQuery, sKey, sMode, open, bPhone }
 }
 
 export function HubProvider({ vHub, children }) {
@@ -126,7 +135,7 @@ export function HubToolbar({ vHub }) {
       )}
       <Segmented
         aOptions={[
-          ['CARD', t('viewCards')],
+          ...(vHub.bPhone ? [] : [['CARD', t('viewCards')]]),
           ['LIST', t('viewList')],
           ['ALL', t('viewAllSections')],
         ]}

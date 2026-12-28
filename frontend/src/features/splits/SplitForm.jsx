@@ -9,6 +9,7 @@ import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { useWalletCover } from '../../shared/WalletCover.jsx'
 import { t } from '../../i18n/index.js'
+import SmartSelect from '../../shared/SmartSelect.jsx'
 
 const sSELECT = 'input mt-1 w-full'
 
@@ -106,7 +107,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
         />
         <label className="block">
           <span className="text-sm font-medium text-body">{vF.mode === 'ONEPAYS' ? t('paidFrom') : t('mySharePaidFrom')}</span>
-          <select value={vF.walletId} onChange={set('walletId')} className={sSELECT}>
+          <SmartSelect value={vF.walletId} onChange={set('walletId')} className={sSELECT}>
             <option value="" disabled>
               {t('choose')}
             </option>
@@ -115,7 +116,7 @@ export default function SplitForm({ vOptions, sPartner, vItem, sDefaultDate, onS
                 {w.Name} ({formatRp(w.Balance)})
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </label>
         <CategorySelect
           aCategories={vOptions.Categories.filter((c) => c.Type === 'EXPENSE')}

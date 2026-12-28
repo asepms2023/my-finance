@@ -1,4 +1,5 @@
 // Satu kontrak: ringkasan, bunga (Formula G), jadwal lengkap, aksi
+import { useConfirm } from '../../shared/useConfirm.jsx'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { Chevron, PagedList } from '../../shared/Collapsible.jsx'
@@ -19,11 +20,13 @@ export const vLIAB = lazy(() => ({ PAYLATER: t('paylater'), CREDITCARD: t('cardI
 
 function CloseEarlyForm({ vC, onDone, onCancel }) {
   const toast = useToast()
+  const [ask, confirmNode] = useConfirm()
   const [sAmount, setAmount] = useState('')
   const [sDate, setDate] = useState(todayWib())
   const [bBusy, setBusy] = useState(false)
   async function submit(e) {
     e.preventDefault()
+    if (!(await ask({ sTitle: t('closeEarlyT', { name: vC.Provider || '' }), sBody: t('upcomingBillsThatAreNotConfirmed'), sOk: t('createPayoffBill') }))) return
     setBusy(true)
     try {
       const vRes = await apiFetch(`/installments/${vC.InstallmentId}/close-early`, {
@@ -54,6 +57,7 @@ function CloseEarlyForm({ vC, onDone, onCancel }) {
           {t('cancel')}
         </button>
       </div>
+      {confirmNode}
     </form>
   )
 }

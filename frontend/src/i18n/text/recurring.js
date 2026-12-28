@@ -18,6 +18,8 @@ export default {
   newRecurringItem: ['New recurring item', 'Item berulang baru'],
   noRecurringItemsYetEG: ['No recurring items yet (e.g. salary, electricity, internet).', 'Belum ada item berulang (misalnya gaji, listrik, internet).'],
   preFilledWithLastMonthS: ['Pre-filled with last month’s amount', 'Terisi otomatis dengan nominal bulan lalu'],
+  recurStopB: ['It will no longer appear in To confirm from the next period. Transactions already recorded stay. You can resume it later.', 'Item ini tidak muncul lagi di Perlu dikonfirmasi mulai periode berikutnya. Transaksi yang sudah tercatat tetap ada. Bisa dilanjutkan lagi nanti.'],
+  recurStopT: ['Stop "{name}"?', 'Hentikan "{name}"?'],
   recurringItemCreated: ['Recurring item created', 'Item berulang dibuat'],
   recurringItems: ['Recurring items', 'Item berulang'],
   recurringItemsForThisPeriodThey: ['Recurring items for this period. They do not change any balance until you confirm them.', 'Item berulang untuk periode ini. Enggak mengubah saldo apa pun sampai Anda mengonfirmasinya.'],

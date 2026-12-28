@@ -13,6 +13,7 @@ import Sheet from '../../../shared/Sheet.jsx'
 import { formatRp } from '../../../shared/money.js'
 import { useToast } from '../../../shared/Toast.jsx'
 import { t } from '../../../i18n/index.js'
+import SmartSelect from '../../../shared/SmartSelect.jsx'
 
 const vKIND = { POS: 'kindPos', GROUP: 'kindGroup', ITEM: 'kindItem' }
 
@@ -107,12 +108,12 @@ export default function ItemForm({ vData, vNode, vNew, aFlat = [], onClose, onSa
         {vNode && sKind !== 'POS' && aMove.length > 0 && (
           <label className="block">
             <span className="text-sm font-medium text-body">{t('moveTo')}</span>
-            <select value={vF.moveTo} onChange={set('moveTo')} className="mt-1 w-full input">
+            <SmartSelect value={vF.moveTo} onChange={set('moveTo')} className="mt-1 w-full input">
               <option value="">{t('stayIn', { path: sParentPath })}</option>
               {aMove.map((n) => (
                 <option key={n.ItemId} value={n.ItemId}>{n.Path}</option>
               ))}
-            </select>
+            </SmartSelect>
             {sKind === 'GROUP' && !bHasKids && <span className="mt-1 block text-xs text-muted">{t('moveGroupBecomesItem')}</span>}
           </label>
         )}
@@ -177,11 +178,11 @@ export default function ItemForm({ vData, vNode, vNew, aFlat = [], onClose, onSa
         {!bHasKids && (
           <label className="block">
             <span className="text-sm font-medium text-body">{t('status')}</span>
-            <select value={vF.status} onChange={set('status')} className="mt-1 w-full input">
+            <SmartSelect value={vF.status} onChange={set('status')} className="mt-1 w-full input">
               <option value="PLAN">{t('itemStatusPlan')}</option>
               <option value="DONE">{t('itemStatusDone')}</option>
               <option value="CANCELLED">{t('itemStatusCancelled')}</option>
-            </select>
+            </SmartSelect>
           </label>
         )}
 

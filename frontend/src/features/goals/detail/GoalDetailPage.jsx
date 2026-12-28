@@ -12,6 +12,8 @@ import { Notice } from '../../../shared/AuthCard.jsx'
 import FilterBar from '../../../shared/FilterBar.jsx'
 import InfoTip from '../../../shared/InfoTip.jsx'
 import Segmented from '../../../shared/Segmented.jsx'
+import MoreMenu from '../../../shared/MoreMenu.jsx'
+import { useConfirm } from '../../../shared/useConfirm.jsx'
 import { useToast } from '../../../shared/Toast.jsx'
 import { useSticky } from '../../../shared/sticky.js'
 import { fetchFresh, peek } from '../../../shared/swr.js'
@@ -109,6 +111,7 @@ export default function GoalDetailPage() {
   const sView = vViews[sViewKey]
   const setView = (s) => (saveView(sViewKey, s), setViews((o) => ({ ...o, [sViewKey]: s })))
   const toast = useToast()
+  const [ask, confirmNode] = useConfirm()
 
   const load = useCallback(() => {
     fetchFresh(`/goals/${goalId}/items`, setData, (e) => setErr(e.message))
@@ -190,6 +193,8 @@ export default function GoalDetailPage() {
     }
   }
   async function matchKids(v) {
+    const bOk = await ask({ sTitle: t('matchKidsConfirmT', { name: v.Name }), sBody: t('matchKidsConfirmB'), sOk: t('matchKidsOk') })
+    if (!bOk) return
     try {
       await apiFetch(`/goals/items/${v.ItemId}/clear-envelope`, { sMethod: 'POST' })
       toast.success(t('saved'))
@@ -206,6 +211,7 @@ export default function GoalDetailPage() {
 
   if (sErr) return <div className="page"><Notice>{sErr}</Notice></div>
   if (!vData) return <div className="page"><p className="text-sm text-muted">{t('loading')}</p></div>
+  const bCanWrite = vData.CanEdit && vData.Status !== 'CANCELLED'
   const S = vData.Summary
 
   return (
@@ -343,20 +349,18 @@ export default function GoalDetailPage() {
             <button type="button" className="btn btn-sm" onClick={() => setOpen(new Set())}>⊟ {t('collapseAll')}</button>
           </>
         )}
-        {vData.CanEdit && vData.Status !== 'CANCELLED' && (
-          <>
-            <button type="button" className="btn btn-sm" disabled={!aFlat.length} onClick={() => setSheet({ type: 'link', node: null })}>{t('linkOld')}</button>
-          </>
-        )}
-        <span className="ml-auto flex flex-wrap gap-2">
-          <button type="button" className="btn btn-sm" disabled={!aFlat.length} onClick={exportXlsx}>⇩ {t('exportExcel')}</button>
-          {vData.CanEdit && vData.Status !== 'CANCELLED' && (
-            <>
-              <button type="button" className="btn btn-sm" onClick={() => setSheet({ type: 'import' })}>⇧ {t('importExcel')}</button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setSheet({ type: 'add', vNew: { kind: 'POS', parentId: null } })}>
-                + {t('addPos')}
-              </button>
-            </>
+        <span className="ml-auto flex items-center gap-2">
+          <MoreMenu
+            aItems={[
+              bCanWrite && { sKey: 'link', sLabel: t('linkOld'), sIcon: 'link', onClick: () => setSheet({ type: 'link', node: null }), bDisabled: !aFlat.length },
+              { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aFlat.length, bSep: bCanWrite },
+              bCanWrite && { sKey: 'imp', sLabel: t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }) },
+            ]}
+          />
+          {bCanWrite && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setSheet({ type: 'add', vNew: { kind: 'POS', parentId: null } })}>
+              + {t('addPos')}
+            </button>
           )}
         </span>
       </div>
@@ -404,6 +408,7 @@ export default function GoalDetailPage() {
           />
         </Sheet>
       )}
+      {confirmNode}
     </div>
   )
 }

@@ -45,6 +45,8 @@ export default {
   thisWalletAlreadyHasTransactionsEvery: ['This wallet already has transactions; every balance since the open date will change.', 'Dompet ini sudah punya transaksi; semua saldo sejak tanggal buka akan berubah.'],
   totalCardBillNotYetPaid: ['Total card bill not yet paid on the open date (0 if none). Stored as debt.', 'Total tagihan kartu yang belum dibayar pada tanggal buka (0 kalau enggak ada). Disimpan sebagai utang.'],
   viewOnlyLengthWalletS: ['View only · {length} wallet(s)', 'Hanya lihat · {length} dompet'],
+  walletArchiveB: ['It disappears from wallet choices. Its history stays, and you can restore it from Show archived.', 'Dompet ini hilang dari pilihan. Riwayatnya tetap ada, dan bisa dipulihkan lewat Tampilkan yang diarsipkan.'],
+  walletArchiveT: ['Archive "{name}"?', 'Arsipkan "{name}"?'],
   walletCreated: ['Wallet created', 'Dompet dibuat'],
   walletUpdated: ['Wallet updated', 'Dompet diperbarui'],
   walletsOpenOnThatDate: ['. Wallets open on that date.', '. Dompet dibuka pada tanggal itu.'],

@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js'
+import SmartSelect from './SmartSelect.jsx'
 // Pilihan kategori: yang paling sering dipakai (90 hari terakhir) di atas, lalu sisanya (A–Z).
 // "Choose…" tidak bisa dipilih. Data dari /transactions/options (Frequent = true/false).
 export default function CategorySelect({ aCategories, sValue, onChange, sLabel = t('category'), sCls = '' }) {
@@ -12,7 +13,7 @@ export default function CategorySelect({ aCategories, sValue, onChange, sLabel =
   return (
     <label className={`block ${sCls}`}>
       <span className="text-sm font-medium text-body">{sLabel}</span>
-      <select
+      <SmartSelect
         value={sValue}
         onChange={onChange}
         className="mt-1 w-full input"
@@ -28,7 +29,7 @@ export default function CategorySelect({ aCategories, sValue, onChange, sLabel =
         ) : (
           aRest.map(option)
         )}
-      </select>
+      </SmartSelect>
     </label>
   )
 }
