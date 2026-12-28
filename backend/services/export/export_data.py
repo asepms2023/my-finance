@@ -119,6 +119,7 @@ def installments(pDb, pCode: str, pUsers: list[dict]) -> tuple[list[dict], list[
                 "Due": wib_date(s["DDUEDATE"]),
                 "Owner": vU.get(s["IUSERID"], "?"),
                 "Installment": f"{c.get('VPROVIDER', '?')} {s['ISEQNO']}/{c.get('ITENOR', '?')}",
+                "Card": vW.get(c.get("ICARDWID"), "") if c.get("VLIABTYPE") == "CREDITCARD" else "",
                 "Amount": conf_amount(s),
                 "Confirmed": "Yes" if s.get("VCONFSTAT") == "CONFIRMED" else "No",
                 "Paid": to_dec(s.get("MPAIDAMT")),
@@ -172,6 +173,7 @@ def goals(pDb, pCode: str, pUsers: list[dict]) -> tuple[list[dict], list[dict]]:
                 "Saved": dBal,
                 "Progress": float(dBal / to_dec(g["MTARGET"])) if to_dec(g["MTARGET"]) > 0 else None,
                 "Deadline": g.get("VDEADPRD") or "",
+                "Repeats": f"every {g['IREPEATM']} months" if g.get("IREPEATM") else "",
                 "Emergency fund": "Yes" if g.get("BEMERGENCY") == "Y" else "",
                 "Status": g["VSTATUS"].title(),
             }

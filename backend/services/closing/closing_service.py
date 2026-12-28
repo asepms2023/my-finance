@@ -16,7 +16,7 @@ from core.reqcache import clear as reqcache_clear
 from core.timeutil import now_utc, test_today, today_wib, wib_date
 from services.closing import closing_snapshot as snap
 from services.period import period_service as prd
-from services.installment.installment_common import outstanding
+from services.installment.installment_common import conf_amount, outstanding
 from services.budget.plan_metrics import go_live_code
 from services.recurring.recurring_item import describe
 from services.transaction.txn_common import TxnError
@@ -100,7 +100,35 @@ def checklist(pDb, pCode: str, pUsers: list[dict]) -> dict:
                "Seq": s["ISEQNO"], "Tenor": vC.get(s["IINSTLID"], {}).get("ITENOR"),
                "Due": wib_date(s["DDUEDATE"]).isoformat(), "Left": out(outstanding(s)),
                "NeedConfirm": s.get("VMODE") == "ADJUSTMENT" and s.get("VCONFSTAT") != "CONFIRMED"} for s in aS]
-    return {"Recurring": aRecur, "Splits": aSplit, "Bills": aBills}
+    return {"Recurring": aRecur, "Splits": aSplit, "Bills": aBills,
+            "Doubles": _doubles(pDb, pCode, vNames, vTpl, vWallets, vCats)}
+
+
+def _doubles(pDb, pCode: str, vNames: dict, vTpl: dict, vWallets: dict, vCats: dict) -> list[dict]:
+    """Pengingat (bukan penghalang): transaksi berulang pengeluaran yang sudah dikonfirmasi di periode ini dan
+    tagihan cicilan dengan nominal hampir sama (<= 5%), pemilik sama, jatuh tempo berdekatan (<= 3 hari)."""
+    from decimal import Decimal  # noqa: PLC0415
+    aR = [v for v in pDb[sCOL_RI].find({"VPERIODCD": pCode, "VSTATUS": "CONFIRMED"})
+          if (vTpl.get(v["IRECURID"]) or {}).get("VTRANSTYPE") == "EXPENSE"]
+    if not aR:
+        return []
+    aS = list(pDb["MYFFAFIN_TXNSCHEDS"].find({"VPERIODCD": pCode, "VSTATUS": "ACTIVE", "BHISTORIC": {"$ne": "Y"}}))
+    vC = {c["IINSTLID"]: c for c in pDb["MYFFAFIN_MSTINSTALLS"].find({"IINSTLID": {"$in": [x["IINSTLID"] for x in aS]}})}
+    aOut = []
+    for r in aR:
+        dA = to_dec(r.get("MACTUALAMT") or r["MPLANAMT"])
+        dD = wib_date(r["DDUEDATE"])
+        for x in aS:
+            dB = conf_amount(x)
+            if x["IUSERID"] != r["IUSERID"] or dA <= 0 or dB <= 0 or abs(dA - dB) > max(dA, dB) * Decimal("0.05"):
+                continue
+            if abs((wib_date(x["DDUEDATE"]) - dD).days) > 3:
+                continue
+            aOut.append({"Owner": vNames.get(r["IUSERID"]), "Recurring": describe(pDb, vTpl[r["IRECURID"]], vWallets, vCats),
+                         "RecurAmount": out(dA), "Provider": vC.get(x["IINSTLID"], {}).get("VPROVIDER"),
+                         "BillAmount": out(dB)})
+            break
+    return aOut
 
 
 # =========================

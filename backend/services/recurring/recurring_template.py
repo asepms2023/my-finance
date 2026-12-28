@@ -51,11 +51,18 @@ def _clean(pDb, pUser: dict, pIn: dict) -> dict:
         raise TxnError(422, "Start / end date is invalid") from None
     if dEnd and dEnd < dStart:
         raise TxnError(422, "End date must be after start date")
+    try:
+        nEvery = int(pIn.get("everyMonths") or 1)
+    except (TypeError, ValueError):
+        nEvery = 0
+    if not 1 <= nEvery <= 12:
+        raise TxnError(422, "Repeat every must be 1-12 months")
 
     vW = _wallet(pDb, pIn.get("walletId"), pUser["IUSERID"], "a wallet")
     vOut = {"VTRANSTYPE": sType, "VTRFTYPE": None, "ICATID": None, "IWALLETID": vW["IWALLETID"], "ITOWLT": None,
             "MAMOUNT": to_d128(dAmount), "VMODE": sMode, "IDAYOFMO": nDay, "DSTART": wib_start(dStart),
-            "DEND": wib_start(dEnd) if dEnd else None, "VNOTE": clean_note(pIn.get("note"))}
+            "DEND": wib_start(dEnd) if dEnd else None, "VNOTE": clean_note(pIn.get("note")),
+            "IEVERYM": nEvery}
 
     if sType == "TRANSFER":
         sTrf = str(pIn.get("trfType") or "").upper()
@@ -114,6 +121,31 @@ def set_active(pDb, pUser: dict, pRecurId: int, pActive: bool) -> None:
     write_audit(pDb, pUser["IUSERID"], "RECUR_ACTIVATED" if pActive else "RECUR_STOPPED", "RECUR", pRecurId)
 
 
+def every_months(pR: dict) -> int:
+    return int(pR.get("IEVERYM") or 1)
+
+
+def is_due_month(pR: dict, pDue: date) -> bool:
+    """Tiap N bulan dihitung dari bulan tanggal mulai (bulan pembayaran pertama)."""
+    dS = wib_date(pR["DSTART"])
+    return ((pDue.year * 12 + pDue.month) - (dS.year * 12 + dS.month)) % every_months(pR) == 0
+
+
+def next_due(pR: dict, pFrom: date) -> str | None:
+    """Bulan jatuh tempo berikutnya (YYYY-MM) mulai dari pFrom; None bila sudah lewat tanggal selesai."""
+    import calendar  # noqa: PLC0415
+    dS = wib_date(pR["DSTART"])
+    nY, nM = max((pFrom.year, pFrom.month), (dS.year, dS.month))
+    for _ in range(24):
+        dCand = date(nY, nM, min(pR["IDAYOFMO"], calendar.monthrange(nY, nM)[1]))
+        if dCand >= max(pFrom, dS) and is_due_month(pR, dCand):
+            if pR.get("DEND") and dCand > wib_date(pR["DEND"]):
+                return None
+            return dCand.isoformat()[:7]
+        nY, nM = (nY + 1, 1) if nM == 12 else (nY, nM + 1)
+    return None
+
+
 def describe(pDb, pR: dict, pWallets: dict, pCats: dict) -> str:
     """Nama tampilan template: catatan, atau kategori, atau tujuan transfer."""
     if pR.get("VNOTE"):
@@ -135,6 +167,7 @@ def list_templates(pDb, pUser: dict) -> dict:
             "ToWallet": vWallets.get(vR.get("ITOWLT"), {}).get("VWALLETNM"), "Amount": out(vR["MAMOUNT"]),
             "Mode": vR["VMODE"], "DayOfMonth": vR["IDAYOFMO"], "StartDate": wib_date(vR["DSTART"]).isoformat(),
             "EndDate": wib_date(vR["DEND"]).isoformat() if vR.get("DEND") else None, "Note": vR.get("VNOTE"),
+            "EveryMonths": every_months(vR), "NextDue": next_due(vR, today_wib()) if vR.get("BACTIVE") == "Y" else None,
             "Active": vR["BACTIVE"] == "Y",
         })
     vPartner = partner_of(pDb, pUser)

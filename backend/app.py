@@ -16,7 +16,7 @@ from core import reqcache
 from core.i18n import norm_lang, vLangCtx
 from core.response import res
 from core.security import cookie_params, sCOOKIE_NAME
-from routers import (activity, advisor, archive, auth, budgets, categories, closing, export, goals, health,
+from routers import (activity, advisor, archive, auth, budgets, categories, closing, dupcheck, export, goals, health,
                      installments, jobs, notify, overview, recurring, settings, splits, transactions, users, wallets)
 
 # Log ke console (stdout) -> terlihat di Vercel Runtime Logs
@@ -134,6 +134,7 @@ def create_app() -> FastAPI:
     vApp.include_router(export.router)
     vApp.include_router(categories.router)
     vApp.include_router(archive.router)
+    vApp.include_router(dupcheck.router)
 
     return vApp
 

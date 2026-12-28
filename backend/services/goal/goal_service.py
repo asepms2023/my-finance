@@ -92,6 +92,15 @@ def _clean(pDb, pUser: dict, pIn: dict, pOld: dict | None = None) -> dict:
         if sDead < prd.current_period(pDb)["VPERIODCD"]:
             raise TxnError(422, "Deadline cannot be in the past")
 
+    try:
+        nRepeat = int(pIn.get("repeatMonths") or 0)
+    except (TypeError, ValueError):
+        nRepeat = -1
+    if not 0 <= nRepeat <= 12:
+        raise TxnError(422, "Repeat every must be 1-12 months")
+    if nRepeat and not sDead:
+        raise TxnError(422, "A repeating goal needs a deadline (the first due month)")
+
     aShares = None
     if sScope == "JOINT":
         vPartner = partner_of(pDb, pUser)
@@ -107,7 +116,7 @@ def _clean(pDb, pUser: dict, pIn: dict, pOld: dict | None = None) -> dict:
                    {"IUSERID": vPartner["IUSERID"], "NSHAREPCT": to_d128(Decimal(100 - nMine) / 100)}]
     return {"VGOALNM": sName, "VSCOPE": sScope, "MTARGET": to_d128(dTarget), "VDEADPRD": sDead,
             "ASHARES": aShares, "BEMERGENCY": "Y" if pIn.get("emergency") else "N",
-            "VNOTE": clean_note(pIn.get("note")),
+            "VNOTE": clean_note(pIn.get("note")), "IREPEATM": nRepeat or None,
             "VEVENTDT": _event_date(pIn, (pOld or {}).get("VEVENTDT"))}
 
 
@@ -242,6 +251,9 @@ def goal_view(pGoal: dict, pBal: Decimal, pUser: dict, pCurCode: str, pNames: di
         "Emergency": pGoal.get("BEMERGENCY") == "Y", "Note": pGoal.get("VNOTE"), "Status": pGoal["VSTATUS"],
         # dibatalkan: tanggal goal ini dibersihkan otomatis (dihapus / diarsipkan), lihat goal_cleanup
         "CleanupOn": _cleanup_on(pGoal),
+        # goal berulang (premi per 3/6/12 bulan, dll.): tenggat maju otomatis, lihat goal_cycle
+        "RepeatMonths": pGoal.get("IREPEATM"), "LastCycleUnpaid": pGoal.get("BLASTUNPAID") == "Y",
+        "LastCycle": pGoal.get("VLASTCYCLE"),
         "CanEdit": can_edit(pGoal, pUser["IUSERID"]),
         "Holdings": pHoldings or [],
     }

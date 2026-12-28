@@ -70,6 +70,7 @@ export default {
   noBillsInThisPeriod: ['No bills in this period.', 'Belum ada tagihan di periode ini.'],
   noBillsMatchTheFilter: ['No bills match the filter.', 'Nggak ada tagihan yang cocok dengan filter.'],
   noInstallments: ['No installments.', 'Belum ada cicilan.'],
+  notDebtHint: ['This doesn\'t sound like an installment. Insurance, subscriptions, dues and utility bills aren\'t debt: use Recurring items (monthly) or a repeating goal (every few months).', 'Ini sepertinya bukan cicilan. Asuransi, langganan, iuran, dan tagihan listrik/internet bukan utang: pakai Transaksi berulang (bulanan) atau goal berulang (per beberapa bulan).'],
   notPaidYet: ['Not paid yet', 'Belum dibayar'],
   other: ['Other', 'Lainnya'],
   overdue: ['Overdue', 'Lewat jatuh tempo'],

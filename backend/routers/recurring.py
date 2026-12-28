@@ -24,6 +24,7 @@ class TemplateIn(BaseModel):
     amount: tAmount = None
     mode: str = Field(default="FLAT", max_length=12)
     dayOfMonth: int | None = None
+    everyMonths: int | None = None  # ulangi tiap N bulan (1-12), dihitung dari bulan tanggal mulai
     startDate: str | None = Field(default=None, max_length=10)
     endDate: str | None = Field(default=None, max_length=10)
     note: str | None = Field(default=None, max_length=300)

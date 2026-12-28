@@ -17,6 +17,7 @@ from services.recurring.recurring_service import generate_items
 from services.settings import storage_service as stg
 
 from services.goal.goal_cleanup import purge_cancelled
+from services.goal.goal_cycle import roll_repeating
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
@@ -35,6 +36,7 @@ def daily(x_myf_job_key: str | None = Header(default=None)):
     aLocked = prd.lock_old_periods(vDb)     # PROCMYFFAFINLOCKPRD
     nRecur = generate_items(vDb)            # PROCMYFFAFINGENRECUR
     vGoals = purge_cancelled(vDb)           # goal dibatalkan > 30 hari: dihapus (tanpa riwayat uang) / diarsipkan
+    vGoals["Rolled"] = roll_repeating(vDb)  # goal berulang: tenggat maju N bulan setelah lewat
     try:
         vStorage = stg.daily_check(vDb)     # sampel storage, bersih-bersih log lama, notifikasi bila ≥ 90% / 95%
     except Exception as vErr:  # storage tidak boleh menggagalkan job harian lainnya

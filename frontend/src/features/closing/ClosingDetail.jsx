@@ -26,7 +26,8 @@ function Step({ n, sTitle, sState, children }) {
 }
 
 function Checklist({ c, sCode }) {
-  const nAll = c.Recurring.length + c.Splits.length + c.Bills.length
+  const aDbl = c.Doubles || []
+  const nAll = c.Recurring.length + c.Splits.length + c.Bills.length + aDbl.length
   if (!nAll) return <p className="text-sm text-success">{t('nothingLeftToConfirmInThis')}</p>
   return (
     <div className="space-y-3 text-sm">
@@ -67,6 +68,20 @@ function Checklist({ c, sCode }) {
           ))}
           <p className="text-xs text-muted">{t('theyStayUnpaidAfterClosingAnd')}</p>
           <Link to={`/installments?period=${sCode}`} className="text-xs text-link">{t('openBills')}</Link>
+        </div>
+      )}
+      {aDbl.length > 0 && (
+        <div className="rounded-lg bg-warning-soft px-3 py-2">
+          {aDbl.map((r, i) => (
+            <p key={i} className="text-warning">
+              {t('dupClosingRow', { recur: r.Recurring, ra: formatRp(r.RecurAmount), bill: r.Provider, ba: formatRp(r.BillAmount) })}
+            </p>
+          ))}
+          <p className="text-xs text-muted">{t('dupClosingHint')}</p>
+          <span className="flex gap-3 text-xs">
+            <Link to={`/transactions?period=${sCode}`} className="text-link">{t('recurringItems')} →</Link>
+            <Link to={`/installments?period=${sCode}`} className="text-link">{t('openBills')}</Link>
+          </span>
         </div>
       )}
     </div>

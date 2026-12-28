@@ -7,6 +7,8 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { useToast } from '../../shared/Toast.jsx'
 import { t } from '../../i18n/index.js'
 import SmartSelect from '../../shared/SmartSelect.jsx'
+import { useConfirm } from '../../shared/useConfirm.jsx'
+import { WhereToPut, confirmNoDouble } from '../../shared/placeGuide.jsx'
 
 const sSEL = 'input mt-1 w-full'
 
@@ -27,6 +29,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           startDate: vTpl.StartDate,
           endDate: vTpl.EndDate || '',
           note: vTpl.Note || '',
+          everyMonths: String(vTpl.EveryMonths || 1),
         }
       : {
           type: 'EXPENSE',
@@ -40,9 +43,12 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           startDate: todayWib(),
           endDate: '',
           note: '',
+          everyMonths: '1',
         },
   )
   const [bBusy, setBusy] = useState(false)
+  const [ask, confirmNode] = useConfirm()
+  const nEvery = Math.min(12, Math.max(1, Number(vF.everyMonths) || 1))
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
   const bTrf = vF.type === 'TRANSFER'
   const aFrom = bTrf ? aMy.filter((w) => w.Type !== 'CREDIT') : aMy
@@ -53,6 +59,12 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
 
   async function submit(e) {
     e.preventDefault()
+    if (vF.type === 'EXPENSE') {
+      const bGo = await confirmNoDouble(ask, {
+        kind: 'RECUR', name: vF.note, amount: vF.amount || '0', day: Number(vF.dayOfMonth) || null, excludeId: vTpl?.RecurringId,
+      })
+      if (!bGo) return
+    }
     setBusy(true)
     try {
       await apiFetch(vTpl ? `/recurring/${vTpl.RecurringId}` : '/recurring', {
@@ -69,6 +81,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           startDate: vF.startDate || null,
           endDate: vF.endDate || null,
           note: vF.note,
+          everyMonths: nEvery,
         },
       })
       toast.success(vTpl ? t('savedChangesApplyFromTheNext') : t('recurringItemCreated'))
@@ -185,10 +198,18 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField sLabel={t('startDate')} type="date" value={vF.startDate} onChange={set('startDate')} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <FormField sLabel={t('repeatEveryMonths')} type="number" min={1} max={12} value={vF.everyMonths} onChange={set('everyMonths')} />
+        <FormField sLabel={nEvery > 1 ? t('firstPaymentDate') : t('startDate')} type="date" value={vF.startDate} onChange={set('startDate')} />
         <FormField sLabel={t('endDateOptional')} type="date" value={vF.endDate} onChange={set('endDate')} />
       </div>
+      {nEvery > 1 && (
+        <div className="space-y-1 text-xs">
+          <p className="text-muted">{t('recurEveryHint', { n: nEvery })}</p>
+          <p className="rounded-lg bg-warning-soft px-3 py-2 text-warning">{t('recurOnlyHere')}</p>
+        </div>
+      )}
+      <WhereToPut sHere="RECUR" />
 
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
@@ -198,6 +219,7 @@ export default function RecurringForm({ vOptions, vTpl, onSaved, onCancel }) {
           {t('cancel')}
         </button>
       </div>
+      {confirmNode}
     </form>
   )
 }

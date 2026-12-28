@@ -17,7 +17,7 @@ from services.period import period_service as prd
 from services.wallet import wallet_source as ws
 from services.transaction import transaction_service as trx
 from services.transaction import transfer_service as trf
-from services.recurring.recurring_template import describe, sCOL_C, sCOL_R, sCOL_W
+from services.recurring.recurring_template import describe, is_due_month, sCOL_C, sCOL_R, sCOL_W
 from services.transaction.txn_common import TxnError, clean_reason
 
 sCOL_I = "MYFFAFIN_TXNRECURS"
@@ -63,6 +63,8 @@ def generate_items(pDb, pUserId: int | None = None) -> int:
             if not dDue or dDue < wib_date(vR["DSTART"]) or dDue < wib_date(vG["DGOLIVE"]):
                 continue
             if vR.get("DEND") and dDue > wib_date(vR["DEND"]):
+                continue
+            if not is_due_month(vR, dDue):  # tiap N bulan: bulan lain dilewati
                 continue
             if (vR["IRECURID"], vP["VPERIODCD"]) in vHave:
                 continue

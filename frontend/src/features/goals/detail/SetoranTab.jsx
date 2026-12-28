@@ -290,8 +290,12 @@ export default function SetoranTab({ vS, bPhone, onSaved, onTerms }) {
         </div>
       )}
       {vS.NoDate.Count > 0 && (
-        <details className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-sm text-warning">
-          <summary className="cursor-pointer">{t('stNoDateWarn', { n: vS.NoDate.Count, v1: formatRp(vS.NoDate.Amount), period: vS.Rows.at(-1)?.Label })}</summary>
+        <details className={`rounded-xl border px-4 py-2.5 text-sm ${vS.EndKind === 'none' ? 'border-line bg-sunken text-body' : 'border-warning/30 bg-warning-soft text-warning'}`}>
+          <summary className="cursor-pointer">
+            {vS.EndKind === 'none'
+              ? t('stNoDateNone', { n: vS.NoDate.Count, v1: formatRp(vS.NoDate.Amount) })
+              : t(vS.EndKind === 'deadline' ? 'stNoDateDeadline' : 'stNoDateWarn', { n: vS.NoDate.Count, v1: formatRp(vS.NoDate.Amount), period: vS.Rows.at(-1)?.Label })}
+          </summary>
           <ul className="mt-1.5 space-y-0.5 text-xs">
             {vS.NoDate.Items.map((i) => (
               <li key={`${i.ItemId}${i.Source}`}>

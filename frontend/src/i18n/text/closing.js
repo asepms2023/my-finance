@@ -24,6 +24,8 @@ export default {
   confirmThemFirst: ['Confirm them first →', 'Konfirmasi dulu →'],
   datesEdited: ['· dates edited', '· tanggal diubah'],
   debtLeft: ['Debt left', 'Sisa utang'],
+  dupClosingHint: ['Only a reminder: you can still close the period.', 'Cuma pengingat: periode tetap bisa ditutup.'],
+  dupClosingRow: ['{recur} {ra} and installment {bill} {ba} look alike. Make sure it isn\'t recorded twice.', '{recur} {ra} dan cicilan {bill} {ba} mirip. Pastikan nggak tercatat dua kali.'],
   eGForgotToRecordA: ['e.g. Forgot to record a receipt', 'misalnya Lupa mencatat struk'],
   eGSalaryPaidEarlyOn: ['e.g. Salary paid early on the 22nd', 'misalnya Gaji dibayar lebih awal tanggal 22'],
   expenseCap2: ['Spending limit', 'Batas belanja'],

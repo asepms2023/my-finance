@@ -4,7 +4,7 @@ import { useSticky } from '../../shared/sticky.js'
 import { fetchFresh, peek } from '../../shared/swr.js'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
-import { fmtDate } from '../../shared/dates.js'
+import { fmtDate, periodLabel } from '../../shared/dates.js'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import VoidAction from '../../shared/VoidAction.jsx'
@@ -105,6 +105,12 @@ export default function GoalCard({ vGoal, vData, onChanged }) {
         </p>
       )}
 
+      {g.RepeatMonths > 0 && g.Status === 'ACTIVE' && (
+        <p className="mt-2 text-xs text-muted">
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-link">{t('everyNMonths', { n: g.RepeatMonths })}</span>
+          {g.LastCycleUnpaid && <span className="ml-2 text-warning">{t('goalLastCycleUnpaid', { m: periodLabel(g.LastCycle) })}</span>}
+        </p>
+      )}
       {g.Status === 'CANCELLED' && g.CleanupOn && (
         <p className="mt-2 text-xs text-warning">{t('goalCleanupOn', { date: fmtDate(g.CleanupOn) })}</p>
       )}

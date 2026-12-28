@@ -88,6 +88,7 @@ vLABEL = {
     "CATEGORY_CREATED": ("Added a category", "Menambah kategori"),
     "CATEGORY_RENAMED": ("Renamed a category", "Mengganti nama kategori"),
     "CATEGORY_FLAG": ("Changed a category setting", "Mengubah pengaturan kategori"),
+    "GOAL_CYCLE": ("Moved a repeating goal to its next cycle", "Memajukan goal berulang ke siklus berikutnya"),
     "GOAL_PURGED": ("Deleted a goal cancelled over 30 days ago", "Menghapus goal yang dibatalkan lebih dari 30 hari"),
     "GOAL_ARCHIVED": ("Archived a goal cancelled over 30 days ago", "Mengarsipkan goal yang dibatalkan lebih dari 30 hari"),
     "CATEGORY_DELETED": ("Deleted a category", "Menghapus kategori"),

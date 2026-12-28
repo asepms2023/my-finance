@@ -6,6 +6,8 @@ import MoneyInput from '../../shared/MoneyInput.jsx'
 import { formatRp } from '../../shared/money.js'
 import { useToast } from '../../shared/Toast.jsx'
 import { sLOCALE, t } from '../../i18n/index.js'
+import { useConfirm } from '../../shared/useConfirm.jsx'
+import { WhereToPut, confirmNoDouble } from '../../shared/placeGuide.jsx'
 
 const mon = (sCode) => new Date(`${sCode}-01T00:00:00`).toLocaleDateString(sLOCALE, { month: 'short', year: '2-digit' })
 
@@ -62,10 +64,14 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           emergency: vGoal.Emergency,
           note: vGoal.Note || '',
           initialBalance: '',
+          repeat: !!vGoal.RepeatMonths,
+          repeatMonths: String(vGoal.RepeatMonths || 6),
         }
-      : { name: '', scope: 'PERSONAL', target: '', deadline: '', eventDate: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '' },
+      : { name: '', scope: 'PERSONAL', target: '', deadline: '', eventDate: '', mySharePct: '50', emergency: false, note: '', initialBalance: '', initialWalletId: '', repeat: false, repeatMonths: '6' },
   )
   const [bBusy, setBusy] = useState(false)
+  const [ask, confirmNode] = useConfirm()
+  const nRepeat = vF.repeat ? Math.min(12, Math.max(1, Number(vF.repeatMonths) || 1)) : 0
   // Saran target Dana Darurat: N bulan × (belanja rutin + cicilan); goal bersama memakai angka berdua
   const nSuggest = vEFSuggest ? Number(vF.scope === 'JOINT' ? vEFSuggest.TargetKita : vEFSuggest.TargetMine) || 0 : 0
   const nMonthly = vEFSuggest ? Number(vF.scope === 'JOINT' ? vEFSuggest.MonthlyKita : vEFSuggest.MonthlyMine) || 0 : 0
@@ -77,6 +83,10 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
 
   async function submit(e) {
     e.preventDefault()
+    if (nRepeat) {
+      const bGo = await confirmNoDouble(ask, { kind: 'GOAL', name: vF.name, amount: vF.target || '0', excludeId: vGoal?.GoalId })
+      if (!bGo) return
+    }
     setBusy(true)
     try {
       await apiFetch(vGoal ? `/goals/${vGoal.GoalId}` : '/goals', {
@@ -90,6 +100,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           mySharePct: vF.scope === 'JOINT' ? Number(vF.mySharePct) : null,
           emergency: vF.emergency,
           note: vF.note,
+          repeatMonths: nRepeat || null,
           initialBalance: !vGoal && !bSetupDone && vF.initialBalance ? vF.initialBalance : null,
           initialWalletId: !vGoal && vF.initialBalance ? Number(vF.initialWalletId) || null : null,
         },
@@ -135,6 +146,26 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           onChange={set('deadline')}
           sHint={t('usedToCalculateHowMuchTo')}
         />
+      </div>
+      <div className="space-y-1">
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <input type="checkbox" checked={vF.repeat} onChange={set('repeat')} className="h-4 w-4" />
+          {t('goalRepeatLabel')}
+          {vF.repeat && (
+            <>
+              <input type="number" min={1} max={12} value={vF.repeatMonths} onChange={set('repeatMonths')} className="input w-20" aria-label={t('repeatEveryMonths')} />
+              {t('monthsWord')}
+            </>
+          )}
+        </label>
+        {vF.repeat && (
+          <>
+            <p className="text-xs text-muted">
+              {vF.deadline ? t('goalRepeatHint', { n: nRepeat }) : t('goalRepeatNeedDeadline')}
+            </p>
+            <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('goalOnlyHere')}</p>
+          </>
+        )}
       </div>
       <FormField sLabel={t('eventDateOptional')} type="date" value={vF.eventDate} onChange={set('eventDate')} sHint={t('eventDateHint')} />
       {vF.scope === 'JOINT' && (
@@ -194,6 +225,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
         </div>
       )}
       <FormField sLabel={t('noteOptional')} value={vF.note} maxLength={200} onChange={set('note')} />
+      <WhereToPut sHere="GOAL" />
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? t('saving') : t('save')}
@@ -202,6 +234,7 @@ export default function GoalForm({ vGoal, sPartnerName, bSetupDone, sGoLive, aWa
           {t('cancel')}
         </button>
       </div>
+      {confirmNode}
     </form>
   )
 }

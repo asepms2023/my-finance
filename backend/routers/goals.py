@@ -35,6 +35,7 @@ class GoalIn(BaseModel):
     initialBalance: tAmount = None
     initialWalletId: int | None = None
     note: str | None = Field(default=None, max_length=300)
+    repeatMonths: int | None = None  # goal berulang: tenggat maju N bulan (1-12) setelah lewat
 
 
 class StatusIn(BaseModel):

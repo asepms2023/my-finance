@@ -52,6 +52,8 @@ vID = {
     "Category updated": "Kategori diperbarui",
     "Category deleted": "Kategori dihapus",
     "Downloads are turned off in the demo": "Unduhan dinonaktifkan di mode demo",
+    "Repeat every must be 1-12 months": "Ulangi setiap harus 1-12 bulan",
+    "A repeating goal needs a deadline (the first due month)": "Goal berulang perlu tenggat (bulan jatuh tempo pertama)",
     "Template not found": "Template nggak ditemukan",
     "Choose the credit card this installment uses": "Pilih kartu kredit yang dipakai cicilan ini",
     "Choose one of your active credit cards": "Pilih salah satu kartu kreditmu yang aktif",

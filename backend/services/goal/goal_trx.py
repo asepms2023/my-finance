@@ -90,6 +90,8 @@ def _ef_suggest(pDb, pUser: dict, vPartner: dict | None, sCur: str) -> dict:
 def list_goals(pDb, pUser: dict, pIncludeClosed: bool) -> dict:
     """Semua angka goal dihitung dari SATU kali baca entri goal (sebelumnya 5 query terpisah)."""
     iMe = pUser["IUSERID"]
+    from services.goal.goal_cycle import roll_repeating  # noqa: PLC0415
+    roll_repeating(pDb)
     aUsers = list(pDb["MYFFAFIN_MSTUSERS"].find({}, {"IUSERID": 1, "VDISPNAME": 1, "VUSERNAME": 1, "BACTIVE": 1}))
     vNames = {v["IUSERID"]: v.get("VDISPNAME") or v["VUSERNAME"] for v in aUsers}
     vPartner = next((v for v in aUsers if v["IUSERID"] != iMe and v.get("BACTIVE") == "Y"), None)

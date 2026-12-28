@@ -6,6 +6,7 @@ import Sheet from '../../shared/Sheet.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { formatRp } from '../../shared/money.js'
+import { periodLabel } from '../../shared/dates.js'
 import { useToast } from '../../shared/Toast.jsx'
 import RecurringForm from './RecurringForm.jsx'
 import { t as tr } from '../../i18n/index.js'
@@ -86,6 +87,8 @@ export default function RecurringPanel({ onChanged }) {
                   {t.Type === 'TRANSFER' ? tr('transferWalletTowallet', { wallet: t.Wallet, toWallet: t.ToWallet }) : `${t.Type.toLowerCase()} · ${t.Wallet}`} {tr('everyDay')} {t.DayOfMonth}
                   {t.Mode === 'ADJUSTMENT' && tr('amountVaries')}
                   {t.EndDate && tr('untilEnddate', { endDate: t.EndDate })}
+                  {t.EveryMonths > 1 && ` · ${tr('everyNMonths', { n: t.EveryMonths })}`}
+                  {t.EveryMonths > 1 && t.NextDue && ` · ${tr('nextDueMonth', { m: periodLabel(t.NextDue) })}`}
                 </p>
               </div>
               <span className="font-semibold text-ink">{formatRp(t.Amount)}</span>

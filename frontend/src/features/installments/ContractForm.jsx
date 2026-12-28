@@ -1,5 +1,7 @@
 // Form kontrak cicilan (baru / ubah). Mendukung cicilan yang sudah berjalan sebelum go-live.
 import { useEffect, useState } from 'react'
+import { useConfirm } from '../../shared/useConfirm.jsx'
+import { WhereToPut, confirmNoDouble, looksNotDebt } from '../../shared/placeGuide.jsx'
 import { apiFetch } from '../../shared/api.service.js'
 import FormField from '../../shared/FormField.jsx'
 import MoneyInput from '../../shared/MoneyInput.jsx'
@@ -47,6 +49,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
   )
   const [nBefore, setBefore] = useState(0)
   const [bBusy, setBusy] = useState(false)
+  const [ask, confirmNode] = useConfirm()
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
 
   // Jumlah jadwal yang jatuh tempo sebelum go-live -> saran "sudah dibayar berapa kali"
@@ -73,6 +76,10 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
 
   async function submit(e) {
     e.preventDefault()
+    const bGo = await confirmNoDouble(ask, {
+      kind: 'INSTALL', name: vF.provider, amount: vF.baseAmount || '0', day: Number(vF.dueDay) || null, excludeId: vContract?.InstallmentId,
+    })
+    if (!bGo) return
     setBusy(true)
     try {
       const vRes = await apiFetch(bEdit ? `/installments/${vContract.InstallmentId}` : '/installments', {
@@ -108,6 +115,9 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
         <p className="text-xs text-warning">
           {t('billsWereAlreadyConfirmedOrPaid')}
         </p>
+      )}
+      {looksNotDebt(vF.provider) && (
+        <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('notDebtHint')}</p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField sLabel={t('providerName')} value={vF.provider} maxLength={50} onChange={set('provider')} placeholder={t('eGKredivoHp')} />
@@ -231,6 +241,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
 
       <FormField sLabel={t('noteOptional')} value={vF.note} maxLength={200} onChange={set('note')} />
 
+      <WhereToPut sHere="INSTALL" />
       <div className="flex gap-2">
         <button type="submit" disabled={bBusy} className="btn btn-primary">
           {bBusy ? t('saving') : t('save')}
@@ -239,6 +250,7 @@ export default function ContractForm({ vOptions, vContract, onSaved, onCancel })
           {t('cancel')}
         </button>
       </div>
+      {confirmNode}
     </form>
   )
 }

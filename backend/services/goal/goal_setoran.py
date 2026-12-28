@@ -127,7 +127,13 @@ def view(pDb, pUser: dict, pGoalId: int) -> dict:
     sCur = prd.current_period(pDb)["VPERIODCD"]
     aDues = _dues(vTree, sToday)
 
-    # periode terakhir: Hari-H, selain itu deadline goal; diperpanjang bila ada jatuh tempo sesudahnya
+    # periode terakhir: Hari-H, selain itu deadline goal; diperpanjang bila ada jatuh tempo sesudahnya.
+    # Tanpa Hari-H DAN tanpa deadline: item tanpa tanggal TIDAK dianggap jatuh tempo (dulu ditumpuk di periode
+    # berjalan dan memicu peringatan "kurang" palsu) -> hanya ditampilkan sebagai "belum terjadwal".
+    sEndKind = "event" if vGoal.get("VEVENTDT") else ("deadline" if vGoal.get("VDEADPRD") else "none")
+    aUnsched = [d for d in aDues if not d["Date"]] if sEndKind == "none" else []
+    if aUnsched:
+        aDues = [d for d in aDues if d["Date"]]
     sEnd = _code_for(pDb, date.fromisoformat(vGoal["VEVENTDT"]), nStartDay) if vGoal.get("VEVENTDT") else (
         vGoal.get("VDEADPRD") or sCur)
     for d in aDues:
@@ -172,7 +178,7 @@ def view(pDb, pUser: dict, pGoalId: int) -> dict:
     for r in aRows:
         r["Suggest"] = out(vSug[r["Period"]]) if r["Plan"] is None and r["Period"] in vSug else None
 
-    dLeft = sum((d["Amount"] for d in aDues), dZERO)
+    dLeft = sum((d["Amount"] for d in aDues + aUnsched), dZERO)
     dPlanned = sum((vPlan[k]["Amount"] for k in aCodes if k in vPlan), dZERO)
     vShort = next((r for r in aRows if r["Running"] < 0), None)
     vWarn = None
@@ -182,12 +188,12 @@ def view(pDb, pUser: dict, pGoalId: int) -> dict:
                  "Funds": vShort["Funds"], "Item": vBig["Name"] if vBig else None, "Amount": vBig["Amount"] if vBig else None,
                  "Date": vBig["Date"] if vBig else None, "ItemId": vBig["ItemId"] if vBig else None,
                  "Source": vBig["Source"] if vBig else None}
-    aNoDate = [d for d in aDues if d["Source"] in ("NODATE", "UNALLOC")]
+    aNoDate = [d for d in aDues if d["Source"] in ("NODATE", "UNALLOC")] + aUnsched
     vNext = min((d for d in aDues if d["Date"] and not d["Late"]), key=lambda d: d["Date"], default=None)
     aLate = [d for d in aDues if d["Late"]]
     return {
         "GoalId": pGoalId, "Name": vGoal["VGOALNM"], "Scope": vGoal["VSCOPE"], "CanEdit": vTree["CanEdit"],
-        "Current": sCur, "End": sEnd, "EventDate": vGoal.get("VEVENTDT"), "Today": sToday,
+        "Current": sCur, "End": sEnd, "EndKind": sEndKind, "EventDate": vGoal.get("VEVENTDT"), "Today": sToday,
         "Balance": out(dBal), "DoneThisPeriod": out(dDone), "Deposited": out(dDep), "PaidDirect": out(dDirect),
         "Left": out(dLeft), "Scheduled": out(dLeft - sum((d["Amount"] for d in aNoDate), dZERO)),
         "Planned": out(dPlanned),
