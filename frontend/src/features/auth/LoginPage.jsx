@@ -1,6 +1,6 @@
 // =========================
 // MYFFAFIN000 - LOGIN
-// Perangkat tepercaya + PIN dibuat -> layar PIN. Selain itu: username & password (+ "Percayai perangkat ini").
+// Perangkat tepercaya + PIN dibuat -> layar PIN (atau sidik jari / Face ID bila aktif di perangkat ini). Selain itu: username & password (+ "Percayai perangkat ini").
 // Setelah login dengan percayai perangkat dan PIN belum ada -> ajakan buat PIN (bisa dilewati).
 // =========================
 import { useEffect, useState } from 'react'
@@ -13,6 +13,9 @@ import { initials } from '../../shared/initials.js'
 import useCountdown from '../../shared/useCountdown.js'
 import { lazy, t } from '../../i18n/index.js'
 import PinPad from './PinPad.jsx'
+import BioUnlock from './BioUnlock.jsx'
+import Icon from '../../shared/Icon.jsx'
+import { bioAvailable } from '../../shared/passkey.js'
 
 const vREASON = lazy(() => ({
   idle: t('youWereSignedOutAfter30'),
@@ -161,17 +164,25 @@ function PasswordLogin({ sNote, onOfferPin, onUsePin }) {
 // =========================
 // LOGIN PIN
 // =========================
-function PinLogin({ vPin, onPassword, onOtherAccount }) {
+export function PinLogin({ vPin, onPassword, onOtherAccount, onDone, sHint }) {
   const { loginPin } = useAuth()
   const [sError, setError] = useState('')
   const [bBusy, setBusy] = useState(false)
   const [nReset, setReset] = useState(0)
+  // sidik jari dulu bila aktif di perangkat ini & perangkat mendukung; PIN selalu bisa dipilih
+  const [sView, setView] = useState(vPin.HasPasskey ? 'check' : 'pin')
+  const [bBioOk, setBioOk] = useState(false) // perangkat mendukung (untuk tautan "Gunakan sidik jari")
+  useEffect(() => {
+    if (sView !== 'check') return
+    bioAvailable().then((b) => (setBioOk(b), setView(b ? 'bio' : 'pin')))
+  }, [sView])
 
   async function submit(sPin) {
     setBusy(true)
     setError('')
     try {
       await loginPin(sPin)
+      onDone?.()
     } catch (vErr) {
       if (vErr.aData?.NeedPassword) {
         onPassword(vErr.message)
@@ -189,11 +200,27 @@ function PinLogin({ vPin, onPassword, onOtherAccount }) {
       <div className="text-center">
         <span className="avatar mx-auto h-14 w-14 bg-brand-blue text-lg">{initials(vPin.DisplayName)}</span>
         <p className="mt-3 text-lg font-bold text-heading">{t('helloName', { name: vPin.DisplayName })}</p>
-        <p className="mt-1 text-sm text-muted">{t('enterPin6')}</p>
+        <p className="mt-1 text-sm text-muted">{sHint || (sView === 'pin' ? t('enterPin6') : t('bioTouchToSignIn'))}</p>
       </div>
-      <div className="mt-5">
-        <PinPad onComplete={submit} bBusy={bBusy} nResetKey={nReset} sLeftKey={t('password')} onLeftKey={() => onPassword('')} />
-      </div>
+      {sView === 'check' && <p className="mt-5 text-center text-sm text-muted">{t('pleaseWait')}</p>}
+      {sView === 'bio' && (
+        <div className="mt-6">
+          <BioUnlock onDone={onDone} onPassword={onPassword} onUsePin={(sMsg) => (setError(sMsg || ''), setView('pin'))} />
+        </div>
+      )}
+      {sView === 'pin' && (
+        <>
+          <div className="mt-5">
+            <PinPad onComplete={submit} bBusy={bBusy} nResetKey={nReset} sLeftKey={t('password')} onLeftKey={() => onPassword('')} />
+          </div>
+          {vPin.HasPasskey && bBioOk && (
+            <button type="button" onClick={() => (setError(''), setView('check'))} className="mx-auto mt-3 flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-link hover:underline">
+              <Icon sName="fingerprint" className="h-4 w-4" />
+              {t('useBiometric')}
+            </button>
+          )}
+        </>
+      )}
       <div className="mt-4">
         <Notice>{sError}</Notice>
       </div>

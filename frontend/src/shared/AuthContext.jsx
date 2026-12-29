@@ -5,6 +5,7 @@
 // =========================
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { bioSignIn, clearUnlocked, markUnlocked } from './passkey.js'
 import { apiFetch, setApiHooks } from './api.service.js'
 import { applyAppearance } from './theme.js'
 import { applyNotesMode } from './notes.js'
@@ -40,6 +41,7 @@ export function AuthProvider({ children }) {
   const clearSession = useCallback(
     (sReason) => {
       clearSticky() // status tampilan yang diingat ikut dihapus saat keluar
+      clearUnlocked()
       clearMem()
       setUser(null)
       setWarnSeconds(0)
@@ -74,6 +76,7 @@ export function AuthProvider({ children }) {
       bSkipAuthRedirect: true,
     })
     dLastActivity.current = Date.now()
+    markUnlocked() // baru saja login: jangan langsung dikunci
     setUser(vData)
     return vData
   }, [setUser])
@@ -82,6 +85,16 @@ export function AuthProvider({ children }) {
   const loginPin = useCallback(async (sPin) => {
     const vData = await apiFetch('/auth/pin-login', { sMethod: 'POST', vBody: { pin: sPin }, bSkipAuthRedirect: true })
     dLastActivity.current = Date.now()
+    markUnlocked() // baru saja login: jangan langsung dikunci
+    setUser(vData)
+    return vData
+  }, [setUser])
+
+  // Login sidik jari / Face ID / Windows Hello (hanya perangkat tepercaya yang sudah mengaktifkannya)
+  const loginBio = useCallback(async () => {
+    const vData = await bioSignIn()
+    dLastActivity.current = Date.now()
+    markUnlocked() // baru saja login: jangan langsung dikunci
     setUser(vData)
     return vData
   }, [setUser])
@@ -144,7 +157,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ vUser, setUser, login, loginPin, logout, refreshUser }}>
+    <AuthContext.Provider value={{ vUser, setUser, login, loginPin, loginBio, logout, refreshUser }}>
       {children}
       {nWarnSeconds > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

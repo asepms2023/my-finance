@@ -12,6 +12,7 @@ import { fmtDate } from '../../shared/dates.js'
 import { sLOCALE, t } from '../../i18n/index.js'
 import { useReloadOnLang } from '../../shared/events.js'
 import { ConfirmSheet, PasswordSheet, PinSheet } from './SecuritySheets.jsx'
+import BiometricSection from './BiometricSection.jsx'
 
 function lastUsed(sIso) {
   if (!sIso) return '-'
@@ -55,6 +56,9 @@ export default function SecurityCard() {
 
   return (
     <div className="space-y-6">
+      {/* ===== KUNCI APLIKASI: sidik jari / Face ID + kunci otomatis ===== */}
+      <BiometricSection vData={vData} onChanged={() => (load(), refreshUser().catch(() => {}))} />
+
       {/* ===== PIN ===== */}
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -215,6 +219,7 @@ function DevName({ d }) {
     <span className="font-semibold text-ink">
       {d.Name}
       {d.IsThis && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-link">{t('thisDevice')}</span>}
+      {d.HasPasskey && <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">{t('bioBadge')}</span>}
     </span>
   )
 }

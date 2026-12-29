@@ -20,6 +20,7 @@ import StudioBadge from './StudioBadge.jsx'
 import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
 import { useScrollMemory } from './scrollMemory.js'
+import AppLock from './AppLock.jsx'
 import { t } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
@@ -242,6 +243,7 @@ export default function AppLayout() {
 
   return (
     <div className="flex h-full">
+      <AppLock />
       {/* Menu geser (HP) */}
       {bMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenuOpen(false)} />}
       <aside

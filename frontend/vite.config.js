@@ -46,6 +46,8 @@ export default defineConfig({
   // DEV SERVER: /api diteruskan ke backend lokal (uvicorn di port 8000)
   // =========================
   server: {
+    // uji sidik jari dari HP lewat tunnel HTTPS (cloudflared): izinkan alamat *.trycloudflare.com (hanya dev)
+    allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',

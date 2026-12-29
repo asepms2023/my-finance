@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     GMAIL_APP_PASSWORD: str = ""
     JOB_KEY: str = ""
     FRONTEND_ORIGIN: str = "http://localhost:5173"
+    # Origin tambahan yang boleh dipakai untuk sidik jari/Face ID (WebAuthn), dipisah koma. Mis. alamat tunnel uji.
+    WEBAUTHN_ORIGINS: str = ""
     APP_TIMEZONE: str = "Asia/Jakarta"
     # Khusus tes lokal: anggap "hari ini" = tanggal ini (YYYY-MM-DD). Hanya berlaku bila MONGODB_DB=DVMYFIN
     # dan APP_ENV=development; di production selalu diabaikan. Kosongkan setelah selesai tes.

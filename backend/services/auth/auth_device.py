@@ -169,7 +169,7 @@ def list_devices(vDb, vUser: dict, sToken: str | None) -> list[dict]:
         aOut.append({"DeviceId": v["IDEVID"], "Name": v.get("VNAME"), "LastUsed": dLast.isoformat() if dLast else None,
                      "LastIp": mask_ip(v.get("VLASTIP")),
                      "Since": as_aware(v["DCREATED"]).isoformat() if v.get("DCREATED") else None,
-                     "IsThis": v.get("VTOKHASH") == sMine, "IdleDays": nIdle,
+                     "IsThis": v.get("VTOKHASH") == sMine, "IdleDays": nIdle, "HasPasskey": bool(v.get("VPKCRED")),
                      "ExpiresInDays": max(0, nTRUST_DAYS - nIdle)})
     return aOut
 
@@ -186,7 +186,8 @@ def pin_status(vDb, sToken: str | None) -> dict:
     if not vUser or not vUser.get("VPINHASH") or vUser.get("BMUSTCHGPW") == "Y":
         return {"Available": False, "Trusted": bool(vUser)}
     return {"Available": True, "DisplayName": vUser.get("VDISPNAME") or vUser["VUSERNAME"],
-            "Username": vUser["VUSERNAME"], "TriesLeft": nPIN_MAX_FAIL - (vDev.get("IPINFAIL") or 0)}
+            "Username": vUser["VUSERNAME"], "TriesLeft": nPIN_MAX_FAIL - (vDev.get("IPINFAIL") or 0),
+            "HasPasskey": bool(vDev.get("VPKCRED"))}
 
 
 def pin_login(vDb, sToken: str | None, sPin: str, sIp: str | None) -> tuple[dict, str]:

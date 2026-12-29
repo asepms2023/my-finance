@@ -289,3 +289,7 @@ def reset_password(vBody: ResetIn):
     if vReset:
         sec_notify(get_db(), vReset, "SEC_PWD_RESET", {})
     return res(1, "Password has been reset. Please sign in.")
+
+
+# rute sidik jari / Face ID di file terpisah (< 350 baris); diimpor agar terdaftar di router ini
+from routers import auth_passkey  # noqa: E402,F401

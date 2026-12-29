@@ -2,6 +2,11 @@
 // Nama modul & navigasi sengaja tetap bahasa Inggris. Teks yang dipakai lebih dari satu modul ada di common.js.
 export default {
   backToSignIn: ['Back to sign in', 'Kembali ke halaman masuk'],
+  bioFailed: ['Fingerprint could not be verified. Use your PIN.', 'Sidik jari tidak bisa diverifikasi. Gunakan PIN.'],
+  bioSignInFace: ['Sign in with Face ID', 'Masuk dengan Face ID'],
+  bioSignInFinger: ['Sign in with fingerprint', 'Masuk dengan sidik jari'],
+  bioSignInWindows: ['Unlock with Windows Hello', 'Buka dengan Windows Hello'],
+  bioTouchToSignIn: ['Use your fingerprint or face to sign in', 'Pakai sidik jari atau wajah untuk masuk'],
   codeExpiresInV1: ['Code expires in {v1}', 'Kode berlaku {v1} lagi'],
   codeHasExpiredSendANew: ['That code has expired. Send a new one.', 'Kodenya sudah kedaluwarsa. Kirim kode baru, ya.'],
   confirmNewPassword: ['Confirm new password', 'Konfirmasi password baru'],
@@ -36,6 +41,8 @@ export default {
   temporaryPassword: ['Temporary password', 'Password sementara'],
   tooManyFailedAttemptsTryAgain: ['Too many failed attempts. Try again in {lock} seconds.', 'Terlalu banyak percobaan gagal. Coba lagi {lock} detik lagi.'],
   useAnotherAccount: ['Use another account', 'Pakai akun lain'],
+  useBiometric: ['Use fingerprint / Face ID', 'Gunakan sidik jari / Face ID'],
+  usePin: ['Use PIN', 'Gunakan PIN'],
   usernameOrEmail: ['Username or email', 'Username atau email'],
   verify: ['Verify', 'Verifikasi'],
   youHave5MinutesToSet: ['You have 5 minutes to set the new password.', 'Kamu punya 5 menit untuk membuat password baru.'],
