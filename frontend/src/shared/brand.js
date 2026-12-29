@@ -1,10 +1,6 @@
 // =========================
-// LABEL STUDIO
-// VITE_SERVICE=managed (dirawat AntiasTech) | powered (dikelola sendiri oleh pemilik)
-// Fungsi (bukan konstanta) agar ikut bahasa aktif
+// LABEL MEREK
+// Cukup nama "AntiasTech" + logo, tanpa awalan "Managed by" / "Powered by"
 // =========================
-import { t } from '../i18n/index.js'
-
 export const sSTUDIO = 'AntiasTech'
-export const servicePrefix = () => (import.meta.env.VITE_SERVICE === 'powered' ? t('poweredBy') : t('managedBy'))
-export const serviceLabel = () => `${servicePrefix()} ${sSTUDIO}`
+export const serviceLabel = () => sSTUDIO
