@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from core.demo import demo_locked_path, locked
 from core.settings import get_settings
 from core import reqcache
 from core.i18n import norm_lang, vLangCtx
@@ -86,6 +87,8 @@ def create_app() -> FastAPI:
             and vRequest.headers.get("X-MYF-Client") != "web"
         ):
             return res(0, "Forbidden", None, 403)
+        if demo_locked_path(vRequest.method, vRequest.url.path):  # mode demo: pengaturan akun dikunci
+            return locked()
 
         oCache = reqcache.start() if vRequest.method == "GET" else None
         try:

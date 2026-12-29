@@ -8,6 +8,8 @@ from pymongo.errors import DuplicateKeyError
 
 from core.auth_deps import get_current_user, get_session_user_any
 from core.database import get_db
+from core.demo import accounts as demo_accounts
+from core.demo import is_demo
 from services.settings.appearance_service import get_appearance
 from core.response import res
 from core.security import check_password_policy, cookie_params, sCOOKIE_NAME
@@ -96,11 +98,11 @@ def login(vBody: LoginIn, vRequest: Request):
     sNewDev = None
     if vCur and vCur["IUSERID"] == vUser["IUSERID"]:
         dev.touch(vDb, sDevTok, sIp)          # sudah tepercaya untuk akun ini
-    elif vBody.trustDevice:
+    elif vBody.trustDevice and not is_demo():
         if vCur:                               # perangkat ini sebelumnya dipercaya untuk akun lain
             dev._revoke(vDb, {"IDEVID": vCur["IDEVID"]}, "OTHER_ACCOUNT")
         sNewDev = dev.trust_device(vDb, vUser, vRequest.headers.get("user-agent"), sIp)
-    if not (vCur and vCur["IUSERID"] == vUser["IUSERID"]):  # login password dari perangkat yang belum tepercaya
+    if not (vCur and vCur["IUSERID"] == vUser["IUSERID"]) and not is_demo():  # login dari perangkat belum tepercaya
         sec_notify(vDb, vUser, "SEC_LOGIN", {"Device": dev.device_name(vRequest.headers.get("user-agent")),
                                             "Ip": dev.mask_ip(sIp) or "-"})
     vResp = res(1, "Signed in", _with_appearance(vUser))
@@ -115,7 +117,15 @@ def login(vBody: LoginIn, vRequest: Request):
 # =========================
 @router.get("/pin-status")
 def pin_status(vRequest: Request):
+    if is_demo():  # demo: tanpa PIN / perangkat tepercaya
+        return res(1, "OK", {"Available": False})
     return res(1, "OK", dev.pin_status(get_db(), vRequest.cookies.get(dev.sDEVICE_COOKIE)))
+
+
+@router.get("/demo")
+def demo_info():
+    """Publik: apakah ini lingkungan demo + akun yang bisa dicoba (kosong di aplikasi asli)."""
+    return res(1, "OK", {"Demo": is_demo(), "Accounts": demo_accounts()})
 
 
 @router.post("/pin-login")

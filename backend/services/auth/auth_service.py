@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from pymongo import ReturnDocument
 
+from core.demo import is_demo, nDEMO_SESSIONS
 from core.audit import write_audit
 from core.auth_deps import as_aware
 from core.security import (
@@ -76,10 +77,10 @@ def validate_new_password(sPassword: str) -> None:
 
 def _start_session(vDb, vUser: dict) -> str:
     sJti = new_jti()
-    # Simpan JTI; hanya 3 perangkat terakhir yang dipertahankan
+    # Simpan JTI; hanya 3 perangkat terakhir yang dipertahankan (demo: banyak pengunjung sekaligus)
     vDb[sCOL_USERS].update_one(
         {"IUSERID": vUser["IUSERID"]},
-        {"$push": {"AACTIVEJTI": {"$each": [sJti], "$slice": -nMAX_DEVICES}},
+        {"$push": {"AACTIVEJTI": {"$each": [sJti], "$slice": -(nDEMO_SESSIONS if is_demo() else nMAX_DEVICES)}},
          "$set": {"DLASTACTV": now_utc()}},
     )
     return create_session_token(vUser["IUSERID"], sJti)
@@ -103,7 +104,7 @@ def login(vDb, sIdentity: str, sPassword: str, pTrustedUserId: int | None = None
         raise AuthError(423, f"Too many failed attempts. Try again in {nWait} seconds.", {"RetryAfter": nWait})
 
     if not verify_secret(sPassword, vUser.get("VPASSHASH")):
-        if bTrusted:
+        if bTrusted or is_demo():  # demo: akun dipakai bersama, salah password tidak mengunci akun
             raise AuthError(401, sGENERIC_LOGIN_ERROR)
         vAfter = vDb[sCOL_USERS].find_one_and_update(
             {"IUSERID": vUser["IUSERID"]},

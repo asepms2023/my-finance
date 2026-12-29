@@ -16,6 +16,8 @@ import PinPad from './PinPad.jsx'
 import BioUnlock from './BioUnlock.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { bioAvailable } from '../../shared/passkey.js'
+import { useDemoInfo } from '../../shared/demo.js'
+import { DemoAccounts } from '../../shared/DemoParts.jsx'
 
 const vREASON = lazy(() => ({
   idle: t('youWereSignedOutAfter30'),
@@ -83,7 +85,22 @@ function PasswordLogin({ sNote, onOfferPin, onUsePin }) {
   const [bTrust, setTrust] = useState(false)
   const [sError, setError] = useState('')
   const [bBusy, setBusy] = useState(false)
+  const [sDemoBusy, setDemoBusy] = useState('')
   const [nLock, setLock] = useCountdown()
+  const vDemo = useDemoInfo()
+  const bDemo = Boolean(vDemo?.Demo)
+
+  async function demoLogin(vAcc) {
+    setError('')
+    setDemoBusy(vAcc.Username)
+    try {
+      await login(vAcc.Username, vAcc.Password, false)
+    } catch (vErr) {
+      setError(vErr.message)
+    } finally {
+      setDemoBusy('')
+    }
+  }
 
   async function handleSubmit(vEvent) {
     vEvent.preventDefault()
@@ -110,6 +127,8 @@ function PasswordLogin({ sNote, onOfferPin, onUsePin }) {
   return (
     <AuthCard sSubtitle={t('signInToMyfinaa')}>
       <form onSubmit={handleSubmit} className="space-y-4">
+        {bDemo && <DemoAccounts aAccounts={vDemo.Accounts} sBusy={sDemoBusy} onPick={demoLogin} />}
+        {bDemo && <p className="text-center text-xs text-muted">{t('demoOrTypeManually')}</p>}
         {sNote && !sError && <Notice sType="warn">{sNote}</Notice>}
         {sReason && !sError && !sNote && <Notice sType={vParams.get('reason') === 'reset' ? 'ok' : 'warn'}>{sReason}</Notice>}
 
@@ -131,7 +150,7 @@ function PasswordLogin({ sNote, onOfferPin, onUsePin }) {
           required
         />
 
-        {!onUsePin && (
+        {!onUsePin && !bDemo && (
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
           <input type="checkbox" checked={bTrust} onChange={(e) => setTrust(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--c-accent)]" />
           <span>
@@ -153,9 +172,11 @@ function PasswordLogin({ sNote, onOfferPin, onUsePin }) {
           </button>
         )}
 
-        <Link to="/forgot-password" className="block text-center text-sm text-link hover:underline">
-          {t('forgotPassword')}
-        </Link>
+        {!bDemo && (
+          <Link to="/forgot-password" className="block text-center text-sm text-link hover:underline">
+            {t('forgotPassword')}
+          </Link>
+        )}
       </form>
     </AuthCard>
   )

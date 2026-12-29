@@ -2,6 +2,7 @@
 // MYFFAFIN010 - PENGATURAN APLIKASI: umum (berdua), milik saya, go-live
 // =========================
 import { useDemo } from '../../shared/demo.js'
+import { DemoLocked } from '../../shared/DemoParts.jsx'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'
 import { Notice } from '../../shared/AuthCard.jsx'
@@ -272,12 +273,13 @@ export default function AppSettings() {
         <NotifSettings />
       </Section>
       <Section sKey="shared" sIcon="users" nOrder={60} sTitle={t('sharedSettingsBothOfYou')} sDesc={t('setDescShared')}>
-        {vData ? <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} /> : vWait}
+        {bDemo ? <DemoLocked sText={t('demoLockedShared')} /> : vData ? <GlobalForm key={`s${nVersion}`} vGlobal={vData.Global} onSaved={onSaved} /> : vWait}
       </Section>
       <Section sKey="categories" sIcon="tag" nOrder={70} sTitle={t('categories')} sDesc={t('setDescCategories')}>
         <CategoryManager />
       </Section>
       <Section sKey="email" sIcon="mail" nOrder={45} sTitle={t('emailRemindersToday')} sDesc={t('setDescEmail')}>
+        {bDemo && <div className="mb-3"><DemoLocked sText={t('demoNoEmail')} /></div>}
         <ReminderPreview nVersion={nVersion} />
       </Section>
       <Section sKey="export" sIcon="download" nOrder={90} sTitle={t('exportToExcel')} sDesc={t('setDescExport')}>

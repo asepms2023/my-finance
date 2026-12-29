@@ -51,3 +51,19 @@ def daily(x_myf_job_key: str | None = Header(default=None)):
 def daily_notify(x_myf_job_key: str | None = Header(default=None)):
     """Nama lama di BRD; isinya sama dengan /daily."""
     return daily(x_myf_job_key)
+
+
+@router.post("/demo-reset")
+def demo_reset(x_myf_job_key: str | None = Header(default=None)):
+    """Khusus lingkungan demo: buat ulang seluruh data dummy sampai hari ini (dipanggil cron tiap 00.00 WIB)."""
+    if not _authorized(x_myf_job_key):
+        return res(0, "Forbidden", None, 403)
+    from core.demo import is_demo  # noqa: PLC0415
+    from services.demo import demo_load  # noqa: PLC0415
+    if not is_demo():
+        return res(0, "Not found", None, 404)
+    try:
+        vOut = demo_load.reset(get_db())
+    except demo_load.DemoGuardError as vErr:
+        return res(0, str(vErr), None, 409)
+    return res(1, "Demo data reset", vOut)

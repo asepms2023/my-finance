@@ -21,6 +21,7 @@ import { applyAppearance, currentAccent } from './theme.js'
 import useTheme from './useTheme.js'
 import { useScrollMemory } from './scrollMemory.js'
 import AppLock from './AppLock.jsx'
+import { DemoBanner } from './DemoParts.jsx'
 import { t } from '../i18n/index.js'
 
 const QuickAdd = lazy(() => import('./QuickAdd.jsx')) // form transaksi dimuat saat ⊕ ditekan
@@ -255,6 +256,7 @@ export default function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {vUser?.Demo && <DemoBanner />}
         <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-panel px-4 sm:gap-3 lg:px-7">
           <span className="shrink-0 lg:hidden">
             <Logo bMark />

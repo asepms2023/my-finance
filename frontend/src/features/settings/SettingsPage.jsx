@@ -13,6 +13,8 @@ import ActivityLog from './ActivityLog.jsx'
 import AppSettings from './AppSettings.jsx'
 import AppearanceCard from './AppearanceCard.jsx'
 import SecurityCard from './SecurityCard.jsx'
+import { useDemo } from '../../shared/demo.js'
+import { DemoLocked } from '../../shared/DemoParts.jsx'
 import { t } from '../../i18n/index.js'
 import Sheet from '../../shared/Sheet.jsx'
 
@@ -98,6 +100,7 @@ export default function SettingsPage() {
   const [bBusy, setBusy] = useState(false)
   const [bConfirm, setConfirm] = useState(false)
   const [bEdit, setEdit] = useState(false)
+  const bDemo = useDemo()
 
   useEffect(() => {
     apiFetch('/users').then(setUsers).catch((vErr) => setError(vErr.message))
@@ -162,7 +165,8 @@ export default function SettingsPage() {
               <dt className="text-muted">{t('secondaryEmail')}</dt>
               <dd className="break-all">{vUser?.EmailSecondary || '-'}</dd>
             </dl>
-            <div className="mt-4 flex flex-wrap gap-2">
+            {bDemo && <div className="mt-4"><DemoLocked sText={t('demoLockedAccount')} /></div>}
+            <div className={`mt-4 flex flex-wrap gap-2 ${bDemo ? 'hidden' : ''}`}>
               <button
                 type="button"
                 onClick={() => setEdit(true)}
@@ -189,7 +193,7 @@ export default function SettingsPage() {
       </Section>
 
       <Section sKey="security" sIcon="shield" nOrder={20} sTitle={t('pinAndDevices')} sDesc={t('setDescSecurity')}>
-        <SecurityCard />
+        {bDemo ? <DemoLocked sText={t('demoLockedAccount')} /> : <SecurityCard />}
       </Section>
 
       <Section sKey="appearance" sIcon="palette" nOrder={30} sTitle={t('appearance')} sDesc={t('setDescAppearance')}>
@@ -197,8 +201,9 @@ export default function SettingsPage() {
       </Section>
 
       <Section sKey="partner" sIcon="key" nOrder={110} sTitle={t('resetPartnerPassword')} sDesc={t('setDescPartner')}>
+        {bDemo && <DemoLocked sText={t('demoLockedAccount')} />}
         {!vPartner && !sError && <p className="text-sm text-muted">{t('noPartnerAccountYet')}</p>}
-        {vPartner && !sTemp && (
+        {vPartner && !sTemp && !bDemo && (
           <div className="space-y-3">
             <p className="text-sm text-muted">
               {t('useThisIf')} <b>{vPartner.DisplayName}</b> {t('forgotTheirPasswordAndCannotUse')} {vPartner.DisplayName} {t('willBeSignedOutOnAll')}
