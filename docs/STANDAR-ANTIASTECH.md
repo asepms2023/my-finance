@@ -7,7 +7,7 @@ Sumber kebenaran: repo myfinaa (`asepms2023/my-finance`). Bila dokumen ini dan k
 
 - Nama merek: **AntiasTech** (tanpa "Studio"). "Antias" warna teks, "Tech" teal `#0d9488` (latar gelap: `#2dd4bf`).
 - File logo: `frontend/src/assets/brand/antiastech-logo.svg` (kubus + tulisan) dan `antiastech-mark.svg` (kubus saja). Salin apa adanya, jangan digambar ulang.
-- Label di aplikasi: "Managed by AntiasTech" / "Dikelola oleh AntiasTech" (dirawat pengembang) atau "Powered by AntiasTech" (dikelola pemilik), dipilih lewat env `VITE_SERVICE=managed|powered`.
+- Label di aplikasi: cukup logo + "AntiasTech", TANPA awalan "Managed by" / "Powered by" / "Dikelola oleh" (berlaku juga untuk struk, email, footer, dan template yang dijual).
   - Kode acuan: `frontend/src/shared/brand.js` dan `frontend/src/shared/StudioBadge.jsx`.
   - Tampil di: panel kiri halaman login (logo lengkap), bawah menu samping laptop, dan footer halaman di HP (kubus kecil + teks).
 - Logo merek aplikasi masing-masing (myfinaa, Rampio, dst.) tetap milik aplikasinya; AntiasTech hanya label pengelola.
