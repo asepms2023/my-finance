@@ -12,7 +12,7 @@ import { useReloadOnLang } from '../../shared/events.js'
 
 const sINPUT = 'input input-sm mt-1 block w-full'
 
-export default function ArchiveCard() {
+export default function ArchiveCard({ bLocked = false }) {
   const toast = useToast()
   const [nKeep, setKeep] = useState(1)
   const [v, setV] = useState(null)
@@ -130,7 +130,7 @@ export default function ArchiveCard() {
                 <p className="text-xs text-muted">
                   {t('saveItToGoogleDriveOr')}
                 </p>
-                <button type="button" disabled={bBusy} onClick={download} className="mt-2 btn btn-outline btn-sm">
+                <button type="button" disabled={bLocked || bBusy} onClick={download} className="mt-2 btn btn-outline btn-sm">
                   {bBusy ? t('preparing') : t('downloadZip')}
                 </button>
                 {v.Ticket && (
@@ -158,7 +158,7 @@ export default function ArchiveCard() {
                 </label>
                 <button
                   type="button"
-                  disabled={bBusy || !v.Ticket || !bSaved || !sPass || sPhrase.trim() !== v.Phrase}
+                  disabled={bLocked || bBusy || !v.Ticket || !bSaved || !sPass || sPhrase.trim() !== v.Phrase}
                   onClick={run}
                   className="mt-3 btn btn-danger"
                 >

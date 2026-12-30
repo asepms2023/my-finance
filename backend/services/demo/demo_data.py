@@ -68,11 +68,30 @@ def service_paid(dStart: date) -> date:
     return dStart + timedelta(days=92)
 
 
-# goal bersama pernikahan (nilai jual: pos, agenda persiapan, setoran)
-sWEDDING = "Pernikahan Bima & Sari"
-nWEDDING_TARGET = 55_000_000
-nWEDDING_SCALE = 0.6           # anggaran template pernikahan x 0.6 (sekitar Rp 54 jt) agar sesuai penghasilan dummy
-nWEDDING_MONTHS = 12            # Hari-H: 12 bulan setelah hari mulai (sebagian agenda sudah lewat)
-nWEDDING_DEPOSIT = (2_300_000, 1_900_000)   # setoran bulanan (Bima, Sari)
-# pembayaran DP dari uang goal: (hari ke-, nama item di template, nominal)
-aWEDDING_PAY = [(75, "Sewa gedung", 3_000_000), (112, "Paket foto & video hari-H", 1_000_000)]
+# goal bersama contoh (BUKAN template jualan): pos + rincian, agenda persiapan, setoran, DP dari uang goal
+sTRIP = "Liburan Keluarga ke Jepang"
+nTRIP_TARGET = 55_000_000
+nTRIP_DAYS = 300               # Hari-H: 300 hari setelah hari mulai (sebagian agenda sudah lewat)
+nTRIP_MONTHS = 10
+nTRIP_DEPOSIT = (2_300_000, 1_900_000)   # setoran bulanan (Bima, Sari)
+# (pos, rincian, anggaran, catatan)
+aTRIP_ROWS = [
+    ("Dokumen", "Paspor Bima", 650_000, None), ("Dokumen", "Paspor Sari", 650_000, None),
+    ("Dokumen", "Visa Bima", 600_000, None), ("Dokumen", "Visa Sari", 600_000, None),
+    ("Dokumen", "Asuransi perjalanan", 900_000, "2 orang, 10 hari"),
+    ("Transportasi", "Tiket pesawat PP", 14_000_000, "2 orang"), ("Transportasi", "JR Pass 7 hari", 7_000_000, "2 orang"),
+    ("Transportasi", "Kartu transportasi", 800_000, None), ("Transportasi", "Transfer bandara", 1_000_000, None),
+    ("Akomodasi", "Hotel Tokyo 4 malam", 6_000_000, None), ("Akomodasi", "Ryokan Kyoto 2 malam", 4_500_000, None),
+    ("Akomodasi", "Hotel Osaka 3 malam", 3_600_000, None),
+    ("Kegiatan", "Tiket wisata & museum", 1_500_000, None), ("Kegiatan", "Taman hiburan Osaka", 2_200_000, None),
+    ("Kegiatan", "Tur sehari Gunung Fuji", 1_800_000, None),
+    ("Makan & Belanja", "Uang makan harian", 4_000_000, None), ("Makan & Belanja", "Oleh-oleh", 2_500_000, None),
+    ("Lain-lain", "Pocket WiFi", 500_000, None), ("Lain-lain", "Dana cadangan", 2_000_000, None),
+]
+# agenda persiapan: (judul, berapa hari sebelum Hari-H)
+aTRIP_AGENDA = [("Urus paspor", 240), ("Booking tiket pesawat", 200), ("Booking hotel Tokyo", 170),
+                ("Apply visa", 120), ("Booking ryokan Kyoto", 100), ("Beli asuransi perjalanan", 45),
+                ("Beli JR Pass", 30), ("Tukar uang yen", 14), ("Sewa pocket WiFi", 10), ("Cek dokumen & koper", 2)]
+# pembayaran dari uang goal: (hari ke-, rincian, nominal)
+aTRIP_PAY = [(95, "Paspor Bima", 650_000), (95, "Paspor Sari", 650_000), (102, "Tiket pesawat PP", 5_000_000),
+             (118, "Hotel Tokyo 4 malam", 1_500_000)]

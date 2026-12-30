@@ -109,8 +109,6 @@ export default {
   demoGoodToKnow: ['Good to know', 'Perlu diketahui'],
   demoLocked: ['Demo', 'Demo'],
   demoMode: ['DEMO MODE', 'MODE DEMO'],
-  demoNoDownload: ['Downloads are off in the demo.', 'Unduhan dinonaktifkan di mode demo.'],
-  demoNoUpload: ['Uploading your own Excel file is off in the demo. You can still try the sample templates below.', 'Unggah file Excel sendiri dimatikan di demo. Template contoh di bawah tetap bisa dicoba.'],
   demoNoteReal: ['Don\'t enter real personal data.', 'Jangan isi data pribadi asli.'],
   demoNoteReset: ['All data goes back to the start every day at 00:00 WIB.', 'Semua data kembali seperti semula setiap hari pukul 00.00 WIB.'],
   demoNoteShared: ['Everyone uses the same demo data.', 'Data dipakai bersama semua pengunjung.'],

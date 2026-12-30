@@ -166,23 +166,29 @@ export default function SettingsPage() {
               <dd className="break-all">{vUser?.EmailSecondary || '-'}</dd>
             </dl>
             {bDemo && <div className="mt-4"><DemoLocked sText={t('demoLockedAccount')} /></div>}
-            <div className={`mt-4 flex flex-wrap gap-2 ${bDemo ? 'hidden' : ''}`}>
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setEdit(true)}
+                disabled={bDemo}
                 className="btn btn-primary"
               >
                 {t('editProfile')}
               </button>
-              <Link
-                to="/change-password"
-                className="btn"
-              >
-                {t('changePassword')}
-              </Link>
+              {bDemo ? (
+                <button type="button" disabled className="btn">{t('changePassword')}</button>
+              ) : (
+                <Link
+                  to="/change-password"
+                  className="btn"
+                >
+                  {t('changePassword')}
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={logoutAll}
+                disabled={bDemo}
                 className="btn"
               >
                 {t('signOutAllDevices')}
@@ -203,12 +209,12 @@ export default function SettingsPage() {
       <Section sKey="partner" sIcon="key" nOrder={110} sTitle={t('resetPartnerPassword')} sDesc={t('setDescPartner')}>
         {bDemo && <DemoLocked sText={t('demoLockedAccount')} />}
         {!vPartner && !sError && <p className="text-sm text-muted">{t('noPartnerAccountYet')}</p>}
-        {vPartner && !sTemp && !bDemo && (
+        {vPartner && !sTemp && (
           <div className="space-y-3">
             <p className="text-sm text-muted">
               {t('useThisIf')} <b>{vPartner.DisplayName}</b> {t('forgotTheirPasswordAndCannotUse')} {vPartner.DisplayName} {t('willBeSignedOutOnAll')}
             </p>
-            <button type="button" onClick={() => setConfirm(true)} className="btn btn-danger-outline">
+            <button type="button" onClick={() => setConfirm(true)} disabled={bDemo} className="btn btn-danger-outline">
               {t('resetPwOf', { name: vPartner.DisplayName })}
             </button>
             {bConfirm && (

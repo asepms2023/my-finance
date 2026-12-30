@@ -41,6 +41,7 @@ vID = {
     "Downloads are turned off in the demo": "Unduhan dinonaktifkan di mode demo",
     "Not available in the demo: demo accounts are shared": "Tidak tersedia di demo: akun demo dipakai bersama",
     "Demo data reset": "Data demo direset",
+    "Sample templates are not available in the demo": "Template contoh tidak tersedia di demo",
     "Repeat every must be 1-12 months": "Ulangi setiap harus 1-12 bulan",
     "A repeating goal can't have an event day or be an emergency fund": "Goal berulang nggak bisa punya Hari-H atau jadi Dana Darurat",
     "This goal already has cost items. Create a new goal for a repeating bill.": "Goal ini sudah punya rincian. Buat goal baru untuk tagihan berulang.",

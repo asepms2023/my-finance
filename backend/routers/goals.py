@@ -151,10 +151,11 @@ class ImportFileIn(BaseModel):
 
 def _inspect_src(vBody, vGoal: dict, fnGuess=None, sSheet: str = "Anggaran") -> dict:
     """Isi file unggahan, atau template bawaan (lembar yang sesuai langsung dipilih).
-    Mode demo: impor Excel (file sendiri maupun template bawaan) ditolak; menunya juga disembunyikan."""
+    Mode demo: file sendiri boleh (tidak disimpan, data hilang saat reset); template bawaan ditolak
+    (isi template adalah barang jualan), unduh template juga ditolak di template_download."""
     from core.demo import is_demo  # noqa: PLC0415
-    if is_demo():
-        raise TxnError(403, "Not available in the demo: demo accounts are shared")
+    if vBody.template and is_demo():
+        raise TxnError(403, "Sample templates are not available in the demo")
     if not vBody.template:
         return gx.inspect(vBody.file, fnGuess)
     from services.goal import goal_templates as gtp  # noqa: PLC0415
@@ -215,8 +216,6 @@ def import_apply(iGoalId: int, vBody: ImportRowsIn, vUser: dict = Depends(get_cu
 
 @router.get("/{iGoalId}/export")
 def export_items(iGoalId: int, vUser: dict = Depends(get_current_user)):
-    if (vDemo := demo_blocked()) is not None:
-        return vDemo
     try:
         bData, sName = gx.export(get_db(), vUser, iGoalId)
     except TxnError as vError:

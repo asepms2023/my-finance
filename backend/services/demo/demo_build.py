@@ -4,6 +4,7 @@
 # dari layar, dengan "hari ini" dimajukan hari demi hari (core.timeutil.set_sim_today, hanya di alur ini).
 # Hasil: {nama collection: [dokumen]} untuk dipasang ke DEMO* oleh demo_load.py.
 # Isi: Bima & Sari (demo-pria / demo-wanita), 5 periode sampai hari ini; 4 periode lalu sudah ditutup.
+# Goal bersama contoh: liburan ke Jepang (sengaja bukan isi template jualan pernikahan/rumah/pendidikan).
 # =========================
 import contextlib
 import io
@@ -92,27 +93,25 @@ class _Goals:
                                          "emergency": sName == "Dana Darurat"})
             self.vIds[sName] = v["IGOALID"] if isinstance(v, dict) and "IGOALID" in v else \
                 pDb["MYFFAFIN_MSTGOALS"].find_one({"VGOALNM": sName})["IGOALID"]
-        self.dEvent = dStart + timedelta(days=30 * dd.nWEDDING_MONTHS)
-        sDead = prd.add_months(sStartCode, dd.nWEDDING_MONTHS)
-        gs.create_goal(pDb, u1, {"name": dd.sWEDDING, "scope": "JOINT", "target": dd.nWEDDING_TARGET,
+        self.dEvent = dStart + timedelta(days=dd.nTRIP_DAYS)
+        sDead = prd.add_months(sStartCode, dd.nTRIP_MONTHS)
+        gs.create_goal(pDb, u1, {"name": dd.sTRIP, "scope": "JOINT", "target": dd.nTRIP_TARGET,
                                  "deadline": sDead, "eventDate": self.dEvent.isoformat(), "mySharePct": 55})
-        self.iWed = pDb["MYFFAFIN_MSTGOALS"].find_one({"VGOALNM": dd.sWEDDING})["IGOALID"]
-        self._wedding_detail(sStartCode, sDead, prd)
+        self.iWed = pDb["MYFFAFIN_MSTGOALS"].find_one({"VGOALNM": dd.sTRIP})["IGOALID"]
+        self._joint_detail(sStartCode, sDead, prd)
 
-    def _wedding_detail(self, sStartCode: str, sDead: str, prd) -> None:
+    def _joint_detail(self, sStartCode: str, sDead: str, prd) -> None:
         from services.goal import goal_agenda as gai  # noqa: PLC0415 (goal_agenda memuat ulang apply dari _io)
         from services.goal import goal_import as gx  # noqa: PLC0415
         from services.goal import goal_setoran as gp  # noqa: PLC0415
-        from services.goal import goal_templates as gtp  # noqa: PLC0415
-        u1, vT = self.aUsers[0], gtp.vTEMPLATES["WEDDING"]
-        aRows = [{"pos": p, "group": g, "item": i, "budget": round(b * dd.nWEDDING_SCALE / 50_000) * 50_000,
-                  "note": n or None} for p, g, i, b, n in vT["Rows"]]
+        u1 = self.aUsers[0]
+        aRows = [{"pos": p, "group": None, "item": i, "budget": b, "note": n} for p, i, b, n in dd.aTRIP_ROWS]
         gx.apply(self.db, u1, self.iWed, aRows, None)
         aAg = [{"title": t, "target": (self.dEvent - timedelta(days=n)).isoformat(), "pic": "Berdua"}
-               for t, n in vT["Agenda"]]
+               for t, n in dd.aTRIP_AGENDA]
         gai.apply(self.db, u1, self.iWed, aAg)
         nPer = prd.code_diff(sDead, sStartCode) + 1
-        nEach = -(-dd.nWEDDING_TARGET // (nPer * 100_000)) * 100_000  # dibulatkan ke atas
+        nEach = -(-dd.nTRIP_TARGET // (nPer * 100_000)) * 100_000  # dibulatkan ke atas
         gp.set_plan(self.db, u1, self.iWed, [{"period": prd.add_months(sStartCode, k), "amount": nEach}
                                              for k in range(nPer)])
 
@@ -122,16 +121,16 @@ class _Goals:
         u1 = self.aUsers[0]
         if dDay.day == 26:  # sehari setelah gajian: isi ulang tunai & e-wallet, lalu setor ke goal
             self._topup(dDay)
-            for u, nAmt in zip(self.aUsers, dd.nWEDDING_DEPOSIT, strict=False):
+            for u, nAmt in zip(self.aUsers, dd.nTRIP_DEPOSIT, strict=False):
                 self._in(gm, u, self.iWed, nAmt, dDay)
             for sName, iG in self.vIds.items():
                 self._in(gm, u1, iG, {"Dana Darurat": 350_000, "Liburan Akhir Tahun": 300_000}.get(sName, 150_000), dDay)
-        for nDay, sItem, nAmt in dd.aWEDDING_PAY:  # DP vendor dibayar dari uang goal di dompet tabungan
+        for nDay, sItem, nAmt in dd.aTRIP_PAY:  # DP dibayar dari uang goal di dompet tabungan
             if dDay == self.dStart + timedelta(days=nDay):
                 vIt = self.db["MYFFAFIN_MSTGOALITEMS"].find_one({"IGOALID": self.iWed, "VITEMNM": sItem})
                 vHold = self.vSave.get(u1["IUSERID"])
                 if vIt and vHold:
-                    self.sim._try("wedding payment", gm.move, self.db, u1, self.iWed, "OUT", {
+                    self.sim._try("goal payment", gm.move, self.db, u1, self.iWed, "OUT", {
                         "mode": "SPENT", "walletId": vHold["IWALLETID"], "categoryId": self.sim.vCat.get("Other Expense"),
                         "goalItemId": vIt["IITEMID"], "amount": nAmt, "date": dDay.isoformat(), "note": f"DP {sItem}"})
         for a in self.db["MYFFAFIN_TXNGOALAGENDA"].find({"IGOALID": self.iWed, "BDONE": {"$ne": "Y"}}):

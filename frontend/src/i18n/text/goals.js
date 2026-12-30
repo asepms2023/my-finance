@@ -179,6 +179,7 @@ export default {
   deleteNodeConfirm: ['Delete this permanently? It can\'t be undone. If it already has payments, unlink them first or mark it Cancelled instead.', 'Hapus permanen? Nggak bisa dibatalkan. Kalau sudah ada pembayaran, lepas tautannya dulu atau tandai Batal saja.'],
   deleteNodeWithKids: ['Delete this and the {n} group(s) / item(s) inside it permanently? It can\'t be undone. Blocked if anything inside has payments.', 'Hapus permanen beserta {n} kelompok / item di dalamnya? Nggak bisa dibatalkan, dan ditolak kalau ada isi yang sudah punya pembayaran.'],
   deleted: ['Deleted', 'Dihapus'],
+  demoNoTemplate: ['Sample templates can\'t be used or downloaded in the demo. You can still try importing your own Excel file above.', 'Template contoh tidak bisa dipakai atau diunduh di demo. Kamu tetap bisa mencoba impor dari file Excel sendiri di atas.'],
   depositAmount: ['Deposit amount', 'Nominal setoran'],
   depositSaved: ['Deposit saved', 'Setoran disimpan'],
   depositsWithdrawals: ['deposits − withdrawals', 'setoran − penarikan'],

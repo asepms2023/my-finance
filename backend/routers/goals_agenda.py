@@ -2,7 +2,6 @@
 # ROUTER GOALS - agenda Persiapan (daftar, CRUD, impor & ekspor)
 # Dipecah dari routers/goals.py (< 350 baris per file); rute terdaftar di router yang sama
 # =========================
-from core.demo import blocked as demo_blocked
 from fastapi import Depends
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -83,8 +82,6 @@ def agenda_apply(iGoalId: int, vBody: AgendaRowsIn, vUser: dict = Depends(get_cu
 
 @router.get("/{iGoalId}/agenda/export")
 def agenda_export(iGoalId: int, vUser: dict = Depends(get_current_user)):
-    if (vDemo := demo_blocked()) is not None:
-        return vDemo
     try:
         bData, sName = gag.export(get_db(), vUser, iGoalId)
     except TxnError as vError:

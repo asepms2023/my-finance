@@ -8,12 +8,9 @@ import { useDemo } from '../../../shared/demo.js'
 import { DemoLocked } from '../../../shared/DemoParts.jsx'
 
 export default function UploadStep({ vCfg, bBusy, bDrag, setDrag, drop, upload, vTpl, bAgenda, applyTemplate, downloadTemplate }) {
-  const bDemo = useDemo() // demo: unggah file sendiri dimatikan, template contoh tetap bisa dipakai
+  const bDemo = useDemo() // demo: unggah file sendiri boleh; template contoh nonaktif (dipakai & diunduh)
   return (
     <div className="space-y-3">
-      {bDemo ? (
-        <DemoLocked sText={t('demoNoUpload')} />
-      ) : (
       <label
         onDragOver={(e) => (e.preventDefault(), setDrag(true))}
         onDragLeave={() => setDrag(false)}
@@ -24,17 +21,15 @@ export default function UploadStep({ vCfg, bBusy, bDrag, setDrag, drop, upload, 
         <p className="font-semibold text-heading">{bBusy ? t('impReading') : t('impPick')}</p>
         <p className="mt-1 text-xs text-muted">{t('impPickHint')}</p>
       </label>
-      )}
-      {!bDemo && (
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
         {vCfg.aRules.map((k) => (
           <li key={k}>{t(k)}</li>
         ))}
       </ul>
-      )}
       {vTpl && (
         <div className="rounded-xl border border-line p-3">
           <p className="font-semibold text-heading">{t('tplTitle')}</p>
+          {bDemo && <div className="mt-2"><DemoLocked sText={t('demoNoTemplate')} /></div>}
           <Note className="mt-1 text-xs text-muted" sTitle={t('howToRead')}>
             {t('tplIntro')} {bAgenda ? t('tplAgendaHint') : t('tplEduHint')}
             <span className="mt-1 block">{t('tplFlow')}</span>
@@ -48,20 +43,19 @@ export default function UploadStep({ vCfg, bBusy, bDrag, setDrag, drop, upload, 
                     {bAgenda ? t('tplAgendaCount', { n: x.Agenda }) : t('tplCount', { pos: x.Pos, items: x.Items })} · {t('tplDummy')}
                   </span>
                 </span>
-                <button type="button" className="btn btn-sm" disabled={bBusy} onClick={() => applyTemplate(x.Code)}>{t('tplUse')}</button>
-                {vTpl.CanDownload && (
-                  <button type="button" className="btn btn-sm" onClick={() => downloadTemplate(x.Code)}>{t('tplDownload')}</button>
-                )}
+                <button type="button" className="btn btn-sm" disabled={bBusy || bDemo} onClick={() => applyTemplate(x.Code)}>{t('tplUse')}</button>
+                <button type="button" className="btn btn-sm" disabled={!vTpl.CanDownload} onClick={() => downloadTemplate(x.Code)}>{t('tplDownload')}</button>
               </li>
             ))}
           </ul>
-          {vTpl.CanDownload ? (
-            <button type="button" className="mt-1 text-sm text-link hover:underline" onClick={() => downloadTemplate('BLANK')}>
-              {t('tplBlank')}
-            </button>
-          ) : (
-            <p className="mt-1 text-xs text-muted">{t('demoNoDownload')}</p>
-          )}
+          <button
+            type="button"
+            disabled={!vTpl.CanDownload}
+            className="mt-1 text-sm text-link hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
+            onClick={() => downloadTemplate('BLANK')}
+          >
+            {t('tplBlank')}
+          </button>
         </div>
       )}
     </div>

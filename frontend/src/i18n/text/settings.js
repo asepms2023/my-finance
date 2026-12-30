@@ -123,6 +123,7 @@ export default {
   deletedRecordSRemovedNowV2: ['{deleted} record(s) removed · now {v2}', '{deleted} data dihapus · sekarang {v2}'],
   demoLockedAccount: ['In the demo, accounts are shared by many people, so the profile, password, PIN, trusted devices and fingerprint can\'t be changed. In the real app, every account has its own security settings.', 'Di demo, akun dipakai bersama banyak orang, jadi profil, password, PIN, perangkat tepercaya, dan sidik jari tidak bisa diubah. Di versi asli, setiap akun punya pengaturan keamanan sendiri.'],
   demoLockedShared: ['Shared settings (period start day, buffer, and so on) are fixed in the demo so the sample data stays consistent. You can change them in the real app.', 'Pengaturan bersama (tanggal mulai periode, buffer, dan lainnya) dikunci di demo supaya data contoh tetap konsisten. Di versi asli bisa diubah.'],
+  demoNoDownload: ['Downloads are off in the demo.', 'Unduhan dinonaktifkan di mode demo.'],
   demoNoEmail: ['Emails are not sent in the demo. In the real app, reminders arrive in your inbox at 07:00 WIB.', 'Email tidak dikirim di demo. Di versi asli, pengingat masuk ke email setiap 07.00 WIB.'],
   device: ['Device', 'Perangkat'],
   deviceRevokedMsg: ['Device revoked', 'Perangkat dicabut'],

@@ -283,7 +283,7 @@ export default function AppSettings() {
         <ReminderPreview nVersion={nVersion} />
       </Section>
       <Section sKey="export" sIcon="download" nOrder={90} sTitle={t('exportToExcel')} sDesc={t('setDescExport')}>
-        {bDemo ? <p className="text-sm text-muted">{t('demoNoDownload')}</p> : <ExportExcel />}
+        <ExportExcel />
       </Section>
       {vData?.Global.SetupDone && (
         <Section sKey="history" sIcon="calendar" nOrder={100} sTitle={t('preGoLiveSummary')} sDesc={t('setDescHistory')}>
@@ -294,7 +294,8 @@ export default function AppSettings() {
         <StorageCard />
       </Section>
       <Section sKey="archive" sIcon="archive" nOrder={130} sTitle={t('freeUpSpaceArchiveOldData')} sDesc={t('setDescArchive')}>
-        {bDemo ? <p className="text-sm text-muted">{t('demoNoDownload')}</p> : <ArchiveCard />}
+        {bDemo && <div className="mb-3"><DemoLocked sText={t('demoNoDownload')} /></div>}
+        <ArchiveCard bLocked={bDemo} />
       </Section>
     </>
   )

@@ -5,12 +5,14 @@ Demo memakai **kode yang sama** dengan myfinaa asli. Perbedaannya hanya pengatur
 jadi data pribadi (DBMYFIN / DVMYFIN) tidak mungkin ikut direset.
 
 Isi demo: pasangan dummy **Bima** (`demo-pria`) & **Sari** (`demo-wanita`), password `demo123`,
-data 5 periode sampai hari ini (4 periode lalu sudah ditutup), goal pernikahan lengkap dengan pos, agenda & setoran.
+data 5 periode sampai hari ini (4 periode lalu sudah ditutup), goal bersama "Liburan Keluarga ke Jepang" lengkap dengan pos, agenda & setoran.
 Data dibuat ulang setiap hari pukul 00.00 WIB.
 
-Yang dikunci di demo (server menolak, layar menampilkan label 🔒 Demo):
-profil, ganti password, lupa password, PIN, perangkat tepercaya, sidik jari, reset password pasangan,
-pengaturan bersama, start date, bersih-bersih storage, semua unduhan (Excel, template, arsip), email.
+Boleh di demo: ekspor Excel, impor Excel dari file sendiri (file tidak disimpan, hilang saat reset).
+Dikunci di demo (server menolak, tombol tetap terlihat tapi nonaktif dengan label 🔒 Demo):
+template contoh (dipakai maupun diunduh), arsip data lama, profil, ganti password, lupa password, PIN,
+perangkat tepercaya, sidik jari, reset password pasangan, pengaturan bersama, start date, bersih-bersih storage, email.
+Goal contoh sengaja bukan isi template jualan (pernikahan/rumah/pendidikan).
 
 ---
 

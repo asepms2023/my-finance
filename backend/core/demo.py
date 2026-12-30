@@ -1,10 +1,10 @@
 # =========================
 # MODE DEMO (APP_DEMO=true, database DEMO*)
-# - unduhan (template Excel, export Excel, arsip ZIP) ditolak di server, bukan hanya disembunyikan di layar
-# - keamanan akun (password, PIN, perangkat tepercaya, sidik jari, lupa password, profil) tidak bisa diubah:
-#   akun demo dipakai bersama banyak pengunjung
+# - BOLEH: ekspor Excel (data dummy), impor Excel dari file sendiri (file tidak disimpan, data hilang saat reset)
+# - DITOLAK di server (tombol tetap terlihat tapi nonaktif di layar, tidak pernah disembunyikan):
+#   template contoh (dipakai maupun diunduh), arsip ZIP & jalankan arsip, keamanan akun (password, PIN,
+#   perangkat tepercaya, sidik jari, lupa password, profil), pengaturan bersama, bersih-bersih storage
 # - login: tanpa kunci akibat salah password, tanpa batas 3 perangkat, tanpa notifikasi login
-# Template tetap bisa DIPAKAI di dalam aplikasi (isi dibaca server langsung), hanya filenya yang tidak bisa diambil.
 # =========================
 import re
 
@@ -46,6 +46,7 @@ aLOCKED = [(m, re.compile(p)) for m, p in [
     ("POST", r"^/api/users/\d+/reset-password$"),
     ("PUT", r"^/api/settings/(global|go-live)$"),
     ("POST", r"^/api/settings/storage/cleanup$"),
+    ("POST", r"^/api/archive/run$"),
     ("PUT", r"^/api/setup/history$"),
 ]]
 

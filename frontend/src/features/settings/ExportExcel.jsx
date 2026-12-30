@@ -5,7 +5,7 @@ import { useToast } from '../../shared/Toast.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { t } from '../../i18n/index.js'
 
-export default function ExportExcel() {
+export default function ExportExcel({ bLocked = false }) {
   const toast = useToast()
   const [aPeriods, setPeriods] = useState(null)
   const [sCode, setCode] = useState('')
@@ -48,7 +48,7 @@ export default function ExportExcel() {
             ))}
           </select>
         </label>
-        <button type="button" onClick={download} disabled={bBusy || !sCode} className="btn btn-primary">
+        <button type="button" onClick={download} disabled={bLocked || bBusy || !sCode} className="btn btn-primary">
           {!bBusy && <Icon sName="download" className="h-4 w-4" />}
           {bBusy ? t('preparing') : t('downloadExcel')}
         </button>
