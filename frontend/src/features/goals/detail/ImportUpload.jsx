@@ -4,10 +4,16 @@
 // =========================
 import { t } from '../../../i18n/index.js'
 import { Note } from '../../../shared/Explain.jsx'
+import { useDemo } from '../../../shared/demo.js'
+import { DemoLocked } from '../../../shared/DemoParts.jsx'
 
 export default function UploadStep({ vCfg, bBusy, bDrag, setDrag, drop, upload, vTpl, bAgenda, applyTemplate, downloadTemplate }) {
+  const bDemo = useDemo() // demo: unggah file sendiri dimatikan, template contoh tetap bisa dipakai
   return (
     <div className="space-y-3">
+      {bDemo ? (
+        <DemoLocked sText={t('demoNoUpload')} />
+      ) : (
       <label
         onDragOver={(e) => (e.preventDefault(), setDrag(true))}
         onDragLeave={() => setDrag(false)}
@@ -18,11 +24,14 @@ export default function UploadStep({ vCfg, bBusy, bDrag, setDrag, drop, upload, 
         <p className="font-semibold text-heading">{bBusy ? t('impReading') : t('impPick')}</p>
         <p className="mt-1 text-xs text-muted">{t('impPickHint')}</p>
       </label>
+      )}
+      {!bDemo && (
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
         {vCfg.aRules.map((k) => (
           <li key={k}>{t(k)}</li>
         ))}
       </ul>
+      )}
       {vTpl && (
         <div className="rounded-xl border border-line p-3">
           <p className="font-semibold text-heading">{t('tplTitle')}</p>

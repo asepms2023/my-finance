@@ -171,6 +171,8 @@ def build(dToday: date | None = None, nSeed: int = 7) -> dict[str, list]:
     random.seed(nSeed)
     vDb = _fresh_db()
     tok = set_sim_today(dToday)
+    import services.transaction.transaction_service as tsv  # noqa: PLC0415
+    fnWarn, tsv._warnings = tsv._warnings, lambda *a, **k: []  # peringatan saldo tidak dipakai simulasi; ±30% lebih cepat
     try:
         nStartDay = prd.get_global_config(vDb).get("ISTARTDAY", 24)
         sStartCode = prd.add_months(prd.natural_code_for(dToday, nStartDay), -(dd.nMONTHS - 1))
@@ -210,6 +212,7 @@ def build(dToday: date | None = None, nSeed: int = 7) -> dict[str, list]:
         set_sim_today(dToday)
         S.daily_job()
     finally:
+        tsv._warnings = fnWarn
         set_sim_today(None)
         del tok
     vOut = {c: list(vDb[c].find()) for c in vDb.list_collection_names()}

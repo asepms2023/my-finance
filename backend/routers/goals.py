@@ -150,7 +150,11 @@ class ImportFileIn(BaseModel):
 
 
 def _inspect_src(vBody, vGoal: dict, fnGuess=None, sSheet: str = "Anggaran") -> dict:
-    """Isi file unggahan, atau template bawaan (lembar yang sesuai langsung dipilih)."""
+    """Isi file unggahan, atau template bawaan (lembar yang sesuai langsung dipilih).
+    Mode demo: impor Excel (file sendiri maupun template bawaan) ditolak; menunya juga disembunyikan."""
+    from core.demo import is_demo  # noqa: PLC0415
+    if is_demo():
+        raise TxnError(403, "Not available in the demo: demo accounts are shared")
     if not vBody.template:
         return gx.inspect(vBody.file, fnGuess)
     from services.goal import goal_templates as gtp  # noqa: PLC0415

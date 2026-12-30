@@ -312,8 +312,8 @@ export default function GoalDetailPage() {
           <MoreMenu
             aItems={[
               bCanWrite && { sKey: 'link', sLabel: t('linkOld'), sIcon: 'link', onClick: () => setSheet({ type: 'link', node: null }), bDisabled: !aFlat.length },
-              !bDemo && { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aFlat.length, bSep: bCanWrite },
-              bCanWrite && { sKey: 'imp', sLabel: t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }) },
+              { sKey: 'exp', sLabel: bDemo ? `${t('exportExcel')} · 🔒 ${t('demoLocked')}` : t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: bDemo || !aFlat.length, bSep: bCanWrite },
+              bCanWrite && { sKey: 'imp', sLabel: bDemo ? `${t('importExcel')} · 🔒 ${t('demoLocked')}` : t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }), bDisabled: bDemo },
             ]}
           />
           {bCanWrite && (

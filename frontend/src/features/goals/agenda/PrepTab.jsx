@@ -197,8 +197,8 @@ export default function PrepTab({ vGoal, vList, vSetor, aFlat, bPhone, onReload 
         <span className="ml-auto flex items-center gap-2">
           <MoreMenu
             aItems={[
-              !bDemo && { sKey: 'exp', sLabel: t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: !aItems.length },
-              bEdit && { sKey: 'imp', sLabel: t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }) },
+              { sKey: 'exp', sLabel: bDemo ? `${t('exportExcel')} · 🔒 ${t('demoLocked')}` : t('exportExcel'), sIcon: 'download', onClick: exportXlsx, bDisabled: bDemo || !aItems.length },
+              bEdit && { sKey: 'imp', sLabel: bDemo ? `${t('importExcel')} · 🔒 ${t('demoLocked')}` : t('importExcel'), sIcon: 'upload', onClick: () => setSheet({ type: 'import' }), bDisabled: bDemo },
             ]}
           />
           {bEdit && <button type="button" className="btn btn-primary btn-sm" onClick={() => setSheet({ type: 'add' })}>+ {t('agAddShort')}</button>}

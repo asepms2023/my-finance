@@ -13,6 +13,7 @@ export default {
   createPinTitle: ['Create a 6-digit PIN for this device?', 'Buat PIN 6 digit untuk perangkat ini?'],
   currentPassword: ['Current password', 'Password saat ini'],
   deleteDigit: ['Delete digit', 'Hapus angka'],
+  demoOrTypeManually: ['or type it yourself', 'atau ketik manual'],
   enterPin6: ['Enter your 6-digit PIN', 'Masukkan PIN 6 digit'],
   forgotPassword: ['Forgot password?', 'Lupa password?'],
   helloName: ['Hi, {name}', 'Halo, {name}'],
